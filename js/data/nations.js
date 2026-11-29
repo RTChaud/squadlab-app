@@ -61,3 +61,14 @@ export function resolveNation(id, careerId) {
 }
 
 export const nationName = (id, careerId) => resolveNation(id, careerId)?.name ?? null;
+
+/** Nations the mapping can name for this career, A–Z: [{ id, name, flag }] (for manual entry). */
+export function nationChoices(careerId) {
+  if (!mapping || (mapping.careerId && careerId && mapping.careerId !== careerId)) return [];
+  const byName = new Map();
+  for (const id of mapping.local.keys()) {
+    const n = resolveNation(id, careerId);
+    if (n && !byName.has(n.name)) byName.set(n.name, { id, ...n });
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+}

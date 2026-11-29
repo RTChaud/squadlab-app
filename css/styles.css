@@ -659,11 +659,15 @@ a.prow:active { background: var(--surface-2); }
 
 .toast {
   position: fixed;
-  left: 50%;
+  /* Centred inside the screen's side margins (no left: 50% / translate, which
+     would let a long message push the page wider than a small screen). */
+  left: 16px;
+  right: 16px;
+  margin-inline: auto;
   bottom: calc(20px + var(--safe-bottom));
   z-index: 1000; /* above sheets, so confirmations from a sheet are seen */
-  width: max-content;
-  max-width: calc(100% - 32px);
+  width: fit-content;
+  max-width: 520px;
   padding: 12px 18px;
   border-radius: 12px;
   background: #2c2f36;
@@ -671,12 +675,12 @@ a.prow:active { background: var(--surface-2); }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   font-size: 15px;
   font-weight: 600;
-  transform: translate(-50%, 140%);
+  transform: translateY(140%);
   opacity: 0;
   transition: transform 0.25s ease, opacity 0.45s ease;
   pointer-events: none;
 }
-.toast.show { transform: translate(-50%, 0); opacity: 1; }
+.toast.show { transform: translateY(0); opacity: 1; }
 .toast.ok { border-color: rgba(247, 134, 30, 0.6); }
 
 .sheet-backdrop {
@@ -2261,3 +2265,51 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .attr-all-row .attr-add-all { width: 100%; justify-content: center; }
 .opt-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .opt-head-row .opt-head-add { font-size: 13px; padding: 4px 6px; margin-right: 2px; }
+
+/* ---- Manual players ---------------------------------------------------------------- */
+.pname-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.mp-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid rgba(247, 134, 30, 0.5); border-radius: 999px;
+  font-size: 10.5px; font-weight: 750; letter-spacing: 0.05em; line-height: 1.5; text-transform: uppercase; color: var(--accent); white-space: nowrap;
+}
+.mp-badge.mp-planned { border-color: rgba(143, 220, 156, 0.55); color: #8fdc9c; }
+.mp-bar { display: flex; flex-direction: column; gap: 10px; }
+.mp-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mp-plan-text { font-size: 14px; font-weight: 600; color: var(--text-2); }
+.mp-fill-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.mp-actions { display: flex; gap: 10px; }
+.mp-actions .btn { flex: 1 1 0; }
+.mp-match {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1px solid rgba(247, 134, 30, 0.45); border-radius: var(--radius); background: var(--accent-soft);
+}
+.mp-match p { flex: 1 1 auto; margin: 0; font-size: 14px; line-height: 1.4; }
+.mp-match .btn { flex: none; }
+.mp-filled { outline: 1.5px dashed rgba(247, 134, 30, 0.85); outline-offset: 1px; }
+
+.mf-form { gap: 16px; }
+.mf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.mf-grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.mf-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mf-field.mf-wide { grid-column: span 2; }
+.mf-label { font-size: 12.5px; font-weight: 650; color: var(--text-2); }
+.mf-field .finput, .mf-field .select { width: 100%; min-width: 0; }
+.mf-date { min-height: 44px; }
+.mf-group .mf-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 14px; }
+.mf-sub { margin: 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.mf-tagrow { display: flex; gap: 8px; }
+.mf-tagrow .finput { flex: 1 1 auto; min-width: 0; }
+.finput.invalid { border-color: var(--danger); }
+.mf-error { margin-top: -4px; }
+
+.mr-body { display: flex; flex-direction: column; gap: 12px; }
+.mr-cands { display: flex; flex-direction: column; gap: 6px; }
+.mr-cand { justify-content: flex-start; min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding-top: 8px; padding-bottom: 8px; white-space: normal; text-align: left; line-height: 1.3; }
+.mr-sub { margin: 0; font-size: 13px; font-weight: 650; color: var(--text-2); }
+.mr-count { margin: 0; }
+.mr-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.mr-table th, .mr-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.mr-table thead th { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.mr-table tbody th { width: 28%; font-weight: 650; color: var(--text-2); }
+.mr-table tr.mr-diff td { color: #f6b46a; }
+.mr-note { margin: 0; }

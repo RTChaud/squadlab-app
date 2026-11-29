@@ -12,9 +12,9 @@ import { h, icon } from '../dom.js';
 import {
   getModel, getCareer, playerKeyOf, squadSlotsFor, tagsForPlayer, listTags, tagById,
   getListSection, getListPrefs, setListSection, createListView, updateListView, renameListView, deleteListView,
-  getCareerMetrics,
+  getCareerMetrics, plannedArrivalFor,
 } from '../../store.js';
-import { resolveTeams, formatGameDate as fmt } from '../../data/snapshot.js';
+import { resolveTeams, TEAM_SLOTS, formatGameDate as fmt } from '../../data/snapshot.js';
 import { resolveNation, loadNations } from '../../data/nations.js';
 import {
   buildRow, matchesSearch, matchesFilters, filterChips, activeFilterCount, sortRows, sortableKeys,
@@ -47,8 +47,17 @@ export function browserRowContext(model, older = new Map()) {
     keyOf: playerKeyOf,
     slotsOf: squadSlotsFor,
     tagsOf: (key) => (key ? tagsForPlayer(key) : []),
-    // Squad membership comes from the latest snapshot, so older records have none.
-    teamOf: (p) => (older.has(p) ? null : teamByUid.get(p.uid) || null),
+    // Squad membership comes from the latest snapshot, so older records have none;
+    // a planned arrival shows his intended squad (marked planned).
+    teamOf: (p) => {
+      if (older.has(p)) return null;
+      const t = teamByUid.get(p.uid);
+      if (t) return t;
+      const plan = plannedArrivalFor(playerKeyOf(p));
+      const team = plan && TEAM_SLOTS.find((x) => x.key === plan.squad);
+      return team ? { key: team.key, label: team.label, short: team.short, planned: true } : null;
+    },
+    plannedOf: (key) => plannedArrivalFor(key),
     // Contract dates are measured from the row's own snapshot.
     gameDateOf: (p) => (older.has(p) ? older.get(p) : model.gameDate),
     nationsOf: (p) => [p.nation_id, ...(Array.isArray(p.second_nation_ids) ? p.second_nation_ids : [])]

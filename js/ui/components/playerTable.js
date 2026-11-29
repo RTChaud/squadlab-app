@@ -70,6 +70,11 @@ function cell(row, col, ctx) {
       const label = n.common || !n.last ? [h('span', { class: 'plast' }, n.main)]
         : [h('span', { class: 'pfirst' }, n.first || ''), h('span', { class: 'plast' }, n.last)];
       if (row.note) label.push(h('span', { class: 'pname-note' }, row.note));
+      if (row.manual || row.planned) {
+        label.push(h('span', { class: 'pname-badges' },
+          row.manual ? h('span', { class: 'mp-badge' }, 'Manual') : null,
+          row.planned ? h('span', { class: 'mp-badge mp-planned', title: row.planned.arrival ? `Expected ${formatGameDate(row.planned.arrival)}` : 'Planned arrival' }, 'Planned') : null));
+      }
       return h('div', { class: 'tc name-cell' },
         row.pid ? h('a', { class: 'pname-link', href: ctx.href(row) }, label) : h('span', { class: 'pname-link' }, label));
     }

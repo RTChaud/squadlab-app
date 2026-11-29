@@ -193,6 +193,10 @@ export const getSetting = (key, fallback = null) =>
 export const setSetting = (key, value) =>
   tx(['settings'], 'readwrite', (s) => { s.settings.put({ key, value }); });
 
+/** Put several settings in ONE transaction (all or nothing). */
+export const setSettings = (list) =>
+  tx(['settings'], 'readwrite', (s) => { for (const { key, value } of list) s.settings.put({ key, value }); });
+
 export const getAllSettings = () =>
   tx(['settings'], 'readonly', (s, out) => collect(out, s.settings.getAll())).then((r) => r || []);
 

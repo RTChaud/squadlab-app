@@ -49,6 +49,12 @@ One career is active at a time, and backups cover the active career. Restoring a
 
 To test locally, run `python3 -m http.server` in the folder and open `http://localhost:8000/`. ES modules won't load if you open the file directly with `file://`.
 
+## Manual players
+
+Squad, Shortlists and Tags have a + in the header to add a player who isn't in a snapshot yet (only the name is required). Manual players can be tagged, shortlisted and put in lineups, and carry a "Manual" badge. Adding from Squad (or choosing a planned squad) marks a planned arrival until a snapshot shows the player at the club.
+
+When an imported snapshot has a player with the same name (ignoring case, accents and extra spaces), SquadLab offers to link them: Same player (confirmed before linking), Different player (not suggested again) or Decide later (Data → Review player matches). Linking keeps the tags, lineup slots, planned arrival and shortlist memberships on the imported player; values entered by hand only fill what the snapshot doesn't have and are labelled "Manual". Development history starts at the first real snapshot, and My Club dates the transfer in from the first snapshot showing him at the club. Manual players are stored with the career (key `manual:<careerId>`), so they are in app backups.
+
 ## Individual training configuration
 The Development screen recommends up to five individual training focuses for the selected position and roles. Every focus comes from `data/individual_training.json`; no focus is named in the code.
 
@@ -98,6 +104,7 @@ js/data/contract.js    Contract data shared by the Contract sheet, table columns
 js/data/comparisonRequest.js  AI Analysis: builds the structured comparison (players, position/roles, fees, benchmarks) sent to the Worker
 js/data/aiClient.js    AI Analysis: Worker URL, the /compare call, response checks, report wording
 js/data/chatPrompt.js  Copy for ChatGPT: the comparison or player (and its report) as one plain-text prompt, built locally
+js/data/manual.js      Manual players: placeholder records, manual values in FM gaps, name matching, linking and removal (stored per career)
 js/data/listExport.js  Copy for ChatGPT on Squad / Shortlists / Tags: the filtered, sorted table (displayed columns, definitions, context) as one prompt; column values and definitions come from listView.js
 js/data/playerRequest.js  AI Analysis on the player page: Development / Recruitment Report data (positions, roles, lineup jobs and slot roles, history, club alternatives)
 js/ui/dom.js           DOM helper + icons
@@ -106,7 +113,8 @@ js/ui/components/      playerList.js, feedback.js, sheet.js, backupExport.js, de
                        playerBrowser.js, playerTable.js, filterSheet.js, viewSheet.js, attributePicker.js, familiarityPitch.js,
                        attributeInfoSheet.js, playerPicker.js, radarAttributePicker.js, roleExplorer.js, contractSheet.js, trainingSection.js,
                        aiAnalysis.js (AI Analysis + Copy for ChatGPT buttons, report sheet), playerReport.js (Development / Recruitment Report views),
-                       listExportSheet.js (header Copy for ChatGPT button and sheet on the player lists)
+                       listExportSheet.js (header Copy for ChatGPT button and sheet on the player lists),
+                       manualPlayerSheet.js (Add / Edit player form, header + button), matchReview.js (Same player? review after imports)
 js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js, development.js (one player's graph + individual training), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players)
 worker/worker.js       Cloudflare Worker (paste into the dashboard's Edit code): POST /compare with access code, rate limit, fixed analyst instructions, report checks
 ```

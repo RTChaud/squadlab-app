@@ -7,7 +7,9 @@ import {
   BACKUP_FORMAT, BACKUP_VERSION,
 } from './data/importer.js';
 import { makeSnapshotRecord, buildModel, jsonBytes } from './data/snapshot.js';
-import { buildMetrics, keyFor, findInSnapshot, playerHistory, playerKey, matchIncomingPlayers, METRICS_VERSION } from './data/players.js';
+import { buildMetrics, keyFor, findInSnapshot, playerHistory, playerKey, persistentId, matchIncomingPlayers, isClubOwned, METRICS_VERSION } from './data/players.js';
+import * as Manual from './data/manual.js';
+import { copySnapshotFormat } from './data/contract.js';
 import * as Tags from './data/tags.js';
 import * as Lineups from './data/lineups.js';
 import * as Radar from './data/radar.js';
@@ -17,7 +19,9 @@ import * as ListView from './data/listView.js';
 const state = {
   career: null,   // { careerId, createdAt }
   history: [],    // snapshot metadata for the active career, newest first
-  model: null,    // newest snapshot
+  model: null,    // newest snapshot, with manual players and manual values added
+  baseModel: null, // newest snapshot exactly as imported
+  manual: Manual.emptyManual(), // manual players, plans, app shortlist memberships, match decisions
   metrics: null,  // cached metrics for the active career (loaded on demand)
   tags: Tags.emptyTags(), // app-created player tags for the active career
   lineups: { lineups: [] }, // app-created lineups for the active career
@@ -34,6 +38,8 @@ export function subscribe(fn) { listeners.add(fn); return () => listeners.delete
 function emit() { listeners.forEach((fn) => fn(state)); }
 
 export const getModel = () => state.model;
+/** The newest snapshot exactly as imported (no manual players or values). */
+export const getBaseModel = () => state.baseModel;
 export const getCareer = () => state.career;
 export const getHistory = () => [...state.history];
 
@@ -50,7 +56,11 @@ async function reload() {
   }
   state.career = career;
   state.history = career ? metas.filter((m) => m.careerId === career.careerId).sort(byDateDesc) : [];
-  state.model = state.history.length ? buildModel(await db.getSnapshot(state.history[0].id)) : null;
+  const newestRec = state.history.length ? await db.getSnapshot(state.history[0].id) : null;
+  state.baseModel = newestRec ? buildModel(newestRec) : null;
+  state.manual = career ? Manual.sanitizeManual(await db.getSetting(manualKey(career), null), career.careerId) : Manual.emptyManual();
+  await settlePlans();
+  state.model = newestRec ? augmentedModel(newestRec) : null;
   state.metrics = null;
   state.tags = career ? Tags.sanitizeTags(await db.getSetting(tagsKey(career), null)) : Tags.emptyTags();
   await loadLineups(career);
@@ -75,6 +85,7 @@ const compareKey = (career) => `compare:${career.careerId}`;
 const tacticKey = (career) => `tactic:${career.careerId}`;
 const pinsKey = (career) => `pins:${career.careerId}`;
 const careerMetaKey = (career) => `careerMeta:${career.careerId}`;
+const manualKey = (career) => `manual:${career.careerId}`;
 
 // ---- Career metadata ----------------------------------------------------------
 // "Manager since": the earliest in-game date ever recorded for this career. It
@@ -357,7 +368,7 @@ export async function setPinned(gameDate, pinned) {
 /** The model of one stored snapshot of the active career (read-only browsing), or null. */
 export async function getSnapshotModel(gameDate) {
   if (!state.career) return null;
-  if (state.model?.gameDate === gameDate) return state.model;
+  if (state.baseModel?.gameDate === gameDate) return state.baseModel; // snapshots are browsed as imported
   const rec = await db.getSnapshot(db.snapshotId(state.career.careerId, gameDate));
   return rec ? buildModel(rec) : null;
 }
@@ -742,4 +753,270 @@ export const getTactic = () => state.tactic || sanitizeTactic(null);
 export async function setTactic(next) {
   state.tactic = sanitizeTactic(next);
   if (state.career) await db.setSetting(tacticKey(state.career), state.tactic);
+}
+
+// ---- Manual players ----------------------------------------------------------------------
+// Placeholders for players not (yet) in a snapshot, and the links that turn
+// them into the FM player once a snapshot has him (see data/manual.js). The
+// placeholders and manual values are added to the in-memory model only; stored
+// snapshots, metrics and history never contain them.
+
+/** The newest snapshot plus manual players, manual values in FM gaps and app shortlist memberships. */
+function augmentedModel(rec) {
+  const m = state.manual;
+  const cid = rec.careerId;
+  const data = rec.data;
+  const keyOf = (p) => playerKey(p, cid);
+  const players = data.players.map((p) => {
+    const fill = m.fills[keyOf(p)];
+    if (!fill) return p;
+    const out = Manual.fillFromManual(p, fill.fields, data.game_date);
+    if (out !== p) copySnapshotFormat(p, out);
+    return out;
+  });
+  const manual = Object.values(m.players).map((e) => Manual.manualRecord(e, data.game_date));
+  const all = [...players, ...manual];
+  const uidByKey = new Map();
+  for (const p of all) { const k = keyOf(p); if (k && !uidByKey.has(k)) uidByKey.set(k, p.uid); }
+  const shortlists = data.shortlists.map((l) => {
+    const extra = (m.shortlists[l.id] || []).map((k) => uidByKey.get(k)).filter((u) => u !== undefined && !l.player_uids.includes(u));
+    return extra.length ? { ...l, player_uids: [...l.player_uids, ...extra] } : l;
+  });
+  return buildModel({ ...rec, data: { ...data, players: all, shortlists } });
+}
+
+/**
+ * Planned arrivals end when the newest snapshot shows the player at the club:
+ * from then on the imported squad is used. (Lineups and tags are kept.)
+ */
+async function settlePlans() {
+  if (!state.career || !state.baseModel) return;
+  const raw = state.baseModel.raw;
+  const plans = { ...state.manual.plans };
+  let changed = false;
+  for (const key of Object.keys(plans)) {
+    const p = findInSnapshot(raw, key);
+    if (p && isClubOwned(p, raw)) { delete plans[key]; changed = true; }
+  }
+  if (!changed) return;
+  state.manual = { ...state.manual, plans };
+  await db.setSetting(manualKey(state.career), state.manual);
+}
+
+export const getManualState = () => state.manual;
+export const getManualEntry = (mid) => state.manual.players[mid] || null;
+export const isManualPlayer = (p) => Manual.isManualRecord(p);
+
+/** Intended squad / expected arrival for a player key, or null. */
+export const planFor = (key) => (key && state.manual.plans[key]) || null;
+
+/** A planned arrival (intended squad set, not yet at the club in the newest snapshot), or null. */
+export function plannedArrivalFor(key) {
+  const plan = planFor(key);
+  if (!plan?.squad || !state.model) return null;
+  const p = findInSnapshot(state.model.raw, key);
+  if (p && !Manual.isManualRecord(p) && isClubOwned(p, state.model.raw)) return null;
+  return plan;
+}
+
+/** Players planned for a squad ('first' | 'reserve' | 'youth' | 'all'), from the newest model. */
+export function plannedArrivals(squad = 'all') {
+  if (!state.model || !state.career) return [];
+  const out = [];
+  for (const [key, plan] of Object.entries(state.manual.plans)) {
+    if (!plan.squad || (squad !== 'all' && plan.squad !== squad)) continue;
+    if (!plannedArrivalFor(key)) continue;
+    const p = findInSnapshot(state.model.raw, key);
+    if (p) out.push(p);
+  }
+  return out;
+}
+
+/** App shortlist ids a player belongs to (memberships added in SquadLab). */
+export const appShortlistsFor = (key) => Object.entries(state.manual.shortlists).filter(([, keys]) => keys.includes(key)).map(([id]) => id);
+
+const manualSetting = (value) => ({ key: manualKey(state.career), value });
+
+/**
+ * Create or update a placeholder. `input`: { id?, fields, plan: { squad, arrival },
+ * shortlists: [shortlist id], tags: [tag name] } — memberships are set to exactly these.
+ * Resolves the placeholder id.
+ */
+export async function saveManualPlayer(input) {
+  if (!state.career) throw new Error('Import a snapshot first.');
+  const fields = Manual.sanitizeFields(input.fields);
+  if (!fields.name) throw new Error('Enter a name.');
+  const id = input.id && state.manual.players[input.id] ? input.id : Manual.newManualId();
+  const key = keyFor(state.career.careerId, id);
+  const now = new Date().toISOString();
+  const prev = state.manual.players[id];
+  const m = { ...state.manual, players: { ...state.manual.players }, plans: { ...state.manual.plans }, shortlists: { ...state.manual.shortlists } };
+  m.players[id] = { id, name: fields.name, fields, createdAt: prev?.createdAt || now, updatedAt: now };
+  const squad = Manual.SQUAD_KEYS.includes(input.plan?.squad) ? input.plan.squad : null;
+  const arrival = /^\d{4}-\d{2}-\d{2}$/.test(input.plan?.arrival || '') ? input.plan.arrival : null;
+  if (squad || arrival) m.plans[key] = { squad, arrival }; else delete m.plans[key];
+  const want = new Set(input.shortlists || []);
+  for (const sid of new Set([...Object.keys(m.shortlists), ...want])) {
+    const keys = (m.shortlists[sid] || []).filter((k) => k !== key);
+    if (want.has(sid)) keys.push(key);
+    if (keys.length) m.shortlists[sid] = keys; else delete m.shortlists[sid];
+  }
+  // Tags: exactly the given names (existing tags keep their spelling; new names create tags).
+  let tags = state.tags;
+  const wantTags = (input.tags || []).map(Tags.normalizeTagName).filter(Boolean);
+  for (const t of Tags.tagsForPlayer(tags, key)) {
+    if (!wantTags.some((n) => n.toLowerCase() === t.name.toLowerCase())) tags = Tags.unassignTag(tags, key, t.id).state;
+  }
+  for (const n of wantTags) tags = Tags.assignTag(tags, key, n).state;
+  const sanitized = Manual.sanitizeManual(m, state.career.careerId);
+  await db.setSettings([{ key: tagsKey(state.career), value: tags }, manualSetting(sanitized)]);
+  await reload();
+  return id;
+}
+
+/** What deleting a placeholder clears: { slots: [{ lineup, slot }], tags: [{ name, last }], shortlists: [name], plan }. */
+export function manualReferences(mid) {
+  if (!state.career) return null;
+  const key = keyFor(state.career.careerId, mid);
+  const slots = [];
+  for (const l of state.lineups.lineups) for (const [slot, k] of Object.entries(l.slots)) if (k === key) slots.push({ lineup: l.name, slot });
+  const tags = Tags.tagsForPlayer(state.tags, key).map((t) => ({ name: t.name, last: Tags.playerKeysForTag(state.tags, t.id).length === 1 }));
+  const names = new Map((state.baseModel?.shortlists || []).map((l) => [l.id, l.name]));
+  const shortlists = appShortlistsFor(key).map((id) => names.get(id) || id);
+  return { slots, tags, shortlists, plan: planFor(key) };
+}
+
+function movePrefs(from, to) {
+  const out = [];
+  const move = (prefs, settingKey) => {
+    if (!prefs.players?.[from]) return null;
+    const players = { ...prefs.players };
+    if (to && !players[to]) players[to] = players[from];
+    delete players[from];
+    const next = { ...prefs, players };
+    out.push({ key: settingKey, value: next });
+    return next;
+  };
+  const radar = move(state.radar, radarKey(state.career));
+  const changes = move(state.changes, changesKey(state.career));
+  const fromPid = from.slice(from.lastIndexOf(':') + 1);
+  const toPid = to ? to.slice(to.lastIndexOf(':') + 1) : null;
+  let compare = null;
+  if (state.compare.left === fromPid || state.compare.right === fromPid) {
+    compare = { ...state.compare, left: state.compare.left === fromPid ? toPid : state.compare.left, right: state.compare.right === fromPid ? toPid : state.compare.right };
+    if (compare.left && compare.left === compare.right) compare.right = null;
+    out.push({ key: compareKey(state.career), value: compare });
+  }
+  return { settings: out, radar, changes, compare };
+}
+
+/** Delete a placeholder and only its references (tags, lineup slots, memberships, plan, choices). */
+export async function deleteManualPlayer(mid) {
+  if (!state.career || !state.manual.players[mid]) return;
+  const key = keyFor(state.career.careerId, mid);
+  let tags = state.tags;
+  for (const t of Tags.tagsForPlayer(tags, key)) tags = Tags.unassignTag(tags, key, t.id).state;
+  const lineups = Manual.clearFromLineups(state.lineups, key);
+  const prefs = movePrefs(key, null);
+  await db.setSettings([
+    { key: tagsKey(state.career), value: tags },
+    { key: lineupsKey(state.career), value: lineups },
+    ...prefs.settings,
+    manualSetting(Manual.removeFromManual(state.manual, mid, key)),
+  ]);
+  await reload();
+}
+
+/**
+ * Link a placeholder to an FM player (after the user confirmed): the FM player
+ * becomes the profile and takes over the placeholder's tags, lineup slots,
+ * plan and app shortlist memberships (merged, no duplicates); the manual
+ * values fill the FM record's gaps. The placeholder is retired in the same
+ * transaction that moves its references, so nothing is lost if it fails.
+ */
+export async function linkManualPlayer(mid, fmPid) {
+  if (!state.career || !state.manual.players[mid]) throw new Error('That manual player no longer exists.');
+  if (Manual.isManualPid(fmPid)) throw new Error('Choose an imported player.');
+  const cid = state.career.careerId;
+  const mKey = keyFor(cid, mid), fKey = keyFor(cid, fmPid);
+  const tags = Manual.moveTags(state.tags, mKey, fKey);
+  const lineups = Manual.moveLineups(state.lineups, mKey, fKey);
+  const prefs = movePrefs(mKey, fKey);
+  await db.setSettings([
+    { key: tagsKey(state.career), value: Tags.sanitizeTags(tags) },
+    { key: lineupsKey(state.career), value: lineups },
+    ...prefs.settings,
+    manualSetting(Manual.linkInManual(state.manual, mid, mKey, fKey)),
+  ]);
+  await reload();
+}
+
+/** "Different player": never suggest this pairing again. */
+export async function rejectMatch(mid, fmPid) {
+  if (!state.career || !state.manual.players[mid]) return;
+  const m = { ...state.manual, rejected: { ...state.manual.rejected }, deferred: { ...state.manual.deferred } };
+  m.rejected[mid] = [...new Set([...(m.rejected[mid] || []), fmPid])];
+  if (m.deferred[mid]) { m.deferred[mid] = m.deferred[mid].filter((d) => d.pid !== fmPid); if (!m.deferred[mid].length) delete m.deferred[mid]; }
+  state.manual = m;
+  await db.setSetting(manualKey(state.career), m);
+  emit();
+}
+
+/** "Decide later": keep these candidates for review even if later snapshots drop them. */
+export async function deferMatches(mid, pids, gameDate) {
+  if (!state.career || !state.manual.players[mid]) return;
+  const m = { ...state.manual, deferred: { ...state.manual.deferred } };
+  const list = [...(m.deferred[mid] || [])];
+  for (const pid of pids) if (!list.some((d) => d.pid === pid)) list.push({ pid, gameDate: gameDate || null });
+  m.deferred[mid] = list;
+  state.manual = m;
+  await db.setSetting(manualKey(state.career), m);
+  emit();
+}
+
+/**
+ * Possible matches for placeholders: imported players with the same
+ * normalised name in the newest snapshot (or `data`, e.g. the snapshot just
+ * imported), plus deferred ones. Resolves
+ * [{ entry, candidates: [{ pid, player, current, gameDate, deferred }] }] — only placeholders with candidates.
+ * `onlyNew`: leave out candidates the user already chose to decide later.
+ */
+export async function matchSuggestions({ mid = null, onlyNew = false, data = null } = {}) {
+  if (!state.career || !state.baseModel) return [];
+  const cid = state.career.careerId;
+  const m = state.manual;
+  const linkedPids = new Set(Object.keys(m.fills).map((k) => k.slice(k.lastIndexOf(':') + 1)));
+  const players = data?.players || state.baseModel.raw.players;
+  const fromDate = data?.game_date || state.baseModel.gameDate;
+  const isLatest = fromDate === state.baseModel.gameDate;
+  const out = [];
+  for (const entry of Object.values(m.players)) {
+    if (mid && entry.id !== mid) continue;
+    const deferred = m.deferred[entry.id] || [];
+    const deferredPids = new Set(deferred.map((d) => d.pid));
+    const live = Manual.candidatesFor(entry, players, { rejected: m.rejected[entry.id] || [], linkedPids, pidOf: persistentId });
+    const cands = [];
+    const seen = new Set();
+    for (const p of live) {
+      const pid = persistentId(p);
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      if (onlyNew && deferredPids.has(pid)) continue;
+      cands.push({ pid, player: isLatest ? augmentedPlayer(p) : p, current: isLatest, gameDate: fromDate, deferred: deferredPids.has(pid) });
+    }
+    if (!onlyNew) {
+      const missing = deferred.filter((d) => !seen.has(d.pid) && !(m.rejected[entry.id] || []).includes(d.pid) && !linkedPids.has(d.pid));
+      for (const r of await resolvePlayers(missing.map((d) => keyFor(cid, d.pid)))) {
+        cands.push({ pid: persistentId(r.player), player: r.player, current: r.current, gameDate: r.gameDate, deferred: true });
+      }
+    }
+    if (cands.length) out.push({ entry, candidates: cands });
+  }
+  return out;
+}
+
+/** The newest model's version of an imported record (manual values filled in), else the record. */
+function augmentedPlayer(p) {
+  const key = playerKey(p, state.career.careerId);
+  return (key && state.model && findInSnapshot(state.model.raw, key)) || p;
 }

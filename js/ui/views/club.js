@@ -3,7 +3,7 @@
 // One squad selector drives every section; selections are remembered.
 
 import { h, icon } from '../dom.js';
-import { getModel, getCareer, getCareerMeta, getCareerMetrics, getPrefSync, setPref } from '../../store.js';
+import { getBaseModel as getModel, getCareer, getCareerMeta, getCareerMetrics, getPrefSync, setPref } from '../../store.js'; // My Club: snapshot data only, never manual values
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
 import { formatPositions } from '../../data/positions.js';

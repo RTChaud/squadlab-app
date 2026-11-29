@@ -8,6 +8,7 @@
 import { h } from '../dom.js';
 import { listTags, tagById, getTagMembers, getLastTag, setLastTag } from '../../store.js';
 import { PlayerBrowser } from '../components/playerBrowser.js';
+import { AddPlayerButton } from '../components/manualPlayerSheet.js';
 
 export async function TagsView({ tagId }) {
   const tags = listTags();
@@ -19,6 +20,7 @@ export async function TagsView({ tagId }) {
       body: h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, 'No tags yet'),
         h('p', { class: 'empty-text' }, 'Open a player’s profile and tap Tags to add one.')),
+      headerActions: [AddPlayerButton({})],
     };
   }
 
@@ -56,6 +58,6 @@ export async function TagsView({ tagId }) {
       ),
       browser,
     ),
-    headerActions: browser.headerActions,
+    headerActions: [AddPlayerButton({ tag: current.id }), ...browser.headerActions],
   };
 }

@@ -123,7 +123,7 @@ export async function SnapshotsView() {
         selecting ? 'Cancel' : 'Select')) : null;
 
     body.classList.toggle('selecting', selecting);
-    body.replaceChildren(
+    body.replaceChildren(...[
       h('div', { class: 'card snap-summary' },
         h('p', { class: 'snap-summary-main' }, plural(history.length, 'snapshot'),
           history.length > 1 ? h('span', { class: 'muted' }, ` · ${formatGameDate(history[history.length - 1].gameDate)} – ${formatGameDate(latestDate)}`) : null),
@@ -137,7 +137,7 @@ export async function SnapshotsView() {
         h('button', { type: 'button', class: 'btn btn-danger', disabled: !selected.size,
           onclick: async () => { if (await confirmDelete([...selected])) { selecting = false; selected.clear(); } } },
         'Delete')) : null,
-    );
+    ].filter(Boolean)); // replaceChildren would show a null as the text "null"
   };
   draw();
 

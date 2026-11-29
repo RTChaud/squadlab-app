@@ -16,6 +16,7 @@ import { formatGameDate } from './snapshot.js';
 import { contractDetails, clausesOf, clauseValue, clauseStatus, addMonths, CLAUSE_TYPES } from './contract.js';
 import { formatMoney, toPence, parseMoney } from './money.js';
 import { attributeInfo } from './attributeInfo.js';
+import { isManualRecord } from './manual.js';
 
 // ---- Attributes available to columns and conditions ---------------------------------
 
@@ -81,7 +82,12 @@ const BASE_COLUMNS = [
     exportLabel: 'Player',
     exportValue: (row) => {
       const n = row.name;
-      return `${n.main}${n.full ? ` (${n.full})` : ''}${row.note ? ` [${row.note}; not in the latest snapshot]` : ''}`;
+      const marks = [
+        row.manual ? 'manual player, not in any FM snapshot yet' : null,
+        row.planned ? `planned arrival${row.planned.arrival ? `, expected ${formatGameDate(row.planned.arrival)}` : ''}` : null,
+        row.note ? `${row.note}; not in the latest snapshot` : null,
+      ].filter(Boolean);
+      return `${n.main}${n.full ? ` (${n.full})` : ''}${marks.length ? ` [${marks.join('; ')}]` : ''}`;
     } },
   { id: 'pos', label: 'Position', head: 'Pos', width: 4.8, dir: 'asc', group: 'info',
     exportValue: (row) => {
@@ -97,7 +103,7 @@ const BASE_COLUMNS = [
   { id: 'pa', label: 'PA', head: 'PA', width: 2.4, dir: 'desc', group: 'info', num: true,
     exportValue: (row) => known(row.pa), exportDefinition: CA_PA_DEF },
   { id: 'squad', label: 'Squad', head: 'Squad', width: 4.4, dir: 'asc', group: 'info',
-    exportValue: (row) => (row.team ? row.team.label : row.note ? 'Unknown' : 'Not in my club’s squads'),
+    exportValue: (row) => (row.team ? `${row.team.label}${row.team.planned ? ' (planned arrival)' : ''}` : row.note ? 'Unknown' : 'Not in my club’s squads'),
     exportDefinition: 'Squad: the group he belongs to at my club (First Team, Reserve Team, Youth Team or Out on Loan).' },
   { id: 'club', label: 'Club', head: 'Club', width: 6.6, dir: 'asc', group: 'info',
     exportValue: (row) => (typeof row.p.club_name === 'string' && row.p.club_name.trim()) || row.club || 'Unknown' },
@@ -411,6 +417,8 @@ export function buildRow(p, ctx) {
   return {
     p, key, uid: p.uid, pid: persistentId(p),
     name,
+    manual: isManualRecord(p),           // a manual player (placeholder)
+    planned: ctx.plannedOf?.(key) || null, // planned arrival { squad, arrival }
     sortName: name.common || [name.last, name.first].filter(Boolean).join(' ') || name.main,
     search: normalizeSearch(`${searchTextOf(p)} ${p.full_name || ''} ${p.legal_name || ''}`),
     age: intOrNull(p.age),

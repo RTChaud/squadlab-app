@@ -4,9 +4,10 @@
 // Route: #/squad (First Team) or #/squad/<first|reserve|youth|loan|all>
 
 import { h, icon } from '../dom.js';
-import { getModel } from '../../store.js';
+import { getModel, plannedArrivals } from '../../store.js';
 import { resolveTeams } from '../../data/snapshot.js';
 import { PlayerBrowser } from '../components/playerBrowser.js';
+import { AddPlayerButton } from '../components/manualPlayerSheet.js';
 
 function issueBox(issues) {
   return h('div', { class: 'issue', role: 'alert' },
@@ -21,7 +22,13 @@ function issueBox(issues) {
 
 export async function SquadView({ slotKey } = {}) {
   const model = getModel();
-  const teams = resolveTeams(model); // already in TEAM_SLOTS order
+  // Planned arrivals (manual players or FM targets with an intended squad) are
+  // listed in that squad, marked "Planned", until a snapshot has them at the club.
+  const teams = resolveTeams(model).map((x) => {
+    if (x.fatal || x.key === 'loan') return x;
+    const extra = plannedArrivals(x.key).filter((p) => !x.players.includes(p));
+    return extra.length ? { ...x, players: [...x.players, ...extra] } : x;
+  }); // already in TEAM_SLOTS order
   // "All": everyone in the four groups above, once each.
   const seen = new Set();
   const everyone = teams.flatMap((x) => x.players).filter((p) => (seen.has(p.uid) ? false : seen.add(p.uid)));
@@ -55,6 +62,6 @@ export async function SquadView({ slotKey } = {}) {
       t.issues.length ? issueBox(t.issues) : null,
       browser,
     ),
-    headerActions: browser?.headerActions,
+    headerActions: [AddPlayerButton({ squad: key }), ...(browser?.headerActions || [])],
   };
 }

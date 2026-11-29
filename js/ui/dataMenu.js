@@ -9,6 +9,7 @@ import { formatGameDate } from '../data/snapshot.js';
 import { openSheet, confirmSheet } from './components/sheet.js';
 import { BackupExporter } from './components/backupExport.js';
 import { toast, showError, showNotice } from './components/feedback.js';
+import { openMatchReview } from './components/matchReview.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const fmtStamp = (iso) => {
@@ -175,7 +176,22 @@ async function importSnapshotFlow(file, { restore = false } = {}) {
     if (prepared.warnings.length) showNotice('Imported with notes', prepared.warnings, 'The snapshot was imported and saved.');
   } catch (e) {
     failed(e);
+    return;
   }
+  // The snapshot is saved; now offer any new matches for manual players (never blocks the import).
+  try {
+    const found = await store.matchSuggestions({ onlyNew: true, data: prepared.data });
+    if (found.length) await openMatchReview(found, { gameDate: prepared.data.game_date });
+  } catch (e) {
+    console.warn('[SquadLab] match review', e);
+  }
+}
+
+/** Data → Review player matches. */
+async function reviewMatchesFlow() {
+  const found = await store.matchSuggestions();
+  if (!found.length) { toast('No player matches to review', 'info'); return; }
+  await openMatchReview(found);
 }
 
 // ---- New career / switch career ----------------------------------------------------------
@@ -316,6 +332,7 @@ function item({ iconName, title, text, onClick, disabled }) {
 export async function openDataMenu() {
   const hasData = !!store.getModel();
   const careerCount = hasData ? (await store.listCareers()).length : 0;
+  const matches = hasData ? (await store.matchSuggestions()).length : 0;
   const lines = careerSummaryLines();
   let sheet;
   // Close first, then open the picker in the same tap.
@@ -329,6 +346,7 @@ export async function openDataMenu() {
         item({ iconName: 'upload', title: hasData ? 'Add FM snapshot' : 'Import FM snapshot', text: hasData ? 'Add a later in-game date to this career' : 'Start with a dated extract', onClick: run(() => pick('snapshot')) }),
         hasData ? item({ iconName: 'restore', title: 'Restore older snapshot', text: 'Add an earlier in-game date to this career', onClick: run(() => pick('restoreOlder')) }) : null,
         hasData ? item({ iconName: 'plus', title: 'Start new career', text: 'From a snapshot · current career is kept', onClick: run(() => pick('newCareer')) }) : null,
+        matches ? item({ iconName: 'squad', title: 'Review player matches', text: `${matches} manual player${matches === 1 ? '' : 's'} may now be in a snapshot`, onClick: run(reviewMatchesFlow) }) : null,
         careerCount > 1 ? item({ iconName: 'squad', title: 'Switch career', text: `${careerCount} careers on this device`, onClick: run(switchCareerFlow) }) : null,
         item({ iconName: 'restore', title: 'Import app backup', text: 'Restore a SquadLab backup (replaces current data)', onClick: run(() => pick('backup')) }),
         item({ iconName: 'download', title: 'Export app backup', text: hasData ? 'Save everything to Files or iCloud Drive' : 'Nothing to export yet', onClick: run(exportFlow), disabled: !hasData }),

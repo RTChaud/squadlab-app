@@ -5,7 +5,16 @@ import {
   getPlayerProfile, tagsForPlayer, playerKeyOf, squadSlotsFor,
   getChangePrefs, setChangePrefs, earlierObservations, getPlayerAt,
   getPlayerHistory, listLineups, getSlotRoles,
+  planFor, plannedArrivalFor, manualReferences, deleteManualPlayer, matchSuggestions,
 } from '../../store.js';
+import { MANUAL, isManualRecord, manualFieldsOf } from '../../data/manual.js';
+import { openManualPlayerSheet } from '../components/manualPlayerSheet.js';
+import { openMatchReview } from '../components/matchReview.js';
+import { confirmSheet } from '../components/sheet.js';
+import { toast } from '../components/feedback.js';
+import { TEAM_SLOTS } from '../../data/snapshot.js';
+import { ATTR_BY_KEY } from '../../data/attributes.js';
+import { POS_LABEL } from '../components/filterSheet.js';
 import { AiAnalysisButton, CopyForChatButton } from '../components/aiAnalysis.js';
 import { buildPlayerRequest } from '../../data/playerRequest.js';
 import { loadRoleCatalogue } from '../../data/roles.js';
@@ -148,8 +157,9 @@ function squadSlotValue(p, backHere) {
   }));
 }
 
-function details(p, model, current, backHere) {
-  const { clubText, squadText } = clubAndSquad(p, model);
+function details(p, model, current, backHere, planned) {
+  const { clubText, squadText: imported } = clubAndSquad(p, model);
+  const squadText = imported || (planned ? `${TEAM_SLOTS.find((t) => t.key === planned.squad)?.label || 'Planned'} (planned)` : null);
   const nat = nationalityValue(p, model.careerId);
   const row = (k, v, note, extra) => h('div', { class: 'detail' },
     h('span', { class: 'detail-k' }, k),
@@ -333,6 +343,75 @@ function aiRow(p, model, current, cat, history) {
   return h('div', { class: 'ai-actions profile-ai' }, AiAnalysisButton({ getRequest }), CopyForChatButton({ getRequest }));
 }
 
+// ---- Manual players -------------------------------------------------------------------
+
+const FILL_LABEL = { ca: 'CA', pa: 'PA', age: 'Age', birthDate: 'Date of birth', nation: 'Nationality', club: 'Club', foot: 'Foot', height: 'Height', positions: 'Positions', contractEnd: 'Contract expiry', salary: 'Salary', value: 'Transfer value' };
+const PERS_LABEL = Object.fromEntries(PERSONALITY_ATTRS.map((a) => [a.key, a.label]));
+const HIDDEN_LABEL = Object.fromEntries(HIDDEN_ATTRS.map((a) => [a.key, a.label]));
+function fillLabel(id) {
+  if (FILL_LABEL[id]) return FILL_LABEL[id];
+  const [kind, k] = id.split(':');
+  if (kind === 'attr') return ATTR_BY_KEY[k]?.label || HIDDEN_LABEL[k] || k;
+  if (kind === 'pers') return PERS_LABEL[k] || k;
+  if (kind === 'fam') return `${POS_LABEL[k] || k} familiarity`;
+  return null;
+}
+
+/** Manual / planned arrival badges, manual values, and a manual player's Edit / Delete / Review. */
+function manualBar({ p, key, manualId, plan, planned, suggestions, back }) {
+  const filled = manualFieldsOf(p);
+  const name = displayName(p).main;
+  const squadLabel = planned ? TEAM_SLOTS.find((t) => t.key === planned.squad)?.label : null;
+  const badges = [
+    manualId ? h('span', { class: 'mp-badge' }, 'Manual') : null,
+    planned ? h('span', { class: 'mp-badge mp-planned' }, 'Planned arrival') : null,
+    plan?.arrival || squadLabel ? h('span', { class: 'mp-plan-text' }, [squadLabel, plan?.arrival ? `expected ${formatGameDate(plan.arrival)}` : null].filter(Boolean).join(' · ')) : null,
+  ].filter(Boolean);
+  const fillNote = filled?.size ? h('p', { class: 'mp-fill-note' }, h('span', { class: 'mp-badge' }, 'Manual'), ' ', [...filled].map(fillLabel).filter(Boolean).join(', ')) : null;
+
+  async function del() {
+    const r = manualReferences(manualId);
+    const lines = [
+      ...r.slots.map((s) => `Lineup slot: ${s.lineup} · ${s.slot}`),
+      ...r.tags.map((t) => `Tag: ${t.name}${t.last ? ' (deleted — no other players)' : ''}`),
+      ...r.shortlists.map((n) => `Shortlist: ${n}`),
+      r.plan ? 'Planned arrival' : null,
+    ].filter(Boolean);
+    const ok = await confirmSheet({
+      title: `Delete ${name}?`,
+      message: lines.length ? 'This also clears:' : 'Nothing else refers to this player.',
+      details: lines, confirmLabel: 'Delete player', danger: true,
+    });
+    if (!ok) return;
+    await deleteManualPlayer(manualId);
+    toast(`Deleted ${name}`);
+    location.replace(back);
+  }
+
+  const actions = manualId ? h('div', { class: 'mp-actions' },
+    h('button', { type: 'button', class: 'btn btn-secondary mp-edit', onclick: () => openManualPlayerSheet({ id: manualId }) }, 'Edit'),
+    h('button', { type: 'button', class: 'btn btn-secondary mp-delete', onclick: del }, 'Delete')) : null;
+  const match = manualId && suggestions.length ? h('div', { class: 'mp-match', role: 'note' },
+    h('p', {}, h('strong', {}, 'Possible match in a snapshot.'), ` ${suggestions[0].candidates.length === 1 ? 'An imported player has' : `${suggestions[0].candidates.length} imported players have`} this name.`),
+    h('button', { type: 'button', class: 'btn btn-primary mp-review', onclick: () => openMatchReview(suggestions) }, 'Review')) : null;
+  if (!badges.length && !fillNote && !actions && !match) return null;
+  return h('div', { class: 'mp-bar', dataset: { manual: manualId || '' } },
+    badges.length ? h('div', { class: 'mp-badges' }, badges) : null, fillNote, match, actions);
+}
+
+/** Outline values that came from manual entry (linked FM players). */
+function markFilled(root, p) {
+  const filled = manualFieldsOf(p);
+  if (!filled?.size) return;
+  for (const li of root.querySelectorAll('li.attr[data-attr]')) {
+    const k = li.dataset.attr;
+    if (filled.has(`attr:${k}`) || filled.has(`pers:${k}`)) li.querySelector('.attr-val')?.classList.add('mp-filled');
+  }
+  const badges = root.querySelectorAll('.profile-head .badge');
+  if (filled.has('ca')) badges[0]?.classList.add('mp-filled');
+  if (filled.has('pa')) badges[1]?.classList.add('mp-filled');
+}
+
 // ---- View -----------------------------------------------------------------------------
 
 export async function PlayerView({ pid, query }) {
@@ -364,27 +443,36 @@ export async function PlayerView({ pid, query }) {
   }
   const headEl = header(p, model, chg);
   const keys = keyHighlighter();
+  const manualId = isManualRecord(p) ? p[MANUAL] : null;
+  const plan = planFor(key);
+  const planned = plannedArrivalFor(key);
+  const suggestions = manualId ? await matchSuggestions({ mid: manualId }) : [];
+  const mBar = manualBar({ p, key, manualId, plan, planned, suggestions, back });
+
+  const body = h('div', { class: 'stack profile' },
+    current ? null : h('div', { class: 'history-banner', role: 'note' },
+      icon('restore', 'history-icon'),
+      h('p', {}, h('strong', {}, `Not in the latest snapshot (${formatGameDate(latestDate)}).`),
+        ` Showing their last recorded data, from ${formatGameDate(model.gameDate)}.`)),
+    headEl,
+    mBar,
+    actionRow(p, devHref, model, current),
+    aiRow(p, model, current, cat, history),
+    details(p, model, current, backHere, planned),
+    familiaritySection(p, keys),
+    RadarSection(p, playerKeyOf(p)),
+    attributesSection(p, chg, keys),
+    traitsSection(p),
+    hiddenSection(p, chg),
+  );
+  markFilled(body, p);
 
   return {
     title: displayName(p).main,
-    subtitle: current ? formatGameDate(model.gameDate) : `Last recorded ${formatGameDate(model.gameDate)}`,
+    subtitle: manualId ? 'Manual player' : current ? formatGameDate(model.gameDate) : `Last recorded ${formatGameDate(model.gameDate)}`,
     // Compact header: the name appears there only once the card's name has scrolled away.
     revealTitle: headEl.querySelector('.profile-name'),
     back,
-    body: h('div', { class: 'stack profile' },
-      current ? null : h('div', { class: 'history-banner', role: 'note' },
-        icon('restore', 'history-icon'),
-        h('p', {}, h('strong', {}, `Not in the latest snapshot (${formatGameDate(latestDate)}).`),
-          ` Showing their last recorded data, from ${formatGameDate(model.gameDate)}.`)),
-      headEl,
-      actionRow(p, devHref, model, current),
-      aiRow(p, model, current, cat, history),
-      details(p, model, current, backHere),
-      familiaritySection(p, keys),
-      RadarSection(p, playerKeyOf(p)),
-      attributesSection(p, chg, keys),
-      traitsSection(p),
-      hiddenSection(p, chg),
-    ),
+    body,
   };
 }

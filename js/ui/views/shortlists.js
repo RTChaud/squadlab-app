@@ -3,6 +3,7 @@ import { getModel, getLastShortlist, setLastShortlist } from '../../store.js';
 import { ALL_LIST_ID } from '../../data/snapshot.js';
 import { backTarget } from '../../router.js';
 import { PlayerBrowser } from '../components/playerBrowser.js';
+import { AddPlayerButton } from '../components/manualPlayerSheet.js';
 
 /**
  * One dropdown: the built-in All view (every player in the latest snapshot,
@@ -61,6 +62,6 @@ export async function ShortlistsView({ listId, query }) {
       ),
       browser,
     ),
-    headerActions: browser.headerActions,
+    headerActions: [AddPlayerButton({ shortlist: current.id }), ...browser.headerActions],
   };
 }

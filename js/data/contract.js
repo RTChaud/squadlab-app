@@ -49,6 +49,8 @@ export function noteSnapshotFormat(data) {
   for (const p of data.players) if (p && typeof p === 'object') FORMAT.set(p, fmt);
 }
 const isFm26 = (p) => FORMAT.get(p) === 'fm26';
+/** A copy of a snapshot record (e.g. with manual values filled in) keeps the record's format. */
+export function copySnapshotFormat(from, to) { if (FORMAT.has(from)) FORMAT.set(to, FORMAT.get(from)); }
 
 // Raw clause codes confirmed for the tested FM26 export format.
 const FM26_CODES = { standard: 0, champions: 27, relegation: 1, relegationActive: 55 };
