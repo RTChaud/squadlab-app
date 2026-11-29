@@ -125,8 +125,9 @@ export function openViewSheet(api) {
       groups.map((g) => h('optgroup', { label: g.label }, g.cols.map((c) => h('option', { value: c.id }, c.label)))));
     const addAttr = (prefix, title) => async () => {
       const used = new Set(cols.filter((id) => id.startsWith(prefix)).map((id) => id.slice(2)));
-      const key = await pickAttribute({ title, exclude: used, excludeNote: 'Shown' });
-      if (key) set(addManualColumn(cfg, `${prefix}${key}`));
+      const picked = await pickAttribute({ title, exclude: used, excludeNote: 'Shown', addAll: true });
+      const keys = Array.isArray(picked) ? picked : picked ? [picked] : [];
+      if (keys.length) set(keys.reduce((c, key) => addManualColumn(c, `${prefix}${key}`), cfg));
     };
     return sec('Columns',
       h('ol', { class: 'col-list' }, rows),

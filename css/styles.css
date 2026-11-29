@@ -2255,3 +2255,9 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lx-label { display: block; margin-bottom: 6px; }
 .lx-question { display: block; min-height: 84px; padding: 10px 12px; line-height: 1.4; resize: vertical; }
 .toast.error { border-color: var(--danger); }
+
+/* ---- Attribute picker: Add all ---------------------------------------------- */
+.attr-all-row { margin: 8px 0 4px; }
+.attr-all-row .attr-add-all { width: 100%; justify-content: center; }
+.opt-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.opt-head-row .opt-head-add { font-size: 13px; padding: 4px 6px; margin-right: 2px; }
