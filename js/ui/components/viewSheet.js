@@ -118,11 +118,23 @@ export function openViewSheet(api) {
       { label: 'Player', cols: [...INFO_COLUMNS, columnDef('d:ca')] },
       { label: 'Contract & transfer', cols: CONTRACT_COLUMNS },
     ].map((g) => ({ ...g, cols: g.cols.filter((c) => !cols.includes(c.id)) })).filter((g) => g.cols.length);
+    // "All …" options add every field not yet shown (all groups, or one group), in list order.
+    const addMany = (list) => set(list.reduce((c, col) => addManualColumn(c, col.id), cfg));
+    const allFields = groups.flatMap((g) => g.cols);
     const addSel = h('select', {
       class: 'select select-sm', 'aria-label': 'Add a column',
-      onchange: (e) => { if (e.target.value) set(addManualColumn(cfg, e.target.value)); },
+      onchange: (e) => {
+        const v = e.target.value;
+        if (!v) return;
+        if (v === '*all') addMany(allFields);
+        else if (v.startsWith('*group:')) addMany(groups[Number(v.slice(7))].cols);
+        else set(addManualColumn(cfg, v));
+      },
     }, h('option', { value: '' }, groups.length ? 'Add column…' : 'All columns shown'),
-      groups.map((g) => h('optgroup', { label: g.label }, g.cols.map((c) => h('option', { value: c.id }, c.label)))));
+      allFields.length > 1 ? h('option', { value: '*all' }, `All fields (${allFields.length})`) : null,
+      groups.map((g, i) => h('optgroup', { label: g.label },
+        g.cols.length > 1 ? h('option', { value: `*group:${i}` }, `All ${g.label.toLowerCase()} fields (${g.cols.length})`) : null,
+        g.cols.map((c) => h('option', { value: c.id }, c.label)))));
     const addAttr = (prefix, title) => async () => {
       const used = new Set(cols.filter((id) => id.startsWith(prefix)).map((id) => id.slice(2)));
       const picked = await pickAttribute({ title, exclude: used, excludeNote: 'Shown', addAll: true });
