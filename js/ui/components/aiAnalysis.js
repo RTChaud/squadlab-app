@@ -146,11 +146,13 @@ function showPrompt(text) {
     title: 'Copy for ChatGPT',
     content: [h('p', { class: 'ai-basis' }, 'Select the text, then copy it.'), box],
     actions: [
-      { label: 'Select all', onClick: () => { selectAll(); if (execCopy(text)) toast('Copied to clipboard'); } },
+      { label: 'Select all', onClick: () => { selectAll(); if (execCopy(text)) toast(COPIED, 'ok', 2500); } },
       { label: 'Close', kind: 'secondary', onClick: (close) => close() },
     ],
   });
 }
+
+const COPIED = 'Copied — ready to paste into ChatGPT';
 
 /**
  * Copy text for ChatGPT (call inside the tap): the async clipboard, then the
@@ -159,9 +161,9 @@ function showPrompt(text) {
 export function copyText(text) {
   const clip = navigator.clipboard;
   if (clip?.writeText) {
-    return clip.writeText(text).then(() => { toast('Copied to clipboard'); return true; }, () => { showPrompt(text); return false; });
+    return clip.writeText(text).then(() => { toast(COPIED, 'ok', 2500); return true; }, () => { showPrompt(text); return false; });
   }
-  if (execCopy(text)) { toast('Copied to clipboard'); return Promise.resolve(true); }
+  if (execCopy(text)) { toast(COPIED, 'ok', 2500); return Promise.resolve(true); }
   showPrompt(text);
   return Promise.resolve(false);
 }

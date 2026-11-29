@@ -5,12 +5,12 @@ import { openSheet } from './sheet.js';
 
 let toastTimer = null;
 
-export function toast(message, kind = 'ok') {
+export function toast(message, kind = 'ok', ms = 4200) {
   const el = document.getElementById('toast');
   el.className = `toast show ${kind}`;
   el.textContent = message;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = 'toast'; }, 4200);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, ms);
 }
 
 /** Sheet listing what went wrong (or a notice when `tone` is 'info'). */

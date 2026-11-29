@@ -661,7 +661,8 @@ a.prow:active { background: var(--surface-2); }
   position: fixed;
   left: 50%;
   bottom: calc(20px + var(--safe-bottom));
-  z-index: 30;
+  z-index: 60; /* above sheets, so confirmations from a sheet are seen */
+  width: max-content;
   max-width: calc(100% - 32px);
   padding: 12px 18px;
   border-radius: 12px;
@@ -672,7 +673,7 @@ a.prow:active { background: var(--surface-2); }
   font-weight: 600;
   transform: translate(-50%, 140%);
   opacity: 0;
-  transition: transform 0.25s ease, opacity 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.45s ease;
   pointer-events: none;
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
