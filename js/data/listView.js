@@ -15,6 +15,7 @@ import { describeChange } from './changes.js';
 import { formatGameDate } from './snapshot.js';
 import { contractDetails, clausesOf, clauseValue, clauseStatus, addMonths, CLAUSE_TYPES } from './contract.js';
 import { formatMoney, toPence, parseMoney } from './money.js';
+import { attributeInfo } from './attributeInfo.js';
 
 // ---- Attributes available to columns and conditions ---------------------------------
 
@@ -36,6 +37,9 @@ const SHORT = {
 };
 
 export const ATTR_SCALE = { min: 1, max: 20 };
+const TIER_LABEL = Object.fromEntries(DEFAULT_LINEUPS.map((l) => [l.tier, l.name]));
+/** A recorded number as text, or "Unknown" (never 0). */
+const known = (v) => (v === null || v === undefined ? 'Unknown' : String(v));
 
 /** Technical, mental, physical, goalkeeping, hidden and personality — grouped. */
 export const ATTRIBUTE_CHOICES = [
@@ -63,28 +67,64 @@ export const NAME_MIN_REM = 4.8;   // default columns still fit a 390pt iPhone
 export const NAME_WIDE_REM = 7.4;  // used once the other columns exceed NAME_FIT_REM (table scrolls)
 export const NAME_FIT_REM = 15;
 
+// `exportValue(row)` / `exportDefinition` (optional) give a column's plain-text
+// value and meaning for Copy for ChatGPT; attribute, change and contract columns
+// are handled by type (see "Export" below), so new columns of those kinds export
+// without extra code. A new column of another kind adds its own exportValue.
+const CA_PA_DEF = 'CA (current ability) and PA (potential ability) use Football Manager’s 1–200 scale. PA is a ceiling, not a promise of development.';
 const BASE_COLUMNS = [
-  { id: 'xi', label: 'Squad slot (XI)', head: 'XI', width: 2.5, dir: 'asc', group: 'info' },
-  { id: 'name', label: 'Name', head: 'Name', width: null, dir: 'asc', group: 'info', locked: true },
-  { id: 'pos', label: 'Position', head: 'Pos', width: 4.8, dir: 'asc', group: 'info' },
-  { id: 'age', label: 'Age', head: 'Age', width: 2.1, dir: 'asc', group: 'info', num: true },
-  { id: 'ca', label: 'CA', head: 'CA', width: 2.4, dir: 'desc', group: 'info', num: true },
-  { id: 'pa', label: 'PA', head: 'PA', width: 2.4, dir: 'desc', group: 'info', num: true },
-  { id: 'squad', label: 'Squad', head: 'Squad', width: 4.4, dir: 'asc', group: 'info' },
-  { id: 'club', label: 'Club', head: 'Club', width: 6.6, dir: 'asc', group: 'info' },
-  { id: 'nat', label: 'Nationality', head: 'Nat', width: 3.4, dir: 'asc', group: 'info' },
-  { id: 'foot', label: 'Preferred foot', head: 'Foot', width: 3.3, dir: 'asc', group: 'info' },
+  { id: 'xi', label: 'Squad slot (XI)', head: 'XI', width: 2.5, dir: 'asc', group: 'info',
+    exportLabel: 'Squad slot',
+    exportValue: (row) => (row.slots.length ? row.slots.map((x) => `${TIER_LABEL[x.tier] || `Lineup ${x.tier}`} ${x.slot}`).join('; ') : 'Not assigned'),
+    exportDefinition: 'Squad slot: the player’s places in my three default lineups (First XI, Backup XI, Future XI), all in a 4-2-3-1 with slots GK, RB, RCB, LCB, LB, RDM, LDM, RW, CAM, LW and ST. “Not assigned” means he has no place in them.' },
+  { id: 'name', label: 'Name', head: 'Name', width: null, dir: 'asc', group: 'info', locked: true,
+    exportLabel: 'Player',
+    exportValue: (row) => {
+      const n = row.name;
+      return `${n.main}${n.full ? ` (${n.full})` : ''}${row.note ? ` [${row.note}; not in the latest snapshot]` : ''}`;
+    } },
+  { id: 'pos', label: 'Position', head: 'Pos', width: 4.8, dir: 'asc', group: 'info',
+    exportValue: (row) => {
+      const { natural, accomplished } = row.positions;
+      if (!natural && !accomplished) return 'Unknown';
+      return [natural ? `Natural: ${natural}` : 'Natural: none recorded', accomplished ? `Accomplished: ${accomplished}` : null].filter(Boolean).join('; ');
+    },
+    exportDefinition: 'Position: natural positions, then accomplished positions (Football Manager’s two highest familiarity levels), in FM notation — GK goalkeeper, D defender, WB wing-back, DM defensive midfielder, M midfielder, AM attacking midfielder, ST striker; R right, L left, C centre.' },
+  { id: 'age', label: 'Age', head: 'Age', width: 2.1, dir: 'asc', group: 'info', num: true,
+    exportValue: (row) => known(row.age), exportDefinition: 'Age: in years.' },
+  { id: 'ca', label: 'CA', head: 'CA', width: 2.4, dir: 'desc', group: 'info', num: true,
+    exportValue: (row) => known(row.ca), exportDefinition: CA_PA_DEF },
+  { id: 'pa', label: 'PA', head: 'PA', width: 2.4, dir: 'desc', group: 'info', num: true,
+    exportValue: (row) => known(row.pa), exportDefinition: CA_PA_DEF },
+  { id: 'squad', label: 'Squad', head: 'Squad', width: 4.4, dir: 'asc', group: 'info',
+    exportValue: (row) => (row.team ? row.team.label : row.note ? 'Unknown' : 'Not in my club’s squads'),
+    exportDefinition: 'Squad: the group he belongs to at my club (First Team, Reserve Team, Youth Team or Out on Loan).' },
+  { id: 'club', label: 'Club', head: 'Club', width: 6.6, dir: 'asc', group: 'info',
+    exportValue: (row) => (typeof row.p.club_name === 'string' && row.p.club_name.trim()) || row.club || 'Unknown' },
+  { id: 'nat', label: 'Nationality', head: 'Nat', width: 3.4, dir: 'asc', group: 'info',
+    exportValue: (row) => (row.nations.length ? row.nations.map((n) => n.name).join(', ') : 'Unknown'),
+    exportDefinition: 'Nationality: every recorded nationality, primary first.' },
+  { id: 'foot', label: 'Preferred foot', head: 'Foot', width: 3.3, dir: 'asc', group: 'info',
+    exportValue: (row) => row.foot || 'Unknown',
+    exportDefinition: 'Preferred foot: the stronger foot; “Both” when both feet are rated equally.' },
   { id: 'd:ca', label: 'CA change', head: '±CA', width: 2.9, dir: 'desc', group: 'dev', num: true, dev: true },
 ];
 // Contract & transfer (optional; values from the same player snapshot as the row).
 export const CONTRACT_COLUMNS = [
-  { id: 'c:expiry', label: 'Contract expiry', head: 'Expiry', width: 5.7, dir: 'asc', group: 'contract', num: true, ct: 'expiry' },
-  { id: 'c:salary', label: 'Monthly salary', head: 'Salary/m', width: 7, dir: 'desc', group: 'contract', num: true, ct: 'salary' },
-  { id: 'c:value', label: 'Transfer value', head: 'Value', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'value' },
-  { id: 'c:release', label: 'Release clause', head: 'Release', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'release' },
-  { id: 'c:foreign', label: 'Foreign-club release clause', head: 'Foreign', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'foreign' },
-  { id: 'c:champions', label: 'Champions League clubs release clause', head: 'UCL clubs', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'champions' },
-  { id: 'c:relegation', label: 'Relegation release clause', head: 'Relegation', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'relegation' },
+  { id: 'c:expiry', label: 'Contract expiry', head: 'Expiry', width: 5.7, dir: 'asc', group: 'contract', num: true, ct: 'expiry',
+    exportDefinition: 'Contract expiry: the recorded contract end date.' },
+  { id: 'c:salary', label: 'Monthly salary', head: 'Salary/m', width: 7, dir: 'desc', group: 'contract', num: true, ct: 'salary',
+    exportDefinition: 'Monthly salary: wage per month.' },
+  { id: 'c:value', label: 'Transfer value', head: 'Value', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'value',
+    exportDefinition: 'Transfer value: Football Manager’s valuation of the player (not an asking price).' },
+  { id: 'c:release', label: 'Release clause', head: 'Release', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'release',
+    exportDefinition: 'Release clause: the standard minimum-fee release clause.' },
+  { id: 'c:foreign', label: 'Foreign-club release clause', head: 'Foreign', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'foreign',
+    exportDefinition: 'Foreign-club release clause: a minimum-fee release clause for clubs from other countries.' },
+  { id: 'c:champions', label: 'Champions League clubs release clause', head: 'UCL clubs', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'champions',
+    exportDefinition: 'Champions League clubs release clause: a minimum-fee release clause for clubs in the Champions League.' },
+  { id: 'c:relegation', label: 'Relegation release clause', head: 'Relegation', width: 7.4, dir: 'desc', group: 'contract', num: true, ct: 'relegation',
+    exportDefinition: 'Relegation release clause: a minimum-fee release clause tied to his club’s relegation, with its status (active, inactive or status unknown).' },
 ];
 const BASE_BY_ID = Object.fromEntries([...BASE_COLUMNS, ...CONTRACT_COLUMNS].map((c) => [c.id, c]));
 export const INFO_COLUMNS = BASE_COLUMNS.filter((c) => c.group === 'info');
@@ -471,7 +511,7 @@ export function filterChips(f, tagName) {
   const clone = () => sanitizeFilters(JSON.parse(JSON.stringify(f)));
   if (f.positions.length) {
     chips.push({ id: 'pos', text: `${f.positions.map((c) => formatPositions([c])).join(', ')} ≥ ${f.minFam}`,
-      label: `Position familiarity at least ${f.minFam}`, remove: () => ({ ...clone(), positions: [] }) });
+      label: `Familiarity at least ${f.minFam} at ${f.positions.map((c) => formatPositions([c])).join(' or ')}`, remove: () => ({ ...clone(), positions: [] }) });
   }
   if (f.roles) {
     const r = f.roles;
@@ -495,7 +535,7 @@ export function filterChips(f, tagName) {
     const mode = f.tags.length > 1 ? (f.tagMode === 'all' ? ' (all)' : ' (any)') : '';
     chips.push({ id: 'tags', text: `Tags${mode}: ${names.join(', ')}`, label: `Tags ${f.tagMode}: ${names.join(', ')}`, remove: () => ({ ...clone(), tags: [] }) });
   }
-  if (f.tiers.length) chips.push({ id: 'tiers', text: `XI: ${f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).short).join(', ')}`, label: 'Lineup', tiers: f.tiers, remove: () => ({ ...clone(), tiers: [] }) });
+  if (f.tiers.length) chips.push({ id: 'tiers', text: `XI: ${f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).short).join(', ')}`, label: `Lineup: ${f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).label).join(' or ')}`, tiers: f.tiers, remove: () => ({ ...clone(), tiers: [] }) });
   if (f.slots.length) chips.push({ id: 'slots', text: `Slot: ${f.slots.join(', ')}`, label: `Lineup slot ${f.slots.join(' or ')}`, remove: () => ({ ...clone(), slots: [] }) });
   if (f.unassigned) chips.push({ id: 'unassigned', text: 'Not assigned', label: 'No default-lineup assignment', remove: () => ({ ...clone(), unassigned: false }) });
   f.attrs.forEach((c, i) => {
@@ -580,17 +620,17 @@ export function devChange(row, col, dev) {
   const what = col.attr ? (ATTR_CHOICE[col.attr]?.label || col.attr) : 'CA';
   const b = baselineFor(dev, row.key);
   const current = col.attr ? attrValue(row.p, col.attr) : row.ca;
-  if (!b.obs) return { diff: null, text: '—', tone: 'na', label: `${what} change unavailable: ${b.reason}`, title: `Unavailable: ${b.reason}` };
+  if (!b.obs) return { diff: null, text: '—', tone: 'na', label: `${what} change unavailable: ${b.reason}`, title: `Unavailable: ${b.reason}`, reason: b.reason };
   const base = col.attr ? (validAttrValue(b.obs.attrs?.[col.attr]) ? b.obs.attrs[col.attr] : null) : (Number.isInteger(b.obs.ca) && b.obs.ca >= 0 ? b.obs.ca : null);
   const since = formatGameDate(b.date);
   if (current === null || base === null) {
     const why = current === null ? 'missing in the latest snapshot' : `missing in the ${since} snapshot`;
-    return { diff: null, text: '—', tone: 'na', label: `${what} change unavailable: ${why}`, title: `Unavailable: ${why}` };
+    return { diff: null, text: '—', tone: 'na', label: `${what} change unavailable: ${why}`, title: `Unavailable: ${why}`, reason: why };
   }
   const c = describeChange(current, base, col.attr ? attributeDirection(col.attr) : 'positive');
   const text = c.diff === 0 ? '0' : c.text;
   const label = c.diff === 0 ? `${what}: no change since ${since}` : `${what}: ${c.label} since ${since}`;
-  return { diff: c.diff, text, tone: c.diff === 0 ? 'none' : c.tone, label, title: `Since ${since}: ${base} → ${current}` };
+  return { diff: c.diff, text, tone: c.diff === 0 ? 'none' : c.tone, label, title: `Since ${since}: ${base} → ${current}`, base, current, since };
 }
 
 // ---- Sorting -----------------------------------------------------------------------------------
@@ -806,3 +846,69 @@ export function viewNameError(prefs, name, exceptId = null) {
   if (prefs.views.some((v) => v.id !== exceptId && v.name.toLowerCase() === n.toLowerCase())) return 'A view with this name already exists.';
   return null;
 }
+
+// ---- Export (Copy for ChatGPT) ---------------------------------------------------------------------
+// Plain-text labels, values and definitions for the displayed columns, from the
+// same row model and column definitions the table uses. Missing values say so
+// in words (never 0); a change of 0 stays distinct from an unavailable change.
+
+const MONEY_DEF = 'Money is in GBP and, as on screen, rounded up (to the next £1,000 below £1m, to the next £100,000 from £1m).';
+const CLAUSE_NONE = 'None recorded';
+const RELEG_STATUS = { active: 'active', inactive: 'inactive', unknown: 'status unknown' };
+const signed = (d) => (d > 0 ? `+${d}` : d < 0 ? `-${Math.abs(d)}` : '0');
+
+/** Column heading for an export. */
+export function exportLabel(col) {
+  if (col.exportLabel) return col.exportLabel;
+  if (col.dev) return `${col.attr ? ATTR_CHOICE[col.attr]?.label || col.attr : 'CA'} change`;
+  return col.label;
+}
+
+function contractExport(row, col) {
+  const { contract, transfer } = row.ct;
+  switch (col.ct) {
+    case 'expiry': return contract.end ? formatGameDate(contract.end) : 'Unavailable';
+    case 'salary': return contract.monthly === null ? 'Unavailable' : `${contract.monthlyText}/month`;
+    case 'value': return transfer.valueAmount === null ? 'Unavailable' : transfer.value;
+    default: {
+      const c = transfer[col.ct];
+      if (!c || c.state === 'none') return CLAUSE_NONE;
+      const amount = c.state === 'ok' ? c.text : 'Unavailable (clause recorded without an amount)';
+      return col.ct === 'relegation' ? `${amount} (${RELEG_STATUS[c.status] || RELEG_STATUS.unknown})` : amount;
+    }
+  }
+}
+
+/** One cell as plain text. `dev` is the change context used by the table. */
+export function exportCell(row, col, dev) {
+  if (col.exportValue) return col.exportValue(row, dev);
+  if (col.ct) return contractExport(row, col);
+  if (col.dev) {
+    const c = dev ? devChange(row, col, dev) : null;
+    if (!c || c.diff === null) return `Unavailable (${c?.reason || 'no comparison selected'})`;
+    return `${signed(c.diff)} (${c.base} → ${c.current} since ${c.since})`;
+  }
+  if (col.attr) return known(attrValue(row.p, col.attr));
+  return 'Unavailable';
+}
+
+/**
+ * Definitions needed to read a column: [{ group, text }] (the export lists each
+ * text once). Groups: 'column', 'scale', 'money', 'attribute'.
+ */
+export function exportDefinitions(col) {
+  const out = [];
+  if (col.exportDefinition) out.push({ group: 'column', text: col.exportDefinition });
+  if (col.id === 'pos') out.push({ group: 'scale', text: 'Positional familiarity runs from 1 to 20.' });
+  if (col.ct) out.push({ group: 'money', text: MONEY_DEF });
+  if (col.attr && !col.dev) {
+    const a = ATTR_CHOICE[col.attr];
+    out.push({ group: 'scale', text: 'Attributes, hidden attributes and personality values run from 1 to 20.' });
+    const info = attributeInfo(col.attr).text;
+    const note = a.source === 'personality' ? ' (personality value)' : a.group === 'hidden' ? ' (hidden attribute)' : '';
+    const how = attributeDirection(col.attr) === 'negative' ? ' Higher is worse.' : '';
+    out.push({ group: 'attribute', text: `${a.label}${note}: ${info || 'No definition available.'}${how}` });
+  }
+  return out;
+}
+
