@@ -32,6 +32,10 @@ const els = {
   titleSub: document.getElementById('page-title-sub'),
 };
 
+// Page actions (e.g. Copy for ChatGPT on the player lists), just left of Home.
+const headerActions = h('div', { class: 'topbar-actions', hidden: true });
+els.home.before(headerActions);
+
 function problemView(title, detail) {
   return {
     title: 'SquadLab',
@@ -110,6 +114,9 @@ async function render() {
   if (vm.back) els.back.setAttribute('href', vm.back);
   els.brand.hidden = !vm.isHome;
   els.home.hidden = !!vm.isHome; // one tap back to Home from any inner page
+  const actions = (vm.headerActions || []).filter(Boolean);
+  headerActions.replaceChildren(...actions);
+  headerActions.hidden = !actions.length;
   document.documentElement.classList.toggle('on-home', !!vm.isHome);
   els.title.hidden = !!vm.isHome;
   els.titleMain.textContent = vm.title;
