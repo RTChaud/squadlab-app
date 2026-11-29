@@ -7,6 +7,9 @@ let toastTimer = null;
 
 export function toast(message, kind = 'ok', ms = 4200) {
   const el = document.getElementById('toast');
+  // Always in front, including over an open sheet: last in the page, top layer.
+  if (el.nextElementSibling) document.body.append(el);
+  el.style.zIndex = '1000';
   el.className = `toast show ${kind}`;
   el.textContent = message;
   clearTimeout(toastTimer);
