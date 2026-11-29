@@ -40,6 +40,17 @@ export async function ShortlistsView({ listId, query }) {
   }, lists.map((l) => h('option', { value: l.id, selected: l.id === current.id }, `${l.name} (${l.players.length})`)));
 
   const here = `/shortlists/${encodeURIComponent(current.id)}${suffix}`;
+  const browser = await PlayerBrowser({
+    section: 'shortlists', source: current.id, selectionName: current.name,
+    sourceName: current.id === ALL_LIST_ID ? 'all players' : `“${current.name}”`,
+    players: current.players,
+    // Opened from Tactic: country options come from the players at its position and roles.
+    nationPool: from === '/tactic' ? 'tactic' : 'source',
+    from: here,
+    emptyTitle: current.id === ALL_LIST_ID ? 'No players in this snapshot' : 'This shortlist is empty',
+    emptyText: current.id === ALL_LIST_ID ? '' : `“${current.name}” has no players in this extract.`,
+  });
+
   return {
     title: 'Shortlists',
     back,
@@ -48,15 +59,8 @@ export async function ShortlistsView({ listId, query }) {
         h('label', { class: 'field-label', for: 'shortlist-select' }, 'Shortlist'),
         select,
       ),
-      await PlayerBrowser({
-        section: 'shortlists', source: current.id, sourceName: current.id === ALL_LIST_ID ? 'all players' : `“${current.name}”`,
-        players: current.players,
-        // Opened from Tactic: country options come from the players at its position and roles.
-        nationPool: from === '/tactic' ? 'tactic' : 'source',
-        from: here,
-        emptyTitle: current.id === ALL_LIST_ID ? 'No players in this snapshot' : 'This shortlist is empty',
-        emptyText: current.id === ALL_LIST_ID ? '' : `“${current.name}” has no players in this extract.`,
-      }),
+      browser,
     ),
+    headerActions: browser.headerActions,
   };
 }

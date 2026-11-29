@@ -38,6 +38,14 @@ export async function TagsView({ tagId }) {
   const members = await getTagMembers(current.id);
   const older = new Map(members.filter((m) => !m.current).map((m) => [m.player, m.gameDate]));
 
+  const browser = await PlayerBrowser({
+    section: 'tags', source: current.id, sourceName: `“${current.name}”`, selectionName: current.name,
+    players: members.map((m) => m.player), older,
+    from: `/tags/${encodeURIComponent(current.id)}`,
+    emptyTitle: 'No players to show',
+    emptyText: 'None of this tag’s players are in a stored snapshot.',
+  });
+
   return {
     title: 'Tags',
     back: '#/',
@@ -46,13 +54,8 @@ export async function TagsView({ tagId }) {
         h('label', { class: 'field-label', for: 'tag-select' }, 'Tag'),
         select,
       ),
-      await PlayerBrowser({
-        section: 'tags', source: current.id, sourceName: `“${current.name}”`,
-        players: members.map((m) => m.player), older,
-        from: `/tags/${encodeURIComponent(current.id)}`,
-        emptyTitle: 'No players to show',
-        emptyText: 'None of this tag’s players are in a stored snapshot.',
-      }),
+      browser,
     ),
+    headerActions: browser.headerActions,
   };
 }

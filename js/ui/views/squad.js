@@ -39,6 +39,11 @@ export async function SquadView({ slotKey } = {}) {
       `${x.label} (${x.fatal ? '—' : x.players.length})`)),
   );
 
+  const browser = t.fatal ? null : await PlayerBrowser({
+    section: 'squad', source: t.key, sourceName: t.label, players: t.players,
+    from: `/squad/${t.key}`, emptyTitle: 'No players in this squad',
+  });
+
   return {
     title: 'Squad',
     back: '#/',
@@ -48,10 +53,8 @@ export async function SquadView({ slotKey } = {}) {
         select,
       ),
       t.issues.length ? issueBox(t.issues) : null,
-      t.fatal ? null : await PlayerBrowser({
-        section: 'squad', source: t.key, sourceName: t.label, players: t.players,
-        from: `/squad/${t.key}`, emptyTitle: 'No players in this squad',
-      }),
+      browser,
     ),
+    headerActions: browser?.headerActions,
   };
 }
