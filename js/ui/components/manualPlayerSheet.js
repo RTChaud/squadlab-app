@@ -64,6 +64,18 @@ export async function openManualPlayerSheet(o = {}) {
     checks.push({ input, label, min, max });
     return input;
   };
+  // Date field: sized like the dropdowns; shows "Not set" while empty (iOS shows nothing).
+  const dateInput = (label, value) => {
+    const input = h('input', { type: 'date', class: 'finput mf-date', value: isoOrEmpty(value), 'aria-label': label });
+    const ph = h('span', { class: 'mf-date-ph', 'aria-hidden': 'true' }, 'Not set');
+    const sync = () => { ph.hidden = !!input.value; input.classList.toggle('empty', !input.value); };
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    sync();
+    const wrap = h('span', { class: 'mf-datewrap' }, input, ph);
+    wrap.input = input;
+    return wrap;
+  };
   const group = (title, body, open = false) => h('details', { class: 'group mf-group', open }, h('summary', {}, h('span', {}, title)), h('div', { class: 'mf-body' }, body));
 
   // ---- Basics ------------------------------------------------------------------------------
@@ -80,7 +92,8 @@ export async function openManualPlayerSheet(o = {}) {
     accGrid.replaceChildren(positionGrid((c) => accomplished.has(c), (c) => { if (accomplished.has(c)) accomplished.delete(c); else { accomplished.add(c); natural.delete(c); } drawGrids(); }));
   };
   drawGrids();
-  const arrival = h('input', { type: 'date', class: 'finput mf-date', value: isoOrEmpty(plan.arrival), 'aria-label': 'Expected arrival' });
+  const arrivalField = dateInput('Expected arrival', plan.arrival);
+  const arrival = arrivalField.input;
   const presetSquad = entry ? plan.squad || '' : (SQUADS.some((s) => s.key === preset.squad) ? preset.squad : '');
   const squadSel = h('select', { class: 'select', 'aria-label': 'Planned squad' },
     SQUADS.map((s) => h('option', { value: s.key, selected: s.key === presetSquad }, s.label)));
@@ -113,7 +126,8 @@ export async function openManualPlayerSheet(o = {}) {
   const ca = numInput('CA', f.ca, 1, 200), pa = numInput('PA', f.pa, 1, 200);
   const age = numInput('Age', f.age, 10, 60), height = numInput('Height (cm)', f.heightCm, 120, 230);
   const lf = numInput('Left foot', f.leftFoot, 1, 20), rf = numInput('Right foot', f.rightFoot, 1, 20);
-  const dob = h('input', { type: 'date', class: 'finput mf-date', value: isoOrEmpty(f.birthDate), 'aria-label': 'Date of birth' });
+  const dobField = dateInput('Date of birth', f.birthDate);
+  const dob = dobField.input;
   const nations = nationChoices(career.careerId);
   const nationSel = h('select', { class: 'select', 'aria-label': 'Nationality' },
     h('option', { value: '', selected: f.nationId === null }, 'Unknown'),
@@ -128,7 +142,8 @@ export async function openManualPlayerSheet(o = {}) {
     return field(a.label, store[a.key]);
   }));
 
-  const contractEnd = h('input', { type: 'date', class: 'finput mf-date', value: isoOrEmpty(f.contractEnd), 'aria-label': 'Contract expiry' });
+  const contractEndField = dateInput('Contract expiry', f.contractEnd);
+  const contractEnd = contractEndField.input;
   const moneyInput = (label, v) => {
     const input = h('input', { type: 'text', inputmode: 'decimal', class: 'finput mf-money', value: moneyText(v), placeholder: '£', 'aria-label': label, autocomplete: 'off' });
     checks.push({ input, label, money: true });
@@ -141,13 +156,13 @@ export async function openManualPlayerSheet(o = {}) {
     h('section', { class: 'fsec' }, h('h3', { class: 'fsec-title' }, 'Natural positions'), natGrid),
     h('section', { class: 'fsec' },
       h('div', { class: 'mf-grid mf-grid-2' },
-        field('Expected arrival', arrival),
+        field('Expected arrival', arrivalField),
         field('Planned squad', squadSel))),
     h('section', { class: 'fsec' }, h('h3', { class: 'fsec-title' }, 'Shortlists'), listHost),
     h('section', { class: 'fsec' }, h('h3', { class: 'fsec-title' }, 'Tags'), tagHost,
       h('div', { class: 'mf-tagrow' }, newTag, h('button', { type: 'button', class: 'tool-btn', onclick: addTag }, 'Add'))),
     group('Ability & profile', h('div', { class: 'mf-grid' },
-      field('CA', ca), field('PA', pa), field('Date of birth', dob, 'mf-wide'), field('Age', age), field('Height (cm)', height),
+      field('CA', ca), field('PA', pa), field('Date of birth', dobField, 'mf-wide'), field('Age', age), field('Height (cm)', height),
       field('Left foot', lf), field('Right foot', rf), field('Nationality', nationSel, 'mf-wide'), field('Club', club, 'mf-wide'))),
     group('Other positions & familiarity', [
       h('p', { class: 'mf-sub' }, 'Accomplished positions'), accGrid,
@@ -158,7 +173,7 @@ export async function openManualPlayerSheet(o = {}) {
     group('Hidden attributes', attrGrid(HIDDEN_ATTRS, attrInputs, f.attributes)),
     group('Personality', attrGrid(PERSONALITY_ATTRS, persInputs, f.personality)),
     group('Contract & value', h('div', { class: 'mf-grid' },
-      field('Contract expiry', contractEnd, 'mf-wide'), field('Monthly salary (£)', salary, 'mf-wide'), field('Transfer value (£)', value, 'mf-wide'))),
+      field('Contract expiry', contractEndField, 'mf-wide'), field('Monthly salary (£)', salary, 'mf-wide'), field('Transfer value (£)', value, 'mf-wide'))),
     h('p', { class: 'ferror mf-error', hidden: true }),
   );
   const formError = content.querySelector('.mf-error');

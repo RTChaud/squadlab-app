@@ -2294,7 +2294,16 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .mf-field.mf-wide { grid-column: span 2; }
 .mf-label { font-size: 12.5px; font-weight: 650; color: var(--text-2); }
 .mf-field .finput, .mf-field .select { width: 100%; min-width: 0; }
-.mf-date { min-height: 44px; }
+.mf-datewrap { position: relative; display: block; min-width: 0; }
+.mf-field .finput.mf-date {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0;
+  height: var(--tap); min-height: var(--tap); padding: 0 14px; border-radius: 12px; line-height: var(--tap); text-align: left;
+}
+.mf-date::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.mf-date-ph { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; pointer-events: none; }
+.mf-date-ph[hidden], .mf-date:focus + .mf-date-ph { display: none; }
+.mf-date.empty:not(:focus), .mf-date.empty:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.mf-field .select { height: var(--tap); }
 .mf-group .mf-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 14px; }
 .mf-sub { margin: 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .mf-tagrow { display: flex; gap: 8px; }
