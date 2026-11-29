@@ -14,7 +14,7 @@ const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches;
  */
 export async function saveFile(blob, filename) {
   if (isTouch() && typeof File === 'function' && navigator.canShare) {
-    const file = new File([blob], filename, { type: 'application/json' });
+    const file = new File([blob], filename, { type: blob.type || 'application/json' });
     if (navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file] });

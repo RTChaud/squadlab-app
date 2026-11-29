@@ -25,6 +25,7 @@ import { loadRoleCatalogue, resolveSavedRole } from '../../data/roles.js';
 import { PlayerTable } from './playerTable.js';
 import { openFilterSheet } from './filterSheet.js';
 import { openViewSheet } from './viewSheet.js';
+import { ListExportButton } from './listExportSheet.js';
 
 const session = {}; // section → { search, scrollX, source }
 
@@ -62,6 +63,7 @@ export function browserRowContext(model, older = new Map()) {
  *   section 'squad' | 'shortlists' | 'tags', source (stable id of the selected squad/list/tag),
  *   sourceName, players (members; latest snapshot unless listed in `older`),
  *   older (Map player → game date, for members only found in an earlier snapshot),
+ *   selectionName (plain name of the selection, for Copy for ChatGPT; defaults to sourceName),
  *   from (route to return to), emptyTitle, emptyText,
  *   nationPool: 'source' (default: every player in the selected squad/list/tag) or
  *     'tactic' (Tactic results: the players at the filtered position and roles)
@@ -171,6 +173,26 @@ export async function PlayerBrowser(o) {
     remove: async (id) => { await deleteListView(id); refresh(); },
   };
 
+  // ---- Copy for ChatGPT: exactly what the table shows (same rows, columns, order) -------------
+  let shownState = null; // set by refresh()
+  const exportBtn = ListExportButton(() => {
+    if (!shownState || !shownState.rows.length) return null;
+    const { cfg, rows, disp, sort, dev, chips } = shownState;
+    const rc = cfg.roleCols;
+    return {
+      section: o.section, selection: o.selectionName || o.sourceName,
+      club: model.club?.name || null, gameDate: model.gameDate,
+      search: ses.search.trim(), filters: chips.map((c) => c.label),
+      sort, rows, total: allRows.length, columns: disp.columns, auto: disp.auto,
+      dev, baseline: cfg.baseline,
+      roleCols: rc?.position ? {
+        position: rc.position,
+        roles: { in_possession: rc.in_possession ? resolveRole(rc.position, 'in_possession', rc.in_possession) : null,
+          out_of_possession: rc.out_of_possession ? resolveRole(rc.position, 'out_of_possession', rc.out_of_possession) : null },
+      } : null,
+    };
+  });
+
   // ---- Render the dynamic parts ----------------------------------------------------------------
   let table = null;
 
@@ -250,6 +272,8 @@ export async function PlayerBrowser(o) {
           ? `Changes: first recorded → ${fmt(model.gameDate)}` : `Changes: ${fmt(cfg.baseline)} → ${fmt(model.gameDate)}`) : null),
       h('div', { class: 'bsort' }, sortSel, dirBtn));
     live.textContent = countText;
+    shownState = { cfg, rows: sorted, disp, sort, dev, chips };
+    exportBtn.update(sorted.length > 0);
 
     // Table or empty state
     const keepX = ses.scrollX;
@@ -285,5 +309,7 @@ export async function PlayerBrowser(o) {
   // A newly selected squad/shortlist starts at the top (filters and view are kept).
   if (sourceChanged) requestAnimationFrame(() => window.scrollTo(0, 0));
 
-  return h('div', { class: 'browser' }, tools, chipsEl, metaEl, live, tableHost);
+  const el = h('div', { class: 'browser' }, tools, chipsEl, metaEl, live, tableHost);
+  el.headerActions = [exportBtn]; // shown left of Home by the app shell
+  return el;
 }

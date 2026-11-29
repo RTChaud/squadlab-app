@@ -152,17 +152,24 @@ function showPrompt(text) {
   });
 }
 
+/**
+ * Copy text for ChatGPT (call inside the tap): the async clipboard, then the
+ * legacy copy, then the text in a selectable box. Resolves true when copied.
+ */
+export function copyText(text) {
+  const clip = navigator.clipboard;
+  if (clip?.writeText) {
+    return clip.writeText(text).then(() => { toast('Copied to clipboard'); return true; }, () => { showPrompt(text); return false; });
+  }
+  if (execCopy(text)) { toast('Copied to clipboard'); return Promise.resolve(true); }
+  showPrompt(text);
+  return Promise.resolve(false);
+}
+
 /** Copies the prompt for this comparison; falls back to showing it. */
 export function copyForChat(req) {
   if (!req) return;
-  const text = chatPromptFor(req);
-  const clip = navigator.clipboard;
-  if (clip?.writeText) {
-    clip.writeText(text).then(() => toast('Copied to clipboard'), () => showPrompt(text));
-    return;
-  }
-  if (execCopy(text)) toast('Copied to clipboard');
-  else showPrompt(text);
+  copyText(chatPromptFor(req));
 }
 
 /** Access code field; `onSave(code)` runs with the trimmed code. */
