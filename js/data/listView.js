@@ -76,7 +76,7 @@ const CA_PA_DEF = 'CA (current ability) and PA (potential ability) use Football 
 const BASE_COLUMNS = [
   { id: 'xi', label: 'Squad slot (XI)', head: 'XI', width: 2.5, dir: 'asc', group: 'info',
     exportLabel: 'Squad slot',
-    exportValue: (row) => (row.slots.length ? row.slots.map((x) => `${x.label || TIER_LABEL[x.tier] || `Lineup ${x.tier}`} ${x.slot}`).join('; ') : 'Not assigned'),
+    exportValue: (row) => (row.slots.length ? row.slots.map((x) => `${x.lineupName || TIER_LABEL[x.tier] || `Lineup ${x.tier}`} ${x.slot}`).join('; ') : 'Not assigned'),
     exportDefinition: 'Squad slot: the player’s places in my three default lineups (First XI, Backup XI, Future XI), all in a 4-2-3-1 with slots GK, RB, RCB, LCB, LB, RDM, LDM, RW, CAM, LW and ST. “Not assigned” means he has no place in them.' },
   { id: 'name', label: 'Name', head: 'Name', width: null, dir: 'asc', group: 'info', locked: true,
     exportLabel: 'Player',

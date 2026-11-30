@@ -110,7 +110,7 @@ export async function PlayerBrowser(o) {
     if (older.has(p)) row.note = `Last recorded ${fmt(older.get(p))}`;
     if (lineup) {
       const slot = lineup.slotOf(row.key);
-      row.slots = slot ? [{ tier: lineup.tier || 0, slot, label: lineup.name }] : [];
+      row.slots = slot ? [{ tier: lineup.tier || 0, slot, lineupName: lineup.name }] : [];
       row.lineupRank = slot ? SLOT_IDS.indexOf(slot) : SLOT_IDS.length;
     }
     return row;

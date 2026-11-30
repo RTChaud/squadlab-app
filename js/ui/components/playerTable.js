@@ -63,7 +63,7 @@ function cell(row, col, ctx) {
   switch (col.id) {
     case 'xi':
       return h('div', { class: 'tc xi-cell' }, row.slots.length
-        ? row.slots.map((x) => h('span', { class: `xi t${x.tier}`, title: `${x.label || TIER_NAME[x.tier]} · ${x.slot}`, 'aria-label': `${x.label || TIER_NAME[x.tier]} ${x.slot}` }, x.slot))
+        ? row.slots.map((x) => h('span', { class: `xi t${x.tier}`, title: `${x.lineupName || TIER_NAME[x.tier]} · ${x.slot}`, 'aria-label': `${x.lineupName || TIER_NAME[x.tier]} ${x.slot}` }, x.slot))
         : h('span', { class: 'sr-only' }, 'Not assigned'));
     case 'name': {
       const n = row.name;
