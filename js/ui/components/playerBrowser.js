@@ -69,7 +69,7 @@ export function browserRowContext(model, older = new Map()) {
 
 /**
  * @param {object} o
- *   section 'squad' | 'shortlists' | 'tags', source (stable id of the selected squad/list/tag),
+ *   section 'squad' | 'shortlists' | 'tags' | 'lineups', source (stable id of the selected squad/list/tag/lineup),
  *   sourceName, players (members; latest snapshot unless listed in `older`),
  *   older (Map player → game date, for members only found in an earlier snapshot),
  *   selectionName (plain name of the selection, for Copy for ChatGPT; defaults to sourceName),

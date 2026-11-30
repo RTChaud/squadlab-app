@@ -10,8 +10,8 @@ import { columnDef, exportLabel, exportCell, exportDefinitions, ATTR_CHOICE } fr
 import { formatGameDate } from './snapshot.js';
 import { formatPositions } from './positions.js';
 
-export const SECTION_LABEL = { squad: 'Squad', shortlists: 'Shortlists', tags: 'Tags' };
-const SELECTION_LABEL = { squad: 'Squad', shortlists: 'Shortlist', tags: 'Tag' };
+export const SECTION_LABEL = { squad: 'Squad', shortlists: 'Shortlists', tags: 'Tags', lineups: 'Lineups' };
+const SELECTION_LABEL = { squad: 'Squad', shortlists: 'Shortlist', tags: 'Tag', lineups: 'Lineup' };
 const PHASE_LABEL = { in_possession: 'In Possession', out_of_possession: 'Out of Possession' };
 const date = (iso) => (iso ? formatGameDate(iso) : 'Unknown');
 

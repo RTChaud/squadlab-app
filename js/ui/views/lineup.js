@@ -24,6 +24,7 @@ import { openSheet, confirmSheet } from '../components/sheet.js';
 import { promptSheet } from '../components/promptSheet.js';
 import { toast } from '../components/feedback.js';
 import { linkWithFrom, backTarget } from '../../router.js';
+import { PlayerBrowser } from '../components/playerBrowser.js';
 
 /** Visual rows, attack at the top. Rendering only — not the sort order. */
 const PITCH_ROWS_4231 = [
@@ -234,9 +235,20 @@ export async function LineupView({ id, query }) {
     });
   }
 
+  // The lineup's players in the shared list (search, filters, View, Copy for ChatGPT),
+  // with its own remembered settings like Squad, Shortlists and Tags.
+  const members = [...resolved.values()];
+  const browser = await PlayerBrowser({
+    section: 'lineups', source: lineup.id, sourceName: `“${lineup.name}”`, selectionName: lineup.name,
+    players: members.map((r) => r.player),
+    older: new Map(members.filter((r) => !r.current).map((r) => [r.player, r.gameDate])),
+    from: here, emptyTitle: 'No players in this lineup', emptyText: '',
+  });
+
   return {
     title: lineup.name,
     subtitle: `4-2-3-1 · ${filledCount} of 11 filled`,
+    headerActions: browser.headerActions,
     back,
     body: h('div', { class: 'stack lineup' },
       h('div', { class: 'lineup-bar' },
@@ -246,6 +258,7 @@ export async function LineupView({ id, query }) {
         h('div', { class: 'pitch-lines', 'aria-hidden': 'true' }, h('span', { class: 'pl-half' }), h('span', { class: 'pl-circle' }), h('span', { class: 'pl-box top' }), h('span', { class: 'pl-box bottom' })),
         PITCH_ROWS_4231.map((row) => h('div', { class: `pitch-line n${row.length}` }, row.map(slotCard))),
       ),
+      h('section', { class: 'lineup-players', 'aria-label': 'Players in this lineup' }, browser),
     ),
   };
 }

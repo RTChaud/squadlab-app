@@ -49,6 +49,10 @@ One career is active at a time, and backups cover the active career. Restoring a
 
 To test locally, run `python3 -m http.server` in the folder and open `http://localhost:8000/`. ES modules won't load if you open the file directly with `file://`.
 
+## Lineups
+
+Under the pitch, each lineup lists its players in the same table as Squad, Shortlists and Tags (search, Filters, View, sorting), with Copy for ChatGPT in the header. Lineups remember their own list settings; saved views are shared.
+
 ## Manual players
 
 Squad, Shortlists and Tags have a + in the header to add a player who isn't in a snapshot yet (only the name is required). Manual players can be tagged, shortlisted and put in lineups, and carry a "Manual" badge. Adding from Squad (or choosing a planned squad) marks a planned arrival until a snapshot shows the player at the club.
