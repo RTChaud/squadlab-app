@@ -17,6 +17,11 @@ const date = (iso) => (iso ? formatGameDate(iso) : 'Unknown');
 
 export const LIST_INSTRUCTIONS = 'Use only the supplied data for player-specific claims. Assess only what the supplied columns support, and identify missing information that materially affects the answer. Do not infer tactical fit from CA/PA alone. PA is a ceiling, not a promise of development. Keep In Possession and Out of Possession scores separate. If a follow-up question is provided, answer it directly; otherwise give a concise comparison of this list based on the available columns.';
 
+// On a lineup, XI is the player's slot in that lineup (not his default-lineup places).
+const LINEUP_SLOT_DEF = 'Lineup slot: the player’s position in this lineup, a 4-2-3-1 with slots GK, RB, RCB, LCB, LB, RDM, LDM, RW, CAM, LW and ST.';
+const colLabel = (c, data) => (data.section === 'lineups' && c.id === 'xi' ? 'Lineup slot' : exportLabel(c));
+const colDefs = (c, data) => (data.section === 'lineups' && c.id === 'xi' ? [{ group: 'column', text: LINEUP_SLOT_DEF }] : exportDefinitions(c));
+
 /** Markdown table cell: no pipes, backslashes or line breaks can break the row. */
 export function mdCell(v) {
   return String(v ?? '')
@@ -37,6 +42,7 @@ export function exportColumns(data) {
 export const exportSummary = (data) => ({ players: data.rows.length, columns: exportColumns(data).length });
 
 function sortText(sort) {
+  if (sort.key === 'lineup') return 'Lineup order: GK, RB, RCB, LCB, LB, RDM, LDM, RW, CAM, LW, ST';
   if (sort.key === 'nat') return `Nationality (primary), ${sort.dir === 'asc' ? 'A–Z' : 'Z–A'}`;
   const col = sort.key === 'xi' ? { label: 'Squad slot', num: true } : columnDef(sort.key);
   const label = sort.key === 'xi' ? 'Squad slot' : exportLabel(col);
@@ -77,7 +83,7 @@ function roleSection(data, cols) {
 function definitionsSection(data, cols) {
   const seen = new Set();
   const groups = { column: [], scale: [], money: [], attribute: [] };
-  for (const c of cols) for (const d of exportDefinitions(c)) {
+  for (const c of cols) for (const d of colDefs(c, data)) {
     if (seen.has(d.text)) continue;
     seen.add(d.text);
     groups[d.group].push(d.text);
@@ -95,7 +101,7 @@ function definitionsSection(data, cols) {
 }
 
 function tableSection(data, cols) {
-  const head = cols.map((c) => mdCell(`${exportLabel(c)}${data.auto?.has(c.id) ? ' (role)' : ''}`));
+  const head = cols.map((c) => mdCell(`${colLabel(c, data)}${data.auto?.has(c.id) ? ' (role)' : ''}`));
   const lines = [`| ${head.join(' | ')} |`, `| ${cols.map(() => '---').join(' | ')} |`];
   for (const row of data.rows) lines.push(`| ${cols.map((c) => mdCell(exportCell(row, c, data.dev)) || 'Unavailable').join(' | ')} |`);
   return `PLAYERS\n${lines.join('\n')}`;

@@ -235,14 +235,15 @@ export async function LineupView({ id, query }) {
     });
   }
 
-  // The lineup's players in the shared list (search, filters, View, Copy for ChatGPT),
-  // with its own remembered settings like Squad, Shortlists and Tags.
+  // The lineup's players in the shared table, in slot order (GK … ST): View and
+  // Copy for ChatGPT only; Lineups remember their own columns.
   const members = [...resolved.values()];
   const browser = await PlayerBrowser({
     section: 'lineups', source: lineup.id, sourceName: `“${lineup.name}”`, selectionName: lineup.name,
     players: members.map((r) => r.player),
     older: new Map(members.filter((r) => !r.current).map((r) => [r.player, r.gameDate])),
     from: here, emptyTitle: 'No players in this lineup', emptyText: '',
+    lineup: { name: lineup.name, tier: lineup.tier || 0, slotOf: (key) => SLOT_IDS.find((s) => lineup.slots[s] === key) || null },
   });
 
   return {

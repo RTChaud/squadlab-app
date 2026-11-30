@@ -63,7 +63,7 @@ function cell(row, col, ctx) {
   switch (col.id) {
     case 'xi':
       return h('div', { class: 'tc xi-cell' }, row.slots.length
-        ? row.slots.map((x) => h('span', { class: `xi t${x.tier}`, title: `${TIER_NAME[x.tier]} · ${x.slot}`, 'aria-label': `${TIER_NAME[x.tier]} ${x.slot}` }, x.slot))
+        ? row.slots.map((x) => h('span', { class: `xi t${x.tier}`, title: `${x.label || TIER_NAME[x.tier]} · ${x.slot}`, 'aria-label': `${x.label || TIER_NAME[x.tier]} ${x.slot}` }, x.slot))
         : h('span', { class: 'sr-only' }, 'Not assigned'));
     case 'name': {
       const n = row.name;
@@ -139,6 +139,10 @@ export function PlayerTable(o) {
 
   const headRow = h('div', { class: 'trow thead-row', role: 'row', style: gridStyle }, cols.map((c) => {
     const active = o.sort.key === c.id;
+    if (!o.onSort) { // fixed order (a lineup): plain headings
+      return h('div', { role: 'columnheader', class: `th th-static${c.num ? ' num' : ''}${c.id === 'name' ? ' name-cell' : ''}${o.auto?.has(c.id) ? ' th-auto' : ''}`, title: c.label },
+        h('span', { class: 'th-text' }, c.head));
+    }
     return h('button', {
       type: 'button', role: 'columnheader',
       class: `th${c.num ? ' num' : ''}${c.id === 'name' ? ' name-cell' : ''}${active ? ' active' : ''}${o.auto?.has(c.id) ? ' th-auto' : ''}`,

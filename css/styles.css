@@ -1221,6 +1221,7 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .xi.t1 { color: #8fdc9c; }  /* First XI  — light green */
 .xi.t2 { color: #f6b46a; }  /* Backup XI — light orange */
 .xi.t3 { color: #ef8f86; }  /* Future XI — light red */
+.xi.t0 { color: var(--text-2); } /* a custom lineup's slot */
 
 /* ---- Lineups ---------------------------------------------------------------------- */
 
@@ -2322,3 +2323,6 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .mr-table tbody th { width: 28%; font-weight: 650; color: var(--text-2); }
 .mr-table tr.mr-diff td { color: #f6b46a; }
 .mr-note { margin: 0; }
+
+/* Lineup players: View only (no search, filters or sorting). */
+.th.th-static { cursor: default; }

@@ -51,7 +51,7 @@ To test locally, run `python3 -m http.server` in the folder and open `http://loc
 
 ## Lineups
 
-Under the pitch, each lineup lists its players in the same table as Squad, Shortlists and Tags (search, Filters, View, sorting), with Copy for ChatGPT in the header. Lineups remember their own list settings; saved views are shared.
+Under the pitch, each lineup lists its players in slot order (GK, RB, … ST) in the same table as the other lists, with XI showing the slot in that lineup. Only View is offered (columns; no search, filters or sorting), plus Copy for ChatGPT in the header. Lineups remember their own columns; saved views are shared.
 
 ## Manual players
 

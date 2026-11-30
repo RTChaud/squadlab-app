@@ -15,6 +15,7 @@ import {
   getCareerMetrics, plannedArrivalFor,
 } from '../../store.js';
 import { resolveTeams, TEAM_SLOTS, formatGameDate as fmt } from '../../data/snapshot.js';
+import { SLOT_IDS } from '../../data/lineups.js';
 import { resolveNation, loadNations } from '../../data/nations.js';
 import {
   buildRow, matchesSearch, matchesFilters, filterChips, activeFilterCount, sortRows, sortableKeys,
@@ -76,6 +77,9 @@ export function browserRowContext(model, older = new Map()) {
  *   from (route to return to), emptyTitle, emptyText,
  *   nationPool: 'source' (default: every player in the selected squad/list/tag) or
  *     'tactic' (Tactic results: the players at the filtered position and roles)
+ *   lineup: { name, tier, slotOf(key) → slot id } — a lineup's players: always in slot
+ *     order (GK, RB, …, ST), XI shows the slot in this lineup, and only View is offered
+ *     (no search, filters or sorting).
  */
 export async function PlayerBrowser(o) {
   const model = getModel();
@@ -100,9 +104,15 @@ export async function PlayerBrowser(o) {
   // ---- Rows (built once per render) -------------------------------------------------
   const older = o.older || new Map();
   const rowCtx = browserRowContext(model, older);
+  const lineup = o.lineup || null;
   const allRows = o.players.map((p) => {
     const row = buildRow(p, rowCtx);
     if (older.has(p)) row.note = `Last recorded ${fmt(older.get(p))}`;
+    if (lineup) {
+      const slot = lineup.slotOf(row.key);
+      row.slots = slot ? [{ tier: lineup.tier || 0, slot, label: lineup.name }] : [];
+      row.lineupRank = slot ? SLOT_IDS.indexOf(slot) : SLOT_IDS.length;
+    }
     return row;
   });
 
@@ -150,9 +160,10 @@ export async function PlayerBrowser(o) {
     type: 'button', class: 'tool-btn', 'aria-haspopup': 'dialog',
     onclick: () => openViewSheet(viewApi),
   });
-  const tools = h('div', { class: 'btools' },
-    h('div', { class: 'bsearch' }, icon('search', 'icon bsearch-icon'), searchInput, clearBtn),
-    filtersBtn, viewBtn);
+  const tools = lineup ? null // View sits beside the count instead
+    : h('div', { class: 'btools' },
+      h('div', { class: 'bsearch' }, icon('search', 'icon bsearch-icon'), searchInput, clearBtn),
+      filtersBtn, viewBtn);
 
   const chipsEl = h('div', { class: 'bchips' });
   const metaEl = h('div', { class: 'bmeta' });
@@ -191,7 +202,7 @@ export async function PlayerBrowser(o) {
     return {
       section: o.section, selection: o.selectionName || o.sourceName,
       club: model.club?.name || null, gameDate: model.gameDate,
-      search: ses.search.trim(), filters: chips.map((c) => c.label),
+      search: lineup ? '' : ses.search.trim(), filters: chips.map((c) => c.label),
       sort, rows, total: allRows.length, columns: disp.columns, auto: disp.auto,
       dev, baseline: cfg.baseline,
       roleCols: rc?.position ? {
@@ -221,11 +232,12 @@ export async function PlayerBrowser(o) {
         cfg = config();
       }
     }
-    const f = cfg.filters;
+    const f = lineup ? emptyFilters() : cfg.filters; // a lineup is shown whole
     const disp = shown(cfg);
     // The sort key must be a displayed column (or Squad slot / Nationality); otherwise the default.
     const sortable = sortableKeys(disp.columns);
-    const sort = sortable.includes(cfg.sort.key) ? cfg.sort : (disp.columns.includes('ca') ? { ...DEFAULT_SORT } : { key: 'name', dir: 'asc' });
+    const sort = lineup ? { key: 'lineup', dir: 'asc' }
+      : sortable.includes(cfg.sort.key) ? cfg.sort : (disp.columns.includes('ca') ? { ...DEFAULT_SORT } : { key: 'name', dir: 'asc' });
     const nFilters = activeFilterCount(f);
     filtersBtn.replaceChildren(...[icon('settings'), 'Filters', nFilters ? h('span', { class: 'count-badge' }, String(nFilters)) : null].filter(Boolean));
     filtersBtn.setAttribute('aria-label', nFilters ? `Filters, ${nFilters} active` : 'Filters');
@@ -236,13 +248,13 @@ export async function PlayerBrowser(o) {
 
     // Results
     const dev = buildDevContext(metrics, model.gameDate, cfg.baseline);
-    const filtered = allRows.filter((r) => (!ses.search.trim() || matchesSearch(r, ses.search)) && matchesFilters(r, f));
-    const sorted = sortRows(filtered, sort, dev);
+    const filtered = lineup ? allRows : allRows.filter((r) => (!ses.search.trim() || matchesSearch(r, ses.search)) && matchesFilters(r, f));
+    const sorted = lineup ? [...filtered].sort((a, b) => a.lineupRank - b.lineupRank) : sortRows(filtered, sort, dev);
     const total = allRows.length;
-    const narrowed = !!ses.search.trim() || nFilters > 0;
+    const narrowed = !lineup && (!!ses.search.trim() || nFilters > 0);
 
     // Chips for active filters
-    const chips = filterChips(f, (id) => tagById(id)?.name);
+    const chips = lineup ? [] : filterChips(f, (id) => tagById(id)?.name);
     chipsEl.hidden = !chips.length;
     chipsEl.replaceChildren(...[
       ...chips.map((c) => h('span', { class: `chip fchip${c.tiers ? ' tiers' : ''}${c.role ? ' fchip-role' : ''}` },
@@ -279,7 +291,7 @@ export async function PlayerBrowser(o) {
         h('span', { class: 'bcount-n' }, countText),
         devCols.length ? h('span', { class: 'bcount-dev' }, cfg.baseline === 'first'
           ? `Changes: first recorded → ${fmt(model.gameDate)}` : `Changes: ${fmt(cfg.baseline)} → ${fmt(model.gameDate)}`) : null),
-      h('div', { class: 'bsort' }, sortSel, dirBtn));
+      lineup ? h('div', { class: 'bsort' }, viewBtn) : h('div', { class: 'bsort' }, sortSel, dirBtn));
     live.textContent = countText;
     shownState = { cfg, rows: sorted, disp, sort, dev, chips };
     exportBtn.update(sorted.length > 0);
@@ -302,7 +314,7 @@ export async function PlayerBrowser(o) {
     } else {
       table = PlayerTable({
         rows: sorted, columns: disp.columns, auto: disp.auto, sort, dev, from: o.from,
-        onSort: (id) => {
+        onSort: lineup ? null : (id) => {
           const c = columnDef(id);
           const next = sort.key === id ? { key: id, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: id, dir: c.dir };
           setConfig({ ...cfg, sort: next });
@@ -318,7 +330,7 @@ export async function PlayerBrowser(o) {
   // A newly selected squad/shortlist starts at the top (filters and view are kept).
   if (sourceChanged) requestAnimationFrame(() => window.scrollTo(0, 0));
 
-  const el = h('div', { class: 'browser' }, tools, chipsEl, metaEl, live, tableHost);
+  const el = h('div', { class: 'browser' }, ...[tools, chipsEl, metaEl, live, tableHost].filter(Boolean));
   el.headerActions = [exportBtn]; // shown left of Home by the app shell
   return el;
 }
