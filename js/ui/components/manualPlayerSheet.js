@@ -80,7 +80,7 @@ export async function openManualPlayerSheet(o = {}) {
 
   // ---- Basics ------------------------------------------------------------------------------
   const nameInput = h('input', {
-    type: 'text', class: 'picker-search mf-name', value: f.name || '', placeholder: 'Player name', 'aria-label': 'Name',
+    type: 'text', class: 'picker-search mf-name', value: f.name || '', 'aria-label': 'Name',
     autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', 'aria-required': 'true',
     oninput: () => { nameError.hidden = true; },
   });
@@ -132,7 +132,7 @@ export async function openManualPlayerSheet(o = {}) {
   const nationSel = h('select', { class: 'select', 'aria-label': 'Nationality' },
     h('option', { value: '', selected: f.nationId === null }, 'Unknown'),
     nations.map((n) => h('option', { value: String(n.id), selected: n.id === f.nationId }, `${n.flag ? `${n.flag} ` : ''}${n.name}`)));
-  const club = h('input', { type: 'text', class: 'finput', value: f.clubName || '', placeholder: 'Club', 'aria-label': 'Club', autocomplete: 'off', autocapitalize: 'words' });
+  const club = h('input', { type: 'text', class: 'finput', value: f.clubName || '', 'aria-label': 'Club', autocomplete: 'off', autocapitalize: 'words' });
 
   const famInputs = Object.fromEntries(PITCH_CODES.map((c) => [c, numInput(`Familiarity ${POS_LABEL[c]}`, f.familiarity[c], 1, 20)]));
   const attrInputs = {};
@@ -145,7 +145,7 @@ export async function openManualPlayerSheet(o = {}) {
   const contractEndField = dateInput('Contract expiry', f.contractEnd);
   const contractEnd = contractEndField.input;
   const moneyInput = (label, v) => {
-    const input = h('input', { type: 'text', inputmode: 'decimal', class: 'finput mf-money', value: moneyText(v), placeholder: '£', 'aria-label': label, autocomplete: 'off' });
+    const input = h('input', { type: 'text', inputmode: 'decimal', class: 'finput mf-money', value: moneyText(v), 'aria-label': label, autocomplete: 'off' });
     checks.push({ input, label, money: true });
     return input;
   };

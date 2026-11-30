@@ -22,7 +22,7 @@ export function LineupsView() {
     icon('chevron', 'widget-chevron'));
 
   const create = async () => {
-    const name = await promptSheet({ title: 'New lineup', confirmLabel: 'Create', placeholder: 'e.g. Cup XI' });
+    const name = await promptSheet({ title: 'New lineup', confirmLabel: 'Create' });
     if (!name) return;
     try {
       const l = await createLineup(name);

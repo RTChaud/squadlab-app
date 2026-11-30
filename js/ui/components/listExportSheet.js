@@ -17,7 +17,7 @@ export function openListExportSheet(data) {
   const { players, columns } = exportSummary(data);
   const question = h('textarea', {
     class: 'picker-search lx-question', id: 'lx-question', rows: '3',
-    autocapitalize: 'sentences', spellcheck: 'true', placeholder: 'Optional',
+    autocapitalize: 'sentences', spellcheck: 'true',
   });
   const text = () => buildListPrompt(data, question.value);
 
