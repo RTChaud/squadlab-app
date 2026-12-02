@@ -194,7 +194,7 @@ const moneyOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 
 export const emptyFilters = () => ({
   positions: [], minFam: DEFAULT_MIN_FAM,
   age: [null, null], ca: [null, null], pa: [null, null],
-  feet: [], tags: [], tagMode: 'any',
+  feet: [], tags: [], tagMode: 'any', tagsNot: [], // tagsNot: players carrying none of these tags
   tiers: [], slots: [], unassigned: false,
   attrs: [],
   roles: null,
@@ -309,6 +309,7 @@ export function sanitizeFilters(raw) {
   f.feet = uniq(arr(raw.feet).filter((x) => FOOT_CHOICES.includes(x)));
   f.tags = uniq(arr(raw.tags).filter((x) => typeof x === 'string' && x));
   f.tagMode = raw.tagMode === 'all' ? 'all' : 'any';
+  f.tagsNot = uniq(arr(raw.tagsNot).filter((x) => typeof x === 'string' && x && !f.tags.includes(x)));
   f.tiers = uniq(arr(raw.tiers).filter((t) => TIER_CHOICES.some((c) => c.tier === t))).sort();
   f.slots = SLOT_CHOICES.filter((s) => arr(raw.slots).includes(s));
   f.unassigned = raw.unassigned === true;
@@ -376,6 +377,7 @@ export function activeFilterCount(f) {
   for (const k of Object.keys(RANGES)) if (f[k][0] !== null || f[k][1] !== null) n++;
   if (f.feet.length) n++;
   if (f.tags.length) n++;
+  if (f.tagsNot.length) n++;
   // Same units as the chips: lineups, slots and Not assigned each count once.
   if (f.tiers.length) n++;
   if (f.slots.length) n++;
@@ -470,6 +472,7 @@ export function matchesFilters(row, f) {
   if (f.nations.length && !row.nations.some((n) => f.nations.includes(n.name))) return false;
   // Club: any ticked club ("No club" for players without one).
   if (f.clubs.length && !f.clubs.includes(row.club || NO_CLUB)) return false;
+  if (f.tagsNot.some((t) => row.tagIds.has(t))) return false;
   if (f.tags.length) {
     const ok = f.tagMode === 'all' ? f.tags.every((t) => row.tagIds.has(t)) : f.tags.some((t) => row.tagIds.has(t));
     if (!ok) return false;
@@ -548,6 +551,10 @@ export function filterChips(f, tagName) {
     const names = f.tags.map((t) => tagName(t) || 'Deleted tag');
     const mode = f.tags.length > 1 ? (f.tagMode === 'all' ? ' (all)' : ' (any)') : '';
     chips.push({ id: 'tags', text: `Tags${mode}: ${names.join(', ')}`, label: `Tags ${f.tagMode}: ${names.join(', ')}`, remove: () => ({ ...clone(), tags: [] }) });
+  }
+  if (f.tagsNot.length) {
+    const names = f.tagsNot.map((t) => tagName(t) || 'Deleted tag');
+    chips.push({ id: 'tagsNot', text: `Not tagged: ${names.join(', ')}`, label: `Not tagged ${names.join(' or ')}`, remove: () => ({ ...clone(), tagsNot: [] }) });
   }
   if (f.tiers.length) chips.push({ id: 'tiers', text: `XI: ${f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).short).join(', ')}`, label: `Lineup: ${f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).label).join(' or ')}`, tiers: f.tiers, remove: () => ({ ...clone(), tiers: [] }) });
   if (f.slots.length) chips.push({ id: 'slots', text: `Slot: ${f.slots.join(', ')}`, label: `Lineup slot ${f.slots.join(' or ')}`, remove: () => ({ ...clone(), slots: [] }) });

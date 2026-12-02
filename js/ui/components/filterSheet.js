@@ -166,7 +166,7 @@ export function openFilterSheet(o) {
   const d = {
     positions: [...f0.positions], minFam: f0.minFam,
     ranges: Object.fromEntries(Object.keys(RANGES).map((k) => [k, [strOf(f0[k][0]), strOf(f0[k][1])]])),
-    feet: [...f0.feet], tags: [...f0.tags], tagMode: f0.tagMode,
+    feet: [...f0.feet], tags: [...f0.tags], tagMode: f0.tagMode, tagsNot: [...f0.tagsNot],
     tiers: [...f0.tiers], slots: [...f0.slots], unassigned: f0.unassigned,
     attrs: f0.attrs.map((c) => ({ ...c, value: String(c.value) })),
     role: draftRole(f0.roles),
@@ -325,13 +325,18 @@ export function openFilterSheet(o) {
 
   function tagsSection() {
     if (!o.tags.length) return section(null, h('p', { class: 'fhint' }, 'No tags yet. Add tags from a player’s profile.'));
+    // A tag is either required (Tagged) or excluded (Not tagged), never both.
+    const pick = (key, other, id) => { d[key] = toggleIn(d[key], id); d[other] = d[other].filter((x) => x !== id); render(); };
     return section(null,
-      h('div', { class: 'tchips' }, o.tags.map((t) => tchip(t.name, d.tags.includes(t.id), () => { d.tags = toggleIn(d.tags, t.id); render(); }))),
+      h('p', { class: 'fsub' }, 'Tagged'),
+      h('div', { class: 'tchips' }, o.tags.map((t) => tchip(t.name, d.tags.includes(t.id), () => pick('tags', 'tagsNot', t.id)))),
       h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Tag matching' },
         ['any', 'all'].map((m) => h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(d.tagMode === m), class: `seg-btn${d.tagMode === m ? ' on' : ''}`,
           onclick: () => { d.tagMode = m; render(); },
-        }, m === 'any' ? 'Any selected' : 'All selected'))));
+        }, m === 'any' ? 'Any selected' : 'All selected'))),
+      h('p', { class: 'fsub ftags-not' }, 'Not tagged'),
+      h('div', { class: 'tchips' }, o.tags.map((t) => tchip(t.name, d.tagsNot.includes(t.id), () => pick('tagsNot', 'tags', t.id), { cls: 'tchip-not', aria: `Not tagged ${t.name}` }))));
   }
 
   function lineupSection() {
@@ -365,7 +370,7 @@ export function openFilterSheet(o) {
         h('button', { type: 'button', class: 'chip-x', 'aria-label': `Remove condition ${i + 1}`, onclick: () => { d.attrs.splice(i, 1); render(); } }, '×')),
       h('p', { class: 'ferror', dataset: { err: `attr${i}` }, role: 'alert', hidden: true })));
     return section(null,
-      rows.length ? h('div', { class: 'fconds' }, rows) : h('p', { class: 'fhint' }, 'For example: Passing at least 15. All conditions must match; missing values never match.'),
+      rows.length ? h('div', { class: 'fconds' }, rows) : null,
       h('button', {
         type: 'button', class: 'tool-btn fadd',
         onclick: async () => {
@@ -519,9 +524,11 @@ export function openFilterSheet(o) {
     o.clubs ? { id: 'clubs', label: 'Club', summary: (f) => (f.clubs.length ? shortList(f.clubs) : null), checklist: () => clubPanel() } : null,
     { id: 'tags', label: 'Tags',
       summary: (f) => {
-        if (!f.tags.length) return null;
-        const names = f.tags.map((id) => o.tags.find((t) => t.id === id)?.name || 'Deleted tag');
-        return `${shortList(names)}${f.tags.length > 1 ? ` · ${f.tagMode === 'all' ? 'All' : 'Any'}` : ''}`;
+        const name = (id) => o.tags.find((t) => t.id === id)?.name || 'Deleted tag';
+        const parts = [];
+        if (f.tags.length) parts.push(`${shortList(f.tags.map(name))}${f.tags.length > 1 ? ` · ${f.tagMode === 'all' ? 'All' : 'Any'}` : ''}`);
+        if (f.tagsNot.length) parts.push(`Not ${shortList(f.tagsNot.map(name))}`);
+        return parts.join(' · ') || null;
       },
       body: () => tagsSection() },
     { id: 'lineups', label: 'Lineups & slots',
@@ -598,7 +605,7 @@ export function openFilterSheet(o) {
   }
 
   function clearAll() {
-    Object.assign(d, { positions: [], minFam: DEFAULT_MIN_FAM, feet: [], tags: [], tagMode: 'any', tiers: [], slots: [], unassigned: false, attrs: [], role: emptyRole(), ct: draftContract(null), nations: [], clubs: [],
+    Object.assign(d, { positions: [], minFam: DEFAULT_MIN_FAM, feet: [], tags: [], tagMode: 'any', tagsNot: [], tiers: [], slots: [], unassigned: false, attrs: [], role: emptyRole(), ct: draftContract(null), nations: [], clubs: [],
       ranges: Object.fromEntries(Object.keys(RANGES).map((k) => [k, ['', '']])) });
     render();
   }
@@ -635,7 +642,7 @@ export function openFilterSheet(o) {
   function draftFilters() {
     const out = {
       positions: d.positions, minFam: d.minFam,
-      feet: d.feet, tags: d.tags, tagMode: d.tagMode,
+      feet: d.feet, tags: d.tags, tagMode: d.tagMode, tagsNot: d.tagsNot,
       tiers: d.tiers, slots: d.slots, unassigned: d.unassigned,
       attrs: d.attrs.map((c) => ({ key: c.key, op: c.op, value: Number(c.value) })),
     };

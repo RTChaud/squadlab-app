@@ -2367,3 +2367,6 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .sheet-filters .sheet-actions { margin-top: 4px; padding-top: 8px; }
 /* Keyboard up (searching a list): keep Back and the search, drop the big title for list room. */
 .sheet-backdrop.kb-open .sheet-filters .fpanel-tools ~ .fhead-title, .sheet-backdrop.kb-open .sheet-filters .fhead:has(.fpanel-tools) .fhead-title { display: none; }
+/* Filters → Tags: an excluded tag reads as a "no" choice, not orange. */
+.ftags-not { margin-top: 6px; }
+.tchip.tchip-not.on { background: rgba(240, 100, 90, 0.14); border-color: var(--danger); color: var(--text); }
