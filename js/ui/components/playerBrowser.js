@@ -20,7 +20,7 @@ import { resolveNation, loadNations } from '../../data/nations.js';
 import {
   buildRow, matchesSearch, matchesFilters, filterChips, activeFilterCount, sortRows, sortableKeys,
   columnDef, defaultConfig, sanitizeConfig, sameConfig, emptyFilters, buildDevContext, DEFAULT_VIEW_ID,
-  nationOptions, tacticPoolFilters, reconcileRoleFilter, reconcileRoleCols, displayColumns, DEFAULT_SORT,
+  nationOptions, clubOptions, tacticPoolFilters, reconcileRoleFilter, reconcileRoleCols, displayColumns, DEFAULT_SORT,
 } from '../../data/listView.js';
 import { loadRoleCatalogue, resolveSavedRole } from '../../data/roles.js';
 import { PlayerTable } from './playerTable.js';
@@ -132,6 +132,7 @@ export async function PlayerBrowser(o) {
   // ---- Nationality options: the view's player pool, not the filtered results ---------------
   const poolRows = (f) => (o.nationPool === 'tactic' ? allRows.filter((r) => matchesFilters(r, tacticPoolFilters(f))) : allRows);
   const countriesFor = (f) => nationOptions(poolRows(f));
+  const clubsFor = (f) => clubOptions(poolRows(f));
 
   // ---- Controls ---------------------------------------------------------------------------
   const searchInput = h('input', {
@@ -151,6 +152,7 @@ export async function PlayerBrowser(o) {
       filters: config().filters,
       tags: listTags(),
       nations: (filters) => countriesFor(filters),
+      clubs: (filters) => clubsFor(filters),
       // Live match count for the draft: the selected squad/list and the current search.
       count: (filters) => allRows.filter((r) => (!ses.search.trim() || matchesSearch(r, ses.search)) && matchesFilters(r, filters)).length,
       onApply: (filters) => setConfig({ ...config(), filters }),
@@ -229,6 +231,14 @@ export async function PlayerBrowser(o) {
       const kept = cfg.filters.nations.filter((n) => available.has(n));
       if (kept.length !== cfg.filters.nations.length) {
         setListSection(o.section, { config: sanitizeConfig({ ...cfg, filters: { ...cfg.filters, nations: kept } }, o.section) });
+        cfg = config();
+      }
+    }
+    if (cfg.filters.clubs.length) {
+      const available = new Set(clubsFor(cfg.filters).map((c) => c.name));
+      const kept = cfg.filters.clubs.filter((n) => available.has(n));
+      if (kept.length !== cfg.filters.clubs.length) {
+        setListSection(o.section, { config: sanitizeConfig({ ...cfg, filters: { ...cfg.filters, clubs: kept } }, o.section) });
         cfg = config();
       }
     }

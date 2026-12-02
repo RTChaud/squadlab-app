@@ -200,6 +200,7 @@ export const emptyFilters = () => ({
   roles: null,
   expiry: null, salary: [null, null], tvalue: [null, null], clause: null,
   nations: [],
+  clubs: [], // club names as shown (B / II / youth sides are already filed under their club)
 });
 
 const collator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
@@ -327,6 +328,7 @@ export function sanitizeFilters(raw) {
     ? { type: cl.type, max: moneyOrNull(cl.max), status: cl.type === 'relegation' && cl.status === 'active' ? 'active' : 'any' }
     : null;
   f.nations = uniq(arr(raw.nations).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 80))).slice(0, 300).sort(collator.compare);
+  f.clubs = uniq(arr(raw.clubs).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 80))).slice(0, 500).sort(collator.compare);
   return f;
 }
 
@@ -384,6 +386,7 @@ export function activeFilterCount(f) {
   for (const k of Object.keys(MONEY_RANGES)) if (f[k][0] !== null || f[k][1] !== null) n++;
   if (f.clause) n++;
   if (f.nations.length) n++;
+  if (f.clubs.length) n++;
   return n;
 }
 
@@ -465,6 +468,8 @@ export function matchesFilters(row, f) {
   if (f.feet.length && !(row.foot && f.feet.includes(row.foot))) return false;
   // Nationality: any selected country, through any recorded nationality. None selected = everyone (missing included).
   if (f.nations.length && !row.nations.some((n) => f.nations.includes(n.name))) return false;
+  // Club: any ticked club ("No club" for players without one).
+  if (f.clubs.length && !f.clubs.includes(row.club || NO_CLUB)) return false;
   if (f.tags.length) {
     const ok = f.tagMode === 'all' ? f.tags.every((t) => row.tagIds.has(t)) : f.tags.some((t) => row.tagIds.has(t));
     if (!ok) return false;
@@ -564,6 +569,9 @@ export function filterChips(f, tagName) {
     const text = f.clause.max === null ? what : `${what} ≤ ${formatMoney(f.clause.max)}`;
     chips.push({ id: 'clause', text, label: `Release clause: ${text}`, remove: () => ({ ...clone(), clause: null }) });
   }
+  if (f.clubs.length) {
+    chips.push({ id: 'clubs', text: `Club: ${f.clubs.join(', ')}`, label: `Club ${f.clubs.join(' or ')}`, remove: () => ({ ...clone(), clubs: [] }) });
+  }
   if (f.nations.length) {
     chips.push({ id: 'nations', text: `Nationality: ${f.nations.join(', ')}`, label: `Nationality ${f.nations.join(' or ')}`, remove: () => ({ ...clone(), nations: [] }) });
   }
@@ -575,6 +583,22 @@ export function filterChips(f, tagName) {
 // pool (not the filtered results), so ticking one country leaves the others
 // available. Squad, Shortlists and Tags use the selected squad / list / tag;
 // Tactic results use the players at the chosen position and roles.
+
+export const NO_CLUB = 'No club';
+
+/**
+ * Clubs represented in rows, A–Z by displayed name: [{ name }] ("No club" last).
+ * One entry per club: players in a club's B, II or youth side are recorded under
+ * the club itself, so those sides never appear separately.
+ */
+export function clubOptions(rows) {
+  const names = new Set();
+  let none = false;
+  for (const r of rows) { if (r.club) names.add(r.club); else none = true; }
+  const out = [...names].sort(collator.compare).map((name) => ({ name }));
+  if (none) out.push({ name: NO_CLUB });
+  return out;
+}
 
 /** Countries represented in rows, alphabetical by displayed name: [{ name, flag }]. */
 export function nationOptions(rows) {
