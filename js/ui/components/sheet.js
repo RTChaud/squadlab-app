@@ -51,7 +51,7 @@ function watchViewport(on) {
 
 /**
  * @param {object} o
- *   title, titleClass, content (Node|Node[]), actions [{label, kind, onClick, disabled}],
+ *   title, titleClass, label (accessible name when there's no title), content (Node|Node[]), actions [{label, kind, onClick, disabled}],
  *   onClose(), dismissible (default true)
  */
 export function openSheet(o) {
@@ -84,7 +84,7 @@ export function openSheet(o) {
   };
   setActions(o.actions);
 
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || 'Dialog' },
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || o.label || 'Dialog' },
     h('div', { class: 'sheet-grabber', 'aria-hidden': 'true' }),
     o.title ? h('h2', { class: `sheet-title ${o.titleClass || ''}` }, o.title) : null,
     h('div', { class: 'sheet-content' }, o.content),

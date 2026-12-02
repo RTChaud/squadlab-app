@@ -1,5 +1,10 @@
-// Filters sheet for the Squad, Shortlists and Tags tables. Edits a draft and
-// only hands back sanitised filters on Apply. Different categories combine with
+// Filters sheet for the Squad, Shortlists, Tags and Tactic tables. Edits a draft and
+// only hands back sanitised filters on Apply.
+//
+// Layout: an overview of eight rows (label, current selection, chevron); each
+// row opens its panel in the same sheet, with "Back to filters". One draft is
+// shared by the overview and every panel; the pinned Apply button shows the
+// live match count for the whole draft and commits everything at once. Different categories combine with
 // AND; options inside one category match any selected option (tags can
 // switch to "All selected"); every attribute condition must match.
 //
@@ -175,7 +180,9 @@ export function openFilterSheet(o) {
   const body = h('div', { class: 'filter-form' });
   let sheet;
 
-  const section = (title, ...children) => h('fieldset', { class: 'fsec' }, h('legend', { class: 'fsec-title' }, title), ...children);
+  const section = (title, ...children) => h('fieldset', { class: 'fsec' }, title ? h('legend', { class: 'fsec-title' }, title) : null, ...children);
+  let view = 'overview';   // 'overview' or a panel id
+  let overviewScroll = 0;
 
   function errors() {
     const out = {};
@@ -241,7 +248,7 @@ export function openFilterSheet(o) {
   function roleSection() {
     const pos = onePosition();
     const hint = (t) => h('div', { class: 'frole' }, h('p', { class: 'fsub' }, 'Roles'), h('p', { class: 'fhint frole-hint' }, t));
-    if (!pos) return hint('Select one position to filter by role.');
+    if (!pos) return null; // role selectors appear with exactly one position
     if (!cat) return hint('Loading roles…');
     if (cat.error) return hint(cat.error);
     if (!positionByCode(cat, pos)) return hint(`The role catalogue has no roles for ${POS_LABEL[pos]}.`);
@@ -297,9 +304,9 @@ export function openFilterSheet(o) {
       class: 'select select-sm', id: 'f-minfam', 'aria-label': 'Minimum familiarity',
       onchange: (e) => { d.minFam = Number(e.target.value); updateErrors(); },
     }, Array.from({ length: 20 }, (_, i) => i + 1).map((n) => h('option', { value: n, selected: n === d.minFam }, String(n))));
-    return section('Position',
+    return section(null,
       grid,
-      h('div', { class: 'frow' }, h('label', { class: 'muted small', for: 'f-minfam' }, 'Minimum familiarity (1–20)'), fam),
+      d.positions.length ? h('div', { class: 'frow' }, h('label', { class: 'muted small', for: 'f-minfam' }, 'Minimum familiarity (1–20)'), fam) : null,
       roleSection());
   }
 
@@ -317,8 +324,8 @@ export function openFilterSheet(o) {
   }
 
   function tagsSection() {
-    if (!o.tags.length) return section('Tags', h('p', { class: 'fhint' }, 'No tags yet. Add tags from a player’s profile.'));
-    return section('Tags',
+    if (!o.tags.length) return section(null, h('p', { class: 'fhint' }, 'No tags yet. Add tags from a player’s profile.'));
+    return section(null,
       h('div', { class: 'tchips' }, o.tags.map((t) => tchip(t.name, d.tags.includes(t.id), () => { d.tags = toggleIn(d.tags, t.id); render(); }))),
       h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Tag matching' },
         ['any', 'all'].map((m) => h('button', {
@@ -328,7 +335,8 @@ export function openFilterSheet(o) {
   }
 
   function lineupSection() {
-    return section('Default lineups',
+    return section(null,
+      h('p', { class: 'fsub' }, 'Default lineups'),
       h('div', { class: 'tchips' },
         TIER_CHOICES.map((t) => tchip(t.label, d.tiers.includes(t.tier), () => { d.tiers = toggleIn(d.tiers, t.tier).sort(); render(); }, { cls: `tier t${t.tier}` })),
         tchip('Not assigned', d.unassigned, () => { d.unassigned = !d.unassigned; render(); }, { cls: 'tier t0' })),
@@ -356,7 +364,7 @@ export function openFilterSheet(o) {
         }),
         h('button', { type: 'button', class: 'chip-x', 'aria-label': `Remove condition ${i + 1}`, onclick: () => { d.attrs.splice(i, 1); render(); } }, '×')),
       h('p', { class: 'ferror', dataset: { err: `attr${i}` }, role: 'alert', hidden: true })));
-    return section('Attribute conditions',
+    return section(null,
       rows.length ? h('div', { class: 'fconds' }, rows) : h('p', { class: 'fhint' }, 'For example: Passing at least 15. All conditions must match; missing values never match.'),
       h('button', {
         type: 'button', class: 'tool-btn fadd',
@@ -397,7 +405,7 @@ export function openFilterSheet(o) {
         class: 'select select-sm', id: 'f-clause-status', 'aria-label': 'Relegation clause status',
         onchange: (e) => { c.clauseStatus = e.target.value; updateErrors(); },
       }, [['any', 'Any status'], ['active', 'Confirmed active only']].map(([v, label]) => h('option', { value: v, selected: c.clauseStatus === v }, label)))) : null) : null;
-    return h('fieldset', { class: 'fsec fsec-contract' }, h('legend', { class: 'fsec-title' }, 'Contract & transfer'),
+    return h('fieldset', { class: 'fsec fsec-contract' },
       field('Contract expiry', 'f-expiry', expiry),
       range('salary'),
       range('tvalue'),
@@ -418,14 +426,19 @@ export function openFilterSheet(o) {
     d.clubs = d.clubs.filter((n) => haveClub.has(n));
   }
 
-  /** A searchable list of tick boxes (A–Z); none ticked = everyone. */
-  function checklistSection(c) {
+  /**
+   * A searchable list of tick boxes (A–Z); none ticked = everyone. Returns
+   * { head, body }: the count, Clear and search go in the panel's sticky header.
+   * Searching narrows the list but ticked items stay visible and stay ticked.
+   */
+  function checklistPanel(c) {
     const ticked = () => d[c.key];
-    if (!c.options.length) return section(c.title, h('p', { class: 'fhint' }, c.noneText));
+    if (!c.options.length) return { head: null, body: section(null, h('p', { class: 'fhint' }, c.noneText)) };
     const countEl = h('span', { class: 'fnat-count' });
-    const clearBtn = h('button', { type: 'button', class: 'chip-clear fnat-clear', onclick: () => { d[c.key] = []; list.querySelectorAll('input').forEach((i) => { i.checked = false; }); updateCount(); } }, 'Clear');
+    const clearBtn = h('button', { type: 'button', class: 'chip-clear fnat-clear', onclick: () => { d[c.key] = []; list.querySelectorAll('input').forEach((i) => { i.checked = false; }); filterList(); updateCount(); } }, 'Clear');
     const setCount = () => {
       countEl.textContent = ticked().length ? `${ticked().length} selected` : c.anyText;
+      countEl.classList.toggle('on', ticked().length > 0);
       clearBtn.hidden = !ticked().length;
     };
     const updateCount = () => { setCount(); updateErrors(); }; // updateErrors refreshes the Apply count
@@ -443,11 +456,15 @@ export function openFilterSheet(o) {
       return { n, row };
     });
     list.append(...rows.map((x) => x.row));
-    const filterList = () => {
+    function filterList() {
       let shown = 0;
-      for (const { n, row } of rows) { const ok = matchCountry(n.name, queries[c.key]); row.hidden = !ok; if (ok) shown++; }
+      for (const { n, row } of rows) {
+        const ok = matchCountry(n.name, queries[c.key]) || ticked().includes(n.name);
+        row.hidden = !ok;
+        if (ok) shown++;
+      }
       empty.hidden = shown > 0;
-    };
+    }
     const search = h('input', {
       type: 'search', class: 'finput fnat-search', placeholder: c.searchText, 'aria-label': c.searchText, value: queries[c.key],
       autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
@@ -456,22 +473,135 @@ export function openFilterSheet(o) {
     });
     search.value = queries[c.key];
     filterList();
-    const sec = section(c.title, h('div', { class: 'fnat-head' }, countEl, clearBtn), search, list, empty);
-    sec.classList.add(c.cls);
     setCount();
-    return sec;
+    const body = h('fieldset', { class: `fsec ${c.cls}` }, list, empty);
+    const head = h('div', { class: `fpanel-tools ${c.cls}` }, h('div', { class: 'fnat-head' }, countEl, clearBtn), search);
+    return { head, body };
   }
 
-  const nationalitySection = () => (o.nations ? checklistSection({
-    key: 'nations', title: 'Nationality', options: natOptions, flags: true, dataKey: 'country', cls: 'fsec-nat',
+  const nationalityPanel = () => checklistPanel({
+    key: 'nations', options: natOptions, flags: true, dataKey: 'country', cls: 'fsec-nat',
     anyText: 'Any nationality', searchText: 'Search countries', listLabel: 'Countries',
     noneText: 'No nationalities recorded for these players.', noMatchText: 'No countries match.',
-  }) : null);
-  const clubSection = () => (o.clubs ? checklistSection({
-    key: 'clubs', title: 'Club', options: clubOptions, flags: false, dataKey: 'club', cls: 'fsec-club',
+  });
+  const clubPanel = () => checklistPanel({
+    key: 'clubs', options: clubOptions, flags: false, dataKey: 'club', cls: 'fsec-club',
     anyText: 'Any club', searchText: 'Search clubs', listLabel: 'Clubs',
     noneText: 'No clubs recorded for these players.', noMatchText: 'No clubs match.',
-  }) : null);
+  });
+
+  // ---- Overview: one row per filter group with a summary of the draft ------------------------
+  const money = (n) => {
+    const t = (v) => String(Math.round(v * 100) / 100);
+    return n >= 1e6 ? `£${t(n / 1e6)}m` : n >= 1e3 ? `£${t(n / 1e3)}k` : `£${t(n)}`;
+  };
+  const range = (label, [lo, hi], fmt = String) => (lo !== null && hi !== null
+    ? (lo === hi ? `${label} ${fmt(lo)}` : `${label} ${fmt(lo)}–${fmt(hi)}`)
+    : lo !== null ? `${label} ≥ ${fmt(lo)}` : hi !== null ? `${label} ≤ ${fmt(hi)}` : null);
+  /** "France, Brazil +3" */
+  const shortList = (names, n = 2) => (names.length > n ? `${names.slice(0, n).join(', ')} +${names.length - n}` : names.join(', '));
+  const OP_SYM = Object.fromEntries(OPERATORS.map((x) => [x.id, x.symbol]));
+
+  const PANELS = [
+    { id: 'position', label: 'Position & roles', errs: (k) => k.startsWith('role:'),
+      summary: (f) => {
+        if (!f.positions.length) return null;
+        const parts = [`${shortList(f.positions.map((c) => POS_LABEL[c]), 3)} · Fam ≥ ${f.minFam}`];
+        if (f.roles) parts.push([f.roles.in_possession?.name, f.roles.out_of_possession?.name].filter(Boolean).join(' / '));
+        return parts.join(' · ');
+      },
+      body: () => positionsSection() },
+    { id: 'ability', label: 'Age, ability & foot', errs: (k) => k in RANGES,
+      summary: (f) => [...Object.keys(RANGES).map((k) => range(RANGES[k].label, f[k])), f.feet.length ? f.feet.join(', ') : null].filter(Boolean).join(' · ') || null,
+      body: () => [section(null, ...Object.keys(RANGES).map(rangeSection)),
+        section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); }))))] },
+    o.nations ? { id: 'nations', label: 'Nationality', summary: (f) => (f.nations.length ? shortList(f.nations) : null), checklist: () => nationalityPanel() } : null,
+    o.clubs ? { id: 'clubs', label: 'Club', summary: (f) => (f.clubs.length ? shortList(f.clubs) : null), checklist: () => clubPanel() } : null,
+    { id: 'tags', label: 'Tags',
+      summary: (f) => {
+        if (!f.tags.length) return null;
+        const names = f.tags.map((id) => o.tags.find((t) => t.id === id)?.name || 'Deleted tag');
+        return `${shortList(names)}${f.tags.length > 1 ? ` · ${f.tagMode === 'all' ? 'All' : 'Any'}` : ''}`;
+      },
+      body: () => tagsSection() },
+    { id: 'lineups', label: 'Lineups & slots',
+      summary: (f) => [
+        f.tiers.length ? f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).label).join(', ') : null,
+        f.unassigned ? 'Not assigned' : null,
+        f.slots.length ? shortList(f.slots, 3) : null,
+      ].filter(Boolean).join(' · ') || null,
+      body: () => lineupSection() },
+    { id: 'contract', label: 'Contract & transfer', errs: (k) => k in MONEY_RANGES || k === 'clauseMax',
+      summary: (f) => {
+        const parts = [
+          f.expiry ? `Expires ≤ ${f.expiry} months` : null,
+          range('Salary', f.salary, money), range('Value', f.tvalue, money),
+        ];
+        if (f.clause) {
+          const t = CLAUSE_FILTERS.find((x) => x.id === f.clause.type);
+          const what = t.id === 'any' ? 'Release clause' : `${t.label} clause${f.clause.status === 'active' ? ' (active)' : ''}`;
+          parts.push(f.clause.max === null ? what : `${what} ≤ ${money(f.clause.max)}`);
+        }
+        return parts.filter(Boolean).join(' · ') || null;
+      },
+      body: () => contractSection() },
+    { id: 'attrs', label: 'Attributes', none: 'None', errs: (k) => /^attr\d/.test(k),
+      summary: (f) => (f.attrs.length ? shortList(f.attrs.map((c) => `${ATTR_CHOICE[c.key].label} ${OP_SYM[c.op]} ${c.value}`)) : null),
+      body: () => attrsSection() },
+  ].filter(Boolean);
+  const panelById = (id) => PANELS.find((x) => x.id === id);
+
+  function open(id) {
+    overviewScroll = sheet?.el.scrollTop ?? 0;
+    view = id;
+    render();
+    if (sheet) sheet.el.scrollTop = 0;
+    sheet?.el.querySelector('.fback')?.focus({ preventScroll: true });
+  }
+  function back() {
+    view = 'overview';
+    render();
+    if (sheet) sheet.el.scrollTop = overviewScroll;
+    sheet?.el.querySelector(`.fov-row[data-panel="${CSS.escape(String(lastPanel))}"]`)?.focus({ preventScroll: true });
+  }
+  let lastPanel = null;
+
+  function overview() {
+    const f = draftFilters();
+    const errs = errors();
+    return h('div', { class: 'fov', role: 'list' }, PANELS.map((pnl) => {
+      const bad = pnl.errs && Object.keys(errs).some(pnl.errs);
+      const text = bad ? 'Check values' : pnl.summary(f);
+      return h('button', {
+        type: 'button', class: 'fov-row', role: 'listitem', dataset: { panel: pnl.id },
+        'aria-label': `${pnl.label}: ${text || pnl.none || 'Any'}`,
+        onclick: () => { lastPanel = pnl.id; open(pnl.id); },
+      },
+        h('span', { class: 'fov-text' },
+          h('span', { class: 'fov-label' }, pnl.label),
+          h('span', { class: `fov-sum${bad ? ' bad' : text ? ' on' : ''}` }, text || pnl.none || 'Any')),
+        h('span', { class: 'fov-chev', 'aria-hidden': 'true' }));
+    }));
+  }
+
+  function header(pnl, tools) {
+    if (!pnl) {
+      return h('div', { class: 'fhead' },
+        h('div', { class: 'fhead-row' },
+          h('h2', { class: 'fhead-title' }, 'Filters'),
+          h('button', { type: 'button', class: 'chip-clear fclear-all', onclick: clearAll }, 'Clear all')));
+    }
+    return h('div', { class: 'fhead' },
+      h('button', { type: 'button', class: 'fback', onclick: back }, h('span', { class: 'fback-chev', 'aria-hidden': 'true' }), 'Back to filters'),
+      h('h2', { class: 'fhead-title' }, pnl.label),
+      tools || null);
+  }
+
+  function clearAll() {
+    Object.assign(d, { positions: [], minFam: DEFAULT_MIN_FAM, feet: [], tags: [], tagMode: 'any', tiers: [], slots: [], unassigned: false, attrs: [], role: emptyRole(), ct: draftContract(null), nations: [], clubs: [],
+      ranges: Object.fromEntries(Object.keys(RANGES).map((k) => [k, ['', '']])) });
+    render();
+  }
 
   function updateErrors() {
     const errs = errors();
@@ -487,17 +617,17 @@ export function openFilterSheet(o) {
     const scroll = sheet?.el.scrollTop ?? 0;
     syncRoles();
     syncNations();
-    body.replaceChildren(...[
-      positionsSection(),
-      section('Age, CA and PA', ...Object.keys(RANGES).map(rangeSection)),
-      section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); })))),
-      nationalitySection(),
-      clubSection(),
-      tagsSection(),
-      lineupSection(),
-      contractSection(),
-      attrsSection(),
-    ].filter(Boolean));
+    const pnl = view === 'overview' ? null : panelById(view);
+    if (!pnl) {
+      body.replaceChildren(header(null), overview());
+    } else if (pnl.checklist) {
+      const { head, body: list } = pnl.checklist();
+      body.replaceChildren(header(pnl, head), list);
+    } else {
+      const content = pnl.body();
+      body.replaceChildren(header(pnl), ...[].concat(content).filter(Boolean));
+    }
+    body.dataset.view = view;
     updateErrors();
     if (sheet) sheet.el.scrollTop = scroll;
   }
@@ -534,17 +664,10 @@ export function openFilterSheet(o) {
   }
 
   function actions(hasErrors) {
-    return [
-      { label: hasErrors ? 'Fix the highlighted values' : applyLabel(), disabled: hasErrors, onClick: apply },
-      { label: 'Clear all', kind: 'secondary', onClick: () => {
-        Object.assign(d, { positions: [], minFam: DEFAULT_MIN_FAM, feet: [], tags: [], tagMode: 'any', tiers: [], slots: [], unassigned: false, attrs: [], role: emptyRole(), ct: draftContract(null), nations: [], clubs: [],
-          ranges: Object.fromEntries(Object.keys(RANGES).map((k) => [k, ['', '']])) });
-        render();
-      } },
-    ];
+    return [{ label: hasErrors ? 'Fix the highlighted values' : applyLabel(), disabled: hasErrors, onClick: apply }];
   }
 
-  sheet = openSheet({ title: 'Filters', titleClass: 'sheet-title-sm', content: body, actions: actions(false) });
+  sheet = openSheet({ title: null, content: body, actions: actions(false), label: 'Filters' });
   sheet.el.classList.add('sheet-tall', 'sheet-filters');
   render();
   loadRoleCatalogue().then((c) => { cat = c; if (sheet.el.isConnected) render(); });
