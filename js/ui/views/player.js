@@ -27,7 +27,7 @@ import { RadarSection } from '../components/radarSection.js';
 import { isNaturalGoalkeeper } from '../../data/radar.js';
 import { formatGameDate, resolveTeams } from '../../data/snapshot.js';
 import { openContractSheet } from '../components/contractSheet.js';
-import { describePositions, formatPositions, famBand } from '../../data/positions.js';
+import { describePositions } from '../../data/positions.js';
 import { persistentId, profileNameOf } from '../../data/players.js';
 import { resolveNation, loadNations } from '../../data/nations.js';
 import {
@@ -282,55 +282,12 @@ function traitsSection(p) {
   );
 }
 
-// Back-to-front order, for ties between equally familiar positions (DM before M (C)).
-const FAM_ORDER = ['gk', 'dl', 'dc', 'dr', 'wbl', 'dm', 'wbr', 'ml', 'mc', 'mr', 'aml', 'amc', 'amr', 'stc'];
-const expandedMaps = new Set(); // per page visit: the full map stays open across re-renders
-
-/**
- * Up to three top-familiarity chips; each opens the same role drill-down as the
- * full grid, which starts folded away under "Full position map".
- */
-function familiaritySection(p, keys, mapKey) {
-  const chipsByPos = new Map();
-  const ex = RoleExplorer(p, playerKeyOf(p), {
-    onRoles: (roles) => keys.set(roles),
-    onPos: (code) => sync(code),
-  });
-  const fam = p.positions && typeof p.positions === 'object' ? p.positions : {};
-  const top = FAM_ORDER.map((code, i) => ({ code, v: intOrNull(fam[code]), i }))
-    .filter((x) => x.v !== null && x.v > 0)
-    .sort((a, b) => b.v - a.v || a.i - b.i).slice(0, 3);
-  const chips = h('div', { class: 'pos-chips' }, top.map(({ code, v }) => {
-    const band = famBand(v);
-    const label = formatPositions([code]);
-    const b = h('button', {
-      type: 'button', class: `pos-chip ${band ? band.cls : 'fnone'}`, dataset: { pos: code }, 'aria-pressed': 'false',
-      'aria-label': `${label}, familiarity ${v}: explore roles`, onclick: () => ex.select(code),
-    }, h('span', { class: 'pos-chip-code' }, label), h('span', { class: 'pos-chip-val' }, String(v)));
-    chipsByPos.set(code, b);
-    return b;
-  }));
-  function sync(code) {
-    for (const [c, b] of chipsByPos) { b.classList.toggle('sel', c === code); b.setAttribute('aria-pressed', String(c === code)); }
-  }
-  sync(ex.selected());
-
-  const open = expandedMaps.has(mapKey);
-  const mapWrap = h('div', { class: 'pos-map', id: 'pos-map', hidden: !open }, ex.pitch);
-  const toggle = h('button', {
-    type: 'button', class: `pos-map-toggle${open ? ' open' : ''}`, 'aria-expanded': String(open), 'aria-controls': 'pos-map',
-    onclick: () => {
-      const now = mapWrap.hidden;
-      mapWrap.hidden = !now;
-      toggle.classList.toggle('open', now);
-      toggle.setAttribute('aria-expanded', String(now));
-      if (now) expandedMaps.add(mapKey); else expandedMaps.delete(mapKey);
-    },
-  }, 'Full position map', h('span', { class: 'pos-map-chev', 'aria-hidden': 'true' }));
+/** The familiarity map, always shown; tapping a position opens its role drill-down. */
+function familiaritySection(p, keys) {
+  const ex = RoleExplorer(p, playerKeyOf(p), { onRoles: (roles) => keys.set(roles) });
   return h('section', { class: 'psection fam-section' },
-    h('div', { class: 'psection-head pos-head' }, h('h3', {}, 'Positions'), toggle),
-    top.length ? chips : null,
-    mapWrap,
+    h('div', { class: 'psection-head' }, h('h3', {}, 'Positions')),
+    ex.pitch,
     ex.panel);
 }
 
@@ -515,7 +472,7 @@ export async function PlayerView({ pid, query }) {
     headEl,
     mBar,
     actionRow(p, devHref, model, current, cat, history),
-    familiaritySection(p, keys, pid),
+    familiaritySection(p, keys),
     RadarSection(p, playerKeyOf(p)),
     attributesSection(p, chg, keys),
     traitsSection(p),

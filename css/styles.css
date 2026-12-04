@@ -2440,25 +2440,5 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 .an-item:disabled { opacity: 0.45; }
 .an-mark { width: 22px; text-align: center; color: var(--accent); font-size: 17px; }
 
-/* Positions: top three, full map folded away */
-.pos-head { align-items: center; }
-.pos-map-toggle {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin-top: 4px; padding: 0 2px; border: 0; background: none;
-  color: var(--accent); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer;
-}
-.pos-map-chev { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform 0.15s; }
-.pos-map-toggle.open .pos-map-chev { transform: rotate(-135deg) translate(-2px, 0); }
-.pos-map[hidden] { display: none; }
-.pos-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.pos-chip {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 40px; padding: 0 11px;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text);
-  font: inherit; font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.pos-chip.f1, .pos-chip.f2, .pos-chip.f3, .pos-chip.f4, .pos-chip.f5, .pos-chip.f6 { background: rgba(var(--fam-c), var(--fam-bg)); border-color: rgba(var(--fam-c), var(--fam-bd)); }
-.pos-chip-code { font-weight: 650; white-space: nowrap; }
-.pos-chip-val { font-weight: 800; font-variant-numeric: tabular-nums; }
-.pos-chip.sel { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
-.pos-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fam-section .role-hint-tap { display: none; }
 .fam-section .role-explorer:empty { display: none; }
