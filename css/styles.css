@@ -2387,11 +2387,11 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 
 .ph-card { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 14px 14px 12px; }
 .ph-card .profile-name { font-size: 22px; overflow-wrap: break-word; }
-.ph-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.ph-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--text-2); }
 .ph-dot { color: var(--muted); }
 .ph-positions { min-width: 0; }
 .ph-pos { white-space: nowrap; }
-.ph-pos.muted { color: var(--muted); font-weight: 500; }
+.ph-pos.muted { color: var(--muted); }
 .ph-comma { color: var(--muted); }
 .ph-card .flags { min-height: 26px; margin: 0; gap: 5px; }
 .ph-card .flag { font-size: 19px; }
@@ -2408,7 +2408,7 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 .ph-stat .badge-delta { margin: 0; font-size: 12px; }
 .ph-slot { min-height: 30px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
 .ph-info { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); }
-.ph-line { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--text-2); }
+.ph-line { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--text-2); }
 .ph-line > span:not(.ph-dot) { overflow-wrap: anywhere; }
 
 /* Development | Contract | Tags | Analysis — the Filters tile style. Font-relative
