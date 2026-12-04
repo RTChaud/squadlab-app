@@ -2354,6 +2354,10 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
   -webkit-tap-highlight-color: transparent;
 }
 .fov-row:last-child { border-bottom: 0; }
+.fov-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: -2px; color: var(--muted); }
+.fov-icon svg { display: block; width: 18px; height: 18px; }
+.fov-icon.on { color: var(--accent); }
+.fov-icon.bad { color: var(--danger); }
 .fov-row:active { background: rgba(255, 255, 255, 0.04); }
 .fov-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .fov-text { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
