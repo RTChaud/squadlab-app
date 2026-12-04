@@ -2,11 +2,18 @@
 // every save — unlike save-local IDs). Values are ISO 3166 codes, plus
 // gb-eng / gb-sct / gb-wls for the home nations.
 //
-// No entry = no flag: Northern Ireland, Netherlands Antilles, Basque Country
-// and Zanzibar have no flag emoji, and FM's "Congo" / "Republic of Congo"
-// pair is ambiguous, so those show their name instead.
+// Nations without a flag emoji of their own get the closest one: N. Ireland → UK,
+// Netherlands Antilles → Curaçao, Basque Country → Spain, Zanzibar → Tanzania.
+// FM's "Republic of Congo" (53) is DR Congo and its "Congo" (49) is Congo-Brazzaville,
+// judging by the players filed under each.
 
 export const FLAG_CODE_BY_DB_ID = {
+  49: 'CG',
+  53: 'CD',
+  380: 'CW',
+  785: 'GB',
+  114502: 'ES',
+  13100103: 'TZ',
   5: 'DZ',
   6: 'AO',
   7: 'BJ',
