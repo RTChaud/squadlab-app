@@ -2347,25 +2347,28 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .fnat-count.on { color: var(--accent); }
 .sheet-filters .fnat-list { max-height: none; margin-top: 0; }
 
-.fov { display: flex; flex-direction: column; margin: -4px -18px 0; }
-.fov-row {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 5px 18px;
-  border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+.fov { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; margin: 2px -8px 0; }
+.fov-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; min-height: 86px; padding: 11px 2px 9px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: inherit; font: inherit; text-align: center; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.fov-row:last-child { border-bottom: 0; }
-.fov-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: -2px; color: var(--muted); }
-.fov-icon svg { display: block; width: 18px; height: 18px; }
+.fov-tile.on { border-color: rgba(247, 134, 30, 0.45); }
+.fov-tile.bad { border-color: rgba(255, 107, 94, 0.5); }
+.fov-tile:active { background: var(--border); }
+.fov-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fov-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; color: var(--muted); }
+.fov-icon svg { display: block; width: 30px; height: 30px; }
 .fov-icon.on { color: var(--accent); }
 .fov-icon.bad { color: var(--danger); }
-.fov-row:active { background: rgba(255, 255, 255, 0.04); }
-.fov-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fov-text { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
-.fov-label { font-size: 15.5px; font-weight: 650; line-height: 1.3; color: var(--text); }
-.fov-sum { overflow: hidden; font-size: 13.5px; line-height: 1.3; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
-.fov-sum.on { color: var(--accent); font-weight: 600; }
-.fov-sum.bad { color: var(--danger); font-weight: 600; }
-.fov-chev { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); margin-right: 4px; }
+.fov-label { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text-2); }
+.fov-tile.on .fov-label { color: var(--text); }
+.fov-active { margin: 14px -8px 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); }
+.fov-active-title { font-size: 12px; font-weight: 650; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-2); }
+.fov-active-list { margin-top: 3px; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--accent); }
+.fov-part.bad { color: var(--danger); }
+.fov-part.more { color: var(--text-2); }
+.fov-sep { color: var(--muted); font-weight: 400; }
 /* One full-width Apply (Clear all lives in the overview header). */
 .sheet-filters .sheet-actions .btn:first-child { flex: 1 1 auto; }
 .sheet-filters .sheet-actions { margin-top: 4px; padding-top: 8px; }

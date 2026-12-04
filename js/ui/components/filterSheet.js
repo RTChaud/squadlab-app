@@ -495,7 +495,7 @@ export function openFilterSheet(o) {
     noneText: 'No clubs recorded for these players.', noMatchText: 'No clubs match.',
   });
 
-  // ---- Overview: one row per filter group with a summary of the draft ------------------------
+  // ---- Overview: a 2×4 grid of filter groups, with the active values listed underneath ------------------------
   const money = (n) => {
     const t = (v) => String(Math.round(v * 100) / 100);
     return n >= 1e6 ? `£${t(n / 1e6)}m` : n >= 1e3 ? `£${t(n / 1e3)}k` : `£${t(n)}`;
@@ -530,12 +530,13 @@ export function openFilterSheet(o) {
     { id: 'position', label: 'Position & roles', errs: (k) => k.startsWith('role:'),
       summary: (f) => {
         if (!f.positions.length) return null;
-        const parts = [`${shortList(f.positions.map((c) => POS_LABEL[c]), 3)} · Fam ≥ ${f.minFam}`];
+        const parts = [shortList(f.positions.map((c) => POS_LABEL[c]), 3)];
+        if (f.minFam !== DEFAULT_MIN_FAM) parts.push(`Fam ≥ ${f.minFam}`);
         if (f.roles) parts.push([f.roles.in_possession?.name, f.roles.out_of_possession?.name].filter(Boolean).join(' / '));
         return parts.join(' · ');
       },
       body: () => positionsSection() },
-    { id: 'ability', label: 'Age, ability & foot', errs: (k) => k in RANGES,
+    { id: 'ability', label: 'Player profile', errs: (k) => k in RANGES,
       summary: (f) => [...Object.keys(RANGES).map((k) => range(RANGES[k].label, f[k])), f.feet.length ? f.feet.join(', ') : null].filter(Boolean).join(' · ') || null,
       body: () => [section(null, ...Object.keys(RANGES).map(rangeSection)),
         section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); }))))] },
@@ -550,7 +551,7 @@ export function openFilterSheet(o) {
         return parts.join(' · ') || null;
       },
       body: () => tagsSection() },
-    { id: 'lineups', label: 'Lineups & slots',
+    { id: 'lineups', label: 'Lineups',
       summary: (f) => [
         f.tiers.length ? f.tiers.map((t) => TIER_CHOICES.find((c) => c.tier === t).label).join(', ') : null,
         f.unassigned ? 'Not assigned' : null,
@@ -560,18 +561,18 @@ export function openFilterSheet(o) {
     { id: 'contract', label: 'Contract & transfer', errs: (k) => k in MONEY_RANGES || k === 'clauseMax',
       summary: (f) => {
         const parts = [
-          f.expiry ? `Expires ≤ ${f.expiry} months` : null,
+          f.expiry ? `Expires ≤ ${f.expiry}m` : null,
           range('Salary', f.salary, money), range('Value', f.tvalue, money),
         ];
         if (f.clause) {
           const t = CLAUSE_FILTERS.find((x) => x.id === f.clause.type);
-          const what = t.id === 'any' ? 'Release clause' : `${t.label} clause${f.clause.status === 'active' ? ' (active)' : ''}`;
+          const what = t.id === 'any' ? 'Clause' : `${t.label} clause${f.clause.status === 'active' ? ' (active)' : ''}`;
           parts.push(f.clause.max === null ? what : `${what} ≤ ${money(f.clause.max)}`);
         }
         return parts.filter(Boolean).join(' · ') || null;
       },
       body: () => contractSection() },
-    { id: 'attrs', label: 'Attributes', none: 'None', errs: (k) => /^attr\d/.test(k),
+    { id: 'attrs', label: 'Attributes', errs: (k) => /^attr\d/.test(k),
       summary: (f) => (f.attrs.length ? shortList(f.attrs.map((c) => `${ATTR_CHOICE[c.key].label} ${OP_SYM[c.op]} ${c.value}`)) : null),
       body: () => attrsSection() },
   ].filter(Boolean);
@@ -588,28 +589,38 @@ export function openFilterSheet(o) {
     view = 'overview';
     render();
     if (sheet) sheet.el.scrollTop = overviewScroll;
-    sheet?.el.querySelector(`.fov-row[data-panel="${CSS.escape(String(lastPanel))}"]`)?.focus({ preventScroll: true });
+    sheet?.el.querySelector(`.fov-tile[data-panel="${CSS.escape(String(lastPanel))}"]`)?.focus({ preventScroll: true });
   }
   let lastPanel = null;
 
+  // Long selections stay compact: each group is already shortened ("France, Brazil +3"),
+  // and past MAX_PARTS the rest folds into "+N more".
+  const MAX_PARTS = 6;
   function overview() {
     const f = draftFilters();
     const errs = errors();
-    return h('div', { class: 'fov', role: 'list' }, PANELS.map((pnl) => {
+    const parts = [];
+    const tiles = PANELS.map((pnl) => {
       const bad = pnl.errs && Object.keys(errs).some(pnl.errs);
-      const text = bad ? 'Check values' : pnl.summary(f);
+      const text = bad ? null : pnl.summary(f);
+      if (bad) parts.push(h('span', { class: 'fov-part bad' }, `Check ${pnl.label.toLowerCase()}`));
+      else if (text) parts.push(...text.split(' · ').map((x) => h('span', { class: 'fov-part' }, x)));
       return h('button', {
-        type: 'button', class: 'fov-row', role: 'listitem', dataset: { panel: pnl.id },
-        'aria-label': `${pnl.label}: ${text || pnl.none || 'Any'}`,
+        type: 'button', class: `fov-tile${bad ? ' bad' : text ? ' on' : ''}`, role: 'listitem', dataset: { panel: pnl.id },
+        'aria-label': `${pnl.label}: ${bad ? 'check values' : text || 'any'}`,
         onclick: () => { lastPanel = pnl.id; open(pnl.id); },
       },
-        // Same state as the summary: grey when unset, orange when it restricts, red on an error.
+        // Grey when unset, orange when it restricts, red on an invalid value.
         Object.assign(filterIcon(pnl.id), { className: `fov-icon${bad ? ' bad' : text ? ' on' : ''}` }),
-        h('span', { class: 'fov-text' },
-          h('span', { class: 'fov-label' }, pnl.label),
-          h('span', { class: `fov-sum${bad ? ' bad' : text ? ' on' : ''}` }, text || pnl.none || 'Any')),
-        h('span', { class: 'fov-chev', 'aria-hidden': 'true' }));
-    }));
+        h('span', { class: 'fov-label' }, pnl.label));
+    });
+    const grid = h('div', { class: 'fov', role: 'list' }, tiles);
+    if (!parts.length) return grid;
+    const shown = parts.length > MAX_PARTS ? [...parts.slice(0, MAX_PARTS - 1), h('span', { class: 'fov-part more' }, `+${parts.length - MAX_PARTS + 1} more`)] : parts;
+    const sep = () => h('span', { class: 'fov-sep', 'aria-hidden': 'true' }, ' · ');
+    return [grid, h('div', { class: 'fov-active' },
+      h('div', { class: 'fov-active-title' }, 'Active filters'),
+      h('div', { class: 'fov-active-list' }, shown.flatMap((x, i) => (i ? [sep(), x] : [x]))))];
   }
 
   function header(pnl, tools) {
@@ -647,7 +658,7 @@ export function openFilterSheet(o) {
     syncNations();
     const pnl = view === 'overview' ? null : panelById(view);
     if (!pnl) {
-      body.replaceChildren(header(null), overview());
+      body.replaceChildren(header(null), ...[].concat(overview()));
     } else if (pnl.checklist) {
       const { head, body: list } = pnl.checklist();
       body.replaceChildren(header(pnl, head), list);
