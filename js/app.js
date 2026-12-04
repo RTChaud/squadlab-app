@@ -118,6 +118,7 @@ async function render() {
   headerActions.replaceChildren(...actions);
   headerActions.hidden = !actions.length;
   document.documentElement.classList.toggle('on-home', !!vm.isHome);
+  document.documentElement.classList.toggle('on-player', !!vm.revealTitle);
   els.title.hidden = !!vm.isHome;
   els.titleMain.textContent = vm.title;
   const sub = vm.subtitle || (model ? `${model.club?.name ?? '—'} · ${formatGameDate(model.gameDate)}` : '');

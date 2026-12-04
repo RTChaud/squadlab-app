@@ -188,7 +188,7 @@ function codeView(refused, onSave) {
   return { el, submit, focus: () => input.focus() };
 }
 
-function openReport(req) {
+export function openAiReport(req) {
   const body = h('div', { class: 'ai-body' });
   let open = true;
   const s = openSheet({
@@ -234,7 +234,7 @@ export function AiAnalysisButton(o) {
   const ready = !!o.getRequest();
   return h('button', {
     type: 'button', class: 'btn btn-primary btn-block ai-btn', disabled: !ready,
-    onclick: () => { const req = o.getRequest(); if (req) openReport(req); },
+    onclick: () => { const req = o.getRequest(); if (req) openAiReport(req); },
   }, h('span', { class: 'ai-btn-mark', 'aria-hidden': 'true' }, '✦'), 'AI Analysis');
 }
 

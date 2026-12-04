@@ -72,9 +72,10 @@ function roleDetails(p, role) {
  * @param p player record (the profile's snapshot)
  * @param playerKey persistent player key (preferences)
  * @param onRoles   called with { in_possession, out_of_possession } (catalogue roles) whenever the chosen roles change
- * Returns { pitch, panel } — the selectable grid and the role panel beneath it.
+ * Returns { pitch, panel, select(code), selected() } — the selectable grid, the role panel
+ * beneath it, and a way to pick a position from elsewhere (toggles like a tile tap).
  */
-export function RoleExplorer(p, playerKey, { onRoles = null } = {}) {
+export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null } = {}) {
   const prefs = () => getRadarPrefs(playerKey);
   let pos = prefs().rolePos;
   let cat = null;
@@ -83,13 +84,16 @@ export function RoleExplorer(p, playerKey, { onRoles = null } = {}) {
   const pitch = FamiliarityPitch(p, {
     selected: pos,
     // Tapping the selected tile again closes the roles section (back to the hint).
-    onSelect: (code) => {
-      pos = code === pos ? null : code;
-      pitch.setSelected(pos);
-      saveRoleExplorer(playerKey, { rolePos: pos });
-      draw();
-    },
+    onSelect: (code) => select(code),
   });
+  // Shared by the grid and the player page's top-position chips.
+  function select(code) {
+    pos = code === pos ? null : code;
+    pitch.setSelected(pos);
+    onPos?.(pos);
+    saveRoleExplorer(playerKey, { rolePos: pos });
+    draw();
+  }
 
   /** The saved role for this position + phase (migrations saved; an unmappable id is cleared). */
   function savedRef(phase) {
@@ -134,7 +138,7 @@ export function RoleExplorer(p, playerKey, { onRoles = null } = {}) {
     onRoles?.({});
     if (!cat) { panel.replaceChildren(h('p', { class: 'muted small role-hint' }, 'Loading roles…')); return; }
     if (cat.error) { panel.replaceChildren(h('p', { class: 'muted small role-hint' }, cat.error)); return; }
-    if (!pos) { panel.replaceChildren(h('p', { class: 'muted small role-hint' }, 'Tap a position to explore roles.')); return; }
+    if (!pos) { panel.replaceChildren(h('p', { class: 'muted small role-hint role-hint-tap' }, 'Tap a position to explore roles.')); return; }
     const position = positionByCode(cat, pos);
     if (!position) {
       panel.replaceChildren(h('p', { class: 'muted small role-hint' }, `The role catalogue has no roles for ${formatPositions([pos])}.`));
@@ -165,5 +169,5 @@ export function RoleExplorer(p, playerKey, { onRoles = null } = {}) {
 
   draw();
   loadRoleCatalogue().then((c) => { cat = c; draw(); });
-  return { pitch, panel };
+  return { pitch, panel, select, selected: () => pos };
 }

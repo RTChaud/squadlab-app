@@ -15,7 +15,9 @@ import { toast } from '../components/feedback.js';
 import { TEAM_SLOTS } from '../../data/snapshot.js';
 import { ATTR_BY_KEY } from '../../data/attributes.js';
 import { POS_LABEL } from '../components/filterSheet.js';
-import { AiAnalysisButton, CopyForChatButton } from '../components/aiAnalysis.js';
+import { openAiReport, copyForChat } from '../components/aiAnalysis.js';
+import { openSheet } from '../components/sheet.js';
+import { pictogram } from '../components/pictograms.js';
 import { buildPlayerRequest } from '../../data/playerRequest.js';
 import { loadRoleCatalogue } from '../../data/roles.js';
 import { openTagSheet } from '../components/tagSheet.js';
@@ -25,7 +27,7 @@ import { RadarSection } from '../components/radarSection.js';
 import { isNaturalGoalkeeper } from '../../data/radar.js';
 import { formatGameDate, resolveTeams } from '../../data/snapshot.js';
 import { openContractSheet } from '../components/contractSheet.js';
-import { describePositions } from '../../data/positions.js';
+import { describePositions, formatPositions, famBand } from '../../data/positions.js';
 import { persistentId, profileNameOf } from '../../data/players.js';
 import { resolveNation, loadNations } from '../../data/nations.js';
 import {
@@ -41,27 +43,25 @@ const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 // Shared with the Squad/Shortlists tables: the common name (e.g. "Endrick") when FM has one.
 const displayName = (p) => profileNameOf(p);
 
+/** "Right foot · L 12 · R 20", or null when either foot rating is missing. */
 function footText(p) {
   const l = intOrNull(p.left_foot), r = intOrNull(p.right_foot);
-  if (l === null || r === null) return DASH;
-  const pref = l === r ? 'Both' : r > l ? 'Right' : 'Left';
-  return `${pref} (L ${l} · R ${r})`;
+  if (l === null || r === null) return null;
+  const pref = l === r ? 'Both feet' : r > l ? 'Right foot' : 'Left foot';
+  return `${pref} · L ${l} · R ${r}`;
 }
 
 /**
- * Nationality value: small flags (main nationality first), tap to show the
- * names. Nations without a flag emoji show their name instead.
+ * Nationality flags (main nationality first); tap to show the names. Nations
+ * without a flag emoji show their name instead. Null when nothing is recorded.
  */
 function nationalityValue(p, careerId) {
   const ids = [p.nation_id, ...(Array.isArray(p.second_nation_ids) ? p.second_nation_ids : [])].filter(Number.isInteger);
-  if (!ids.length) return { value: DASH };
-  const nations = ids.map((id) => resolveNation(id, careerId));
-  const known = nations.filter(Boolean);
-  if (!known.length) return { value: 'Nationality unavailable', note: `FM nation ID${ids.length > 1 ? 's' : ''} ${ids.join(', ')}` };
-
-  const unknown = ids.filter((_, i) => !nations[i]);
+  if (!ids.length) return null;
+  const known = ids.map((id) => resolveNation(id, careerId)).filter(Boolean);
+  if (!known.length) return null;
   const names = known.map((n) => n.name).join(', ');
-  const namesEl = h('span', { class: 'detail-note', hidden: true }, names);
+  const namesEl = h('span', { class: 'ph-natnames', hidden: true }, names);
   const btn = h('button', {
     type: 'button', class: 'flags', 'aria-label': names, 'aria-expanded': 'false',
     onclick: () => {
@@ -71,10 +71,7 @@ function nationalityValue(p, careerId) {
   }, known.map((n) => (n.flag
     ? h('span', { class: 'flag', 'aria-hidden': 'true' }, n.flag)
     : h('span', { class: 'flag-text' }, n.name))));
-  return {
-    value: btn,
-    extra: [namesEl, unknown.length ? h('span', { class: 'detail-note' }, `+ unknown nation ID${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')}`) : null],
-  };
+  return { btn, namesEl };
 }
 
 /** Club, plus the internal squad from the displayed snapshot's membership lists. */
@@ -82,7 +79,7 @@ function clubAndSquad(p, model) {
   const club = str(p.club_name);
   const clubText = club
     ? (p.on_loan && str(p.loan_parent_club_name) ? `${club} (on loan from ${p.loan_parent_club_name})` : club)
-    : DASH;
+    : null;
   const squad = model.squads.find((s) => s.playerUids.includes(p.uid));
   let squadText = null;
   if (squad) {
@@ -108,69 +105,70 @@ function deltaEl(c, what, cls = 'attr-delta') {
   return h('span', { class: `${cls} d-${c.tone}`, 'aria-label': `${what}: ${c.label}`, title: c.label }, c.text);
 }
 
-function header(p, model, chg) {
-  const name = displayName(p);
+/** Positions as unbreakable labels ("AM (C)" never splits), accomplished ones muted. */
+function positionsLine(p) {
   const pos = describePositions(p);
+  const parts = (text, cls) => (text ? text.split(', ').map((t) => h('span', { class: `ph-pos${cls}` }, t)) : []);
+  const all = [...parts(pos.natural, ''), ...parts(pos.accomplished, ' muted')];
+  if (!all.length) return null;
+  return h('span', { class: 'ph-positions' }, all.flatMap((x, i) => (i ? [h('span', { class: 'ph-comma' }, ', '), x] : [x])));
+}
+
+/**
+ * Squad slot chips, straight from the three default lineups (custom lineups
+ * don't count): "First XI · LDM", in the lineup's colour; each opens the lineup.
+ */
+function slotChips(p, backHere) {
+  const slots = squadSlotsFor(playerKeyOf(p)); // already in lineup priority, then slot order
+  return DEFAULT_LINEUPS.flatMap((l) => slots.filter((s) => s.tier === l.tier).map((s) => h('a', {
+    class: `slot-chip ph-slot t${l.tier}`,
+    href: linkWithFrom(`/lineups/${encodeURIComponent(l.id)}`, backHere),
+    'aria-label': `${l.name}: ${s.slot}. Open lineup`,
+  }, `${l.name} · ${s.slot}`)));
+}
+
+/**
+ * The compact player card: name (full width), age · flags · positions,
+ * CA / PA / squad slot, then club, squad, foot and height. Missing values are left out.
+ */
+function header(p, model, chg, { current, backHere, planned }) {
+  const name = displayName(p);
   const ca = caOf(p);
   const pa = paOf(p);
   const age = intOrNull(p.age);
   const caChg = chg.active ? describeChange(ca, caOf(chg.base), 'positive') : null;
   const paChg = chg.active ? describeChange(pa, paOf(chg.base), 'neutral') : null;
+  const nat = nationalityValue(p, model.careerId);
+  const posEl = positionsLine(p);
 
-  return h('div', { class: 'profile-head' },
-    h('div', { class: 'profile-id' },
-      h('h2', { class: 'profile-name' }, name.main),
-      name.full ? h('p', { class: 'profile-fullname' }, name.full) : null,
-      h('p', { class: 'profile-meta' },
-        h('span', {}, age !== null ? `Age ${age}` : 'Age —'),
-        h('span', { class: 'sep' }, '·'),
-        h('span', {}, pos.natural || DASH),
-        pos.accomplished ? h('span', { class: 'muted' }, ` · ${pos.accomplished}`) : null),
-    ),
-    h('div', { class: 'badges' },
-      h('div', { class: 'badge' }, h('span', { class: 'badge-label' }, 'CA'), h('span', { class: 'badge-value' }, orDash(ca)),
-        caChg ? deltaEl(caChg, 'CA change', 'badge-delta') : null),
-      h('div', { class: 'badge badge-pa' }, h('span', { class: 'badge-label' }, 'PA'), h('span', { class: 'badge-value' }, orDash(pa)),
-        paChg ? deltaEl({ ...paChg, label: paChg.diff === null ? paChg.label : `recorded PA ${paChg.label}` }, 'Recorded PA change', 'badge-delta') : null),
-    ),
-  );
-}
-
-/**
- * Squad slot: read straight from the three default lineups (custom lineups
- * don't count). Grouped by lineup with a visible word, chips link to the lineup.
- */
-function squadSlotValue(p, backHere) {
-  const slots = squadSlotsFor(playerKeyOf(p)); // already in lineup priority, then slot order
-  if (!slots.length) return h('span', { class: 'slot-none' }, 'Not assigned');
-  return h('span', { class: 'slot-groups' }, DEFAULT_LINEUPS.map((l) => {
-    const mine = slots.filter((s) => s.tier === l.tier);
-    if (!mine.length) return null;
-    const word = l.name.replace(/\s*XI$/, '');
-    return h('span', { class: `slot-group t${l.tier}` },
-      h('span', { class: 'slot-tier', 'aria-hidden': 'true' }, word),
-      mine.map((s) => h('a', {
-        class: `slot-chip t${l.tier}`,
-        href: linkWithFrom(`/lineups/${encodeURIComponent(l.id)}`, backHere),
-        'aria-label': `${l.name}: ${s.slot}. Open lineup`,
-      }, s.slot)));
-  }));
-}
-
-function details(p, model, current, backHere, planned) {
   const { clubText, squadText: imported } = clubAndSquad(p, model);
   const squadText = imported || (planned ? `${TEAM_SLOTS.find((t) => t.key === planned.squad)?.label || 'Planned'} (planned)` : null);
-  const nat = nationalityValue(p, model.careerId);
-  const row = (k, v, note, extra) => h('div', { class: 'detail' },
-    h('span', { class: 'detail-k' }, k),
-    h('span', { class: 'detail-v' }, v, note ? h('span', { class: 'detail-note' }, note) : null, extra || null));
-  return h('div', { class: 'details' },
-    row(current ? 'Club' : 'Last club', clubText),
-    row(current ? 'Squad' : 'Last squad', squadText || 'n/a'),
-    row('Foot', footText(p)),
-    row('Height', Number.isInteger(p.height_cm) ? `${p.height_cm} cm` : DASH),
-    row('Nationality', nat.value, nat.note, nat.extra),
-    row('Squad slot', squadSlotValue(p, backHere)),
+  const foot = footText(p);
+  const height = Number.isInteger(p.height_cm) ? `${p.height_cm} cm` : null;
+  const dot = () => h('span', { class: 'ph-dot', 'aria-hidden': 'true' }, '·');
+  const join = (items) => items.filter(Boolean).flatMap((x, i) => (i ? [dot(), x] : [x]));
+  const clubLine = join([clubText ? h('span', {}, current ? clubText : `Last club: ${clubText}`) : null, squadText ? h('span', {}, squadText) : null]);
+  const bodyLine = join([foot ? h('span', {}, foot) : null, height ? h('span', {}, height) : null]);
+
+  const stat = (label, v, chgEl, cls) => h('span', { class: `ph-stat ${cls}` },
+    h('span', { class: 'ph-stat-k' }, label), h('span', { class: 'ph-stat-v' }, orDash(v)), chgEl);
+
+  const statsEl = [
+    ca !== null ? stat('CA', ca, caChg ? deltaEl(caChg, 'CA change', 'badge-delta') : null, 'ph-ca') : null,
+    pa !== null ? stat('PA', pa, paChg ? deltaEl({ ...paChg, label: paChg.diff === null ? paChg.label : `recorded PA ${paChg.label}` }, 'Recorded PA change', 'badge-delta') : null, 'ph-pa') : null,
+    ...slotChips(p, backHere),
+  ].filter(Boolean);
+
+  return h('div', { class: 'profile-head ph-card' },
+    h('h2', { class: 'profile-name' }, name.main),
+    name.full ? h('p', { class: 'profile-fullname' }, name.full) : null,
+    age !== null || nat ? h('div', { class: 'ph-meta' }, ...join([age !== null ? h('span', {}, `Age ${age}`) : null, nat ? nat.btn : null])) : null,
+    nat ? nat.namesEl : null,
+    posEl ? h('div', { class: 'ph-meta ph-posline' }, posEl) : null,
+    statsEl.length ? h('div', { class: 'ph-stats' }, statsEl) : null,
+    clubLine.length || bodyLine.length ? h('div', { class: 'ph-info' },
+      clubLine.length ? h('p', { class: 'ph-line' }, clubLine) : null,
+      bodyLine.length ? h('p', { class: 'ph-line' }, bodyLine) : null) : null,
   );
 }
 
@@ -197,7 +195,7 @@ function attributeGroup(group, p, chg, open, highlightKeys = new Set()) {
   const rows = group.attrs.map((a) => attrRow(a, intOrNull(p.attributes?.[a.key]), chg,
     intOrNull(chg.base?.attributes?.[a.key]), highlightKeys.has(a.key)));
   return h('details', { class: 'group', open },
-    h('summary', {}, h('span', {}, group.label), h('span', { class: 'group-count' }, group.attrs.length)),
+    h('summary', {}, h('span', {}, group.label)),
     h('ul', { class: 'attr-list' }, rows));
 }
 
@@ -284,18 +282,63 @@ function traitsSection(p) {
   );
 }
 
-// Pitch layout, attack at the top; left side on the left. (No sweeper: not in current FM.)
-// Tapping a tile explores that position's roles underneath (role explorer).
-function familiaritySection(p, keys) {
-  const { pitch, panel } = RoleExplorer(p, playerKeyOf(p), { onRoles: (roles) => keys.set(roles) });
-  return h('section', { class: 'psection fam-section' }, h('h3', {}, 'Position familiarity'), pitch, panel);
+// Back-to-front order, for ties between equally familiar positions (DM before M (C)).
+const FAM_ORDER = ['gk', 'dl', 'dc', 'dr', 'wbl', 'dm', 'wbr', 'ml', 'mc', 'mr', 'aml', 'amc', 'amr', 'stc'];
+const expandedMaps = new Set(); // per page visit: the full map stays open across re-renders
+
+/**
+ * Up to three top-familiarity chips; each opens the same role drill-down as the
+ * full grid, which starts folded away under "Full position map".
+ */
+function familiaritySection(p, keys, mapKey) {
+  const chipsByPos = new Map();
+  const ex = RoleExplorer(p, playerKeyOf(p), {
+    onRoles: (roles) => keys.set(roles),
+    onPos: (code) => sync(code),
+  });
+  const fam = p.positions && typeof p.positions === 'object' ? p.positions : {};
+  const top = FAM_ORDER.map((code, i) => ({ code, v: intOrNull(fam[code]), i }))
+    .filter((x) => x.v !== null && x.v > 0)
+    .sort((a, b) => b.v - a.v || a.i - b.i).slice(0, 3);
+  const chips = h('div', { class: 'pos-chips' }, top.map(({ code, v }) => {
+    const band = famBand(v);
+    const label = formatPositions([code]);
+    const b = h('button', {
+      type: 'button', class: `pos-chip ${band ? band.cls : 'fnone'}`, dataset: { pos: code }, 'aria-pressed': 'false',
+      'aria-label': `${label}, familiarity ${v}: explore roles`, onclick: () => ex.select(code),
+    }, h('span', { class: 'pos-chip-code' }, label), h('span', { class: 'pos-chip-val' }, String(v)));
+    chipsByPos.set(code, b);
+    return b;
+  }));
+  function sync(code) {
+    for (const [c, b] of chipsByPos) { b.classList.toggle('sel', c === code); b.setAttribute('aria-pressed', String(c === code)); }
+  }
+  sync(ex.selected());
+
+  const open = expandedMaps.has(mapKey);
+  const mapWrap = h('div', { class: 'pos-map', id: 'pos-map', hidden: !open }, ex.pitch);
+  const toggle = h('button', {
+    type: 'button', class: `pos-map-toggle${open ? ' open' : ''}`, 'aria-expanded': String(open), 'aria-controls': 'pos-map',
+    onclick: () => {
+      const now = mapWrap.hidden;
+      mapWrap.hidden = !now;
+      toggle.classList.toggle('open', now);
+      toggle.setAttribute('aria-expanded', String(now));
+      if (now) expandedMaps.add(mapKey); else expandedMaps.delete(mapKey);
+    },
+  }, 'Full position map', h('span', { class: 'pos-map-chev', 'aria-hidden': 'true' }));
+  return h('section', { class: 'psection fam-section' },
+    h('div', { class: 'psection-head pos-head' }, h('h3', {}, 'Positions'), toggle),
+    top.length ? chips : null,
+    mapWrap,
+    ex.panel);
 }
 
 function hiddenSection(p, chg) {
   const list = (defs, block) => h('ul', { class: `attr-list neutral${chg.active ? ' show-changes' : ''}` },
     defs.map((a) => attrRow(a, intOrNull(p[block]?.[a.key]), chg, intOrNull(chg.base?.[block]?.[a.key]))));
   return h('details', { class: 'group hidden-group', open: true },
-    h('summary', {}, h('span', {}, 'Hidden attributes & personality'), h('span', { class: 'group-count' }, HIDDEN_ATTRS.length + PERSONALITY_ATTRS.length)),
+    h('summary', {}, h('span', {}, 'Hidden attributes & personality')),
     h('p', { class: 'sub-head' }, 'Hidden attributes'),
     list(HIDDEN_ATTRS, 'attributes'),
     h('p', { class: 'sub-head' }, 'Personality values'),
@@ -303,44 +346,60 @@ function hiddenSection(p, chg) {
   );
 }
 
-/** Development | Contract | Tags, side by side. */
-function actionRow(p, devHref, model, current) {
+/** Development | Contract | Tags | Analysis: four equal icon-and-label tiles. */
+function actionRow(p, devHref, model, current, cat, history) {
   const key = playerKeyOf(p);
   const count = key ? tagsForPlayer(key).length : 0;
-  return h('div', { class: 'profile-actions' },
-    h('a', { class: 'btn btn-primary dev-btn', href: devHref }, icon('chart'), 'Development'),
-    h('button', {
-      type: 'button', class: 'btn btn-secondary contract-btn', 'aria-haspopup': 'dialog',
+  const tile = (tag, id, label, attrs, extra = null) => h(tag, { class: `pa-tile pa-${id}`, ...attrs },
+    pictogram(id === 'tags' ? 'tags' : id, 'pa-icon'), h('span', { class: 'pa-label' }, label), extra);
+  return h('div', { class: 'pa-wrap' }, h('div', { class: 'pa-row' },
+    tile('a', 'development', 'Development', { href: devHref }),
+    tile('button', 'contract', 'Contract', {
+      type: 'button', 'aria-haspopup': 'dialog',
       onclick: () => openContractSheet(p, model.gameDate, { name: displayName(p).main, current }),
-    }, icon('contract'), 'Contract'),
-    h('button', {
-      type: 'button', class: 'btn btn-secondary tags-btn', disabled: !key,
+    }),
+    tile('button', 'tags', 'Tags', {
+      type: 'button', disabled: !key, 'aria-label': count ? `Tags, ${count}` : 'Tags',
       onclick: () => openTagSheet({ playerKey: key, playerName: displayName(p).main }),
-    }, icon('tag'), 'Tags', count ? h('span', { class: 'count-badge' }, String(count)) : null),
-  );
+    }, count ? h('span', { class: 'count-badge' }, String(count)) : null),
+    tile('button', 'analysis', 'Analysis', {
+      type: 'button', 'aria-haspopup': 'dialog',
+      onclick: () => openAnalysisMenu(analysisRequest(p, model, current, cat, history)),
+    }),
+  ));
 }
 
 /**
- * AI Analysis | Copy for ChatGPT, under Development / Contract / Tags. The
- * report type follows club membership (Development Report for the club's
- * players, Recruitment Report otherwise); the request is built at tap time
- * from the shown snapshot, so lineup or role changes are always included.
+ * The player's report request. The type follows club membership (Development
+ * Report for the club's players, Recruitment Report otherwise); it is built at
+ * tap time from the shown snapshot, so lineup or role changes are always included.
  */
-function aiRow(p, model, current, cat, history) {
-  const getRequest = () => {
-    if (!cat || cat.error || !cat.positions?.length) return null;
-    const req = buildPlayerRequest({ player: p, model, current }, {
-      cat, history,
-      lineups: listLineups(), slotRoles: getSlotRoles(),
-      playerKeyOf,
-      teamLabelOf: (squad, m) => resolveTeams(m).find((t) => t.squad && t.squad.id === squad.id)?.label || null,
-    });
-    return {
-      kind: 'player', payload: req.payload, signature: req.signature,
-      basisText: `${req.name} · ${req.type === 'development' ? 'Development Report' : 'Recruitment Report'}`,
-    };
+function analysisRequest(p, model, current, cat, history) {
+  if (!cat || cat.error || !cat.positions?.length) return null;
+  const req = buildPlayerRequest({ player: p, model, current }, {
+    cat, history,
+    lineups: listLineups(), slotRoles: getSlotRoles(),
+    playerKeyOf,
+    teamLabelOf: (squad, m) => resolveTeams(m).find((t) => t.squad && t.squad.id === squad.id)?.label || null,
+  });
+  return {
+    kind: 'player', payload: req.payload, signature: req.signature,
+    basisText: `${req.name} · ${req.type === 'development' ? 'Development Report' : 'Recruitment Report'}`,
   };
-  return h('div', { class: 'ai-actions profile-ai' }, AiAnalysisButton({ getRequest }), CopyForChatButton({ getRequest }));
+}
+
+/** Analysis: AI Analysis or Copy for ChatGPT, each running its usual flow. */
+function openAnalysisMenu(req) {
+  const item = (label, mark, run) => h('button', {
+    type: 'button', class: 'an-item', disabled: !req,
+    onclick: () => { s.close(); run(req); },
+  }, h('span', { class: 'an-mark', 'aria-hidden': 'true' }, mark), label);
+  const s = openSheet({
+    title: 'Analysis',
+    content: h('div', { class: 'an-menu' },
+      item('AI Analysis', '✦', openAiReport),
+      item('Copy for ChatGPT', '⧉', copyForChat)),
+  });
 }
 
 // ---- Manual players -------------------------------------------------------------------
@@ -407,9 +466,8 @@ function markFilled(root, p) {
     const k = li.dataset.attr;
     if (filled.has(`attr:${k}`) || filled.has(`pers:${k}`)) li.querySelector('.attr-val')?.classList.add('mp-filled');
   }
-  const badges = root.querySelectorAll('.profile-head .badge');
-  if (filled.has('ca')) badges[0]?.classList.add('mp-filled');
-  if (filled.has('pa')) badges[1]?.classList.add('mp-filled');
+  if (filled.has('ca')) root.querySelector('.ph-ca')?.classList.add('mp-filled');
+  if (filled.has('pa')) root.querySelector('.ph-pa')?.classList.add('mp-filled');
 }
 
 // ---- View -----------------------------------------------------------------------------
@@ -441,11 +499,11 @@ export async function PlayerView({ pid, query }) {
     chg.base = baseDate ? await getPlayerAt(pid, baseDate) : null;
     chg.active = !!chg.base;
   }
-  const headEl = header(p, model, chg);
+  const planned = plannedArrivalFor(key);
+  const headEl = header(p, model, chg, { current, backHere, planned });
   const keys = keyHighlighter();
   const manualId = isManualRecord(p) ? p[MANUAL] : null;
   const plan = planFor(key);
-  const planned = plannedArrivalFor(key);
   const suggestions = manualId ? await matchSuggestions({ mid: manualId }) : [];
   const mBar = manualBar({ p, key, manualId, plan, planned, suggestions, back });
 
@@ -456,10 +514,8 @@ export async function PlayerView({ pid, query }) {
         ` Showing their last recorded data, from ${formatGameDate(model.gameDate)}.`)),
     headEl,
     mBar,
-    actionRow(p, devHref, model, current),
-    aiRow(p, model, current, cat, history),
-    details(p, model, current, backHere, planned),
-    familiaritySection(p, keys),
+    actionRow(p, devHref, model, current, cat, history),
+    familiaritySection(p, keys, pid),
     RadarSection(p, playerKeyOf(p)),
     attributesSection(p, chg, keys),
     traitsSection(p),

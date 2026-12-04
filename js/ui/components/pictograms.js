@@ -1,0 +1,27 @@
+// One outline pictogram set (24-unit grid, same stroke, round ends), drawn with
+// currentColor so the surrounding state colours them. Used by the Filters
+// overview and the player page's action row. Always decorative: the label names it.
+
+const svg = (inner) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+export const PICTOGRAMS = {
+  position: svg('<rect x="2.5" y="5" width="19" height="14" rx="1.6"/><path d="M12 5v14M2.5 9.2h2.6v5.6H2.5M21.5 9.2h-2.6v5.6h2.6"/><circle cx="12" cy="12" r="2.6"/>'),
+  ability: svg('<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.6" cy="10.3" r="2"/><path d="M5.6 16.4c.5-1.8 1.6-2.7 3-2.7s2.5.9 3 2.7M14.2 10.6h4.8M14.2 13.6h3.6"/>'),
+  nations: svg('<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.6 7.4h14.8M4.6 16.6h14.8M12 3v18"/>'),
+  clubs: svg('<path d="M12 3l7 2.6v5.6c0 4.5-2.9 8.1-7 9.8-4.1-1.7-7-5.3-7-9.8V5.6z"/>'),
+  tags: svg('<path d="M13.4 3.5h6.1a1 1 0 011 1v6.1a1 1 0 01-.3.7l-8.8 8.8a1 1 0 01-1.4 0l-6.1-6.1a1 1 0 010-1.4l8.8-8.8a1 1 0 01.7-.3z"/><circle cx="16.6" cy="7.4" r="1.4"/>'),
+  lineups: svg('<circle cx="9" cy="5.8" r="1.9"/><circle cx="15" cy="5.8" r="1.9"/><circle cx="5.6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.4" cy="12" r="1.9"/><circle cx="9" cy="18.2" r="1.9"/><circle cx="15" cy="18.2" r="1.9"/>'),
+  contract: svg('<path d="M12.5 21H6a1 1 0 01-1-1V4a1 1 0 011-1h7.5L18 7.5v3"/><path d="M13.5 3v4.5H18M8 10.5h6M8 13.5h4"/><path d="M19.4 12.6l1.6 1.6-6.1 6.1-2.3.7.7-2.3z"/>'),
+  attrs: svg('<path d="M12 3l8.6 6.2-3.3 10.1H6.7L3.4 9.2z"/><path d="M12 12l0-9M12 12l8.6-2.8M12 12l5.3 7.3M12 12l-5.3 7.3M12 12L3.4 9.2"/><path d="M12 7.4l4.5 3.1-2 5.4-5.3-.8-1.3-4.8z"/>'),
+  development: svg('<path d="M3.5 3.5v17h17"/><path d="M7 15.5l3.8-4.3 3.2 2.7 5.5-6.4"/><path d="M15.6 7.5h3.9v3.9"/>'),
+  analysis: svg('<path d="M10 3.5l1.6 4.4a2 2 0 001.2 1.2l4.4 1.6-4.4 1.6a2 2 0 00-1.2 1.2L10 17.9l-1.6-4.4a2 2 0 00-1.2-1.2L2.8 10.7l4.4-1.6a2 2 0 001.2-1.2z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
+};
+
+/** <span class="{cls}" aria-hidden> with the pictogram inside. */
+export function pictogram(id, cls = 'pictogram') {
+  const el = document.createElement('span');
+  el.className = cls;
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = PICTOGRAMS[id] || '';
+  return el;
+}
