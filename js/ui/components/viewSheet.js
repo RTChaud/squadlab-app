@@ -55,25 +55,36 @@ const field = (id, extra = '') => {
 };
 const attrField = (a, prefix) => field(`${prefix}${a.key}`, `${a.short} ${a.fullLabel} ${a.groupLabel} ${ATTR_ALIASES[a.key] || ''}${prefix === 'd:' ? ` change ${ALIASES['d:ca']}` : ''}`);
 
-/** The categories behind the tiles; together they hold every selectable column. */
-const CATEGORIES = [
-  { id: 'profile', label: 'Player profile', icon: 'ability', fields: () => ['pos', 'age', 'ca', 'pa', 'nat', 'foot'].map((id) => field(id)) },
-  { id: 'club', label: 'Squad & club', icon: 'clubs', fields: () => ['xi', 'squad', 'club'].map((id) => field(id)) },
-  { id: 'contract', label: 'Contract & transfer', icon: 'contract', fields: () => CONTRACT_COLUMNS.map((c) => field(c.id)) },
-  { id: 'roles', label: 'Role attributes', icon: 'position', roles: true },
-  { id: 'technical', label: 'Technical', icon: 'technical', fields: () => attrsOf(['technical']).map((a) => attrField(a, 'a:')) },
-  { id: 'mental', label: 'Mental', icon: 'mental', fields: () => attrsOf(['mental']).map((a) => attrField(a, 'a:')) },
-  { id: 'physical', label: 'Physical', icon: 'physical', fields: () => attrsOf(['physical']).map((a) => attrField(a, 'a:')) },
-  { id: 'goalkeeping', label: 'Goalkeeping', icon: 'goalkeeping', fields: () => attrsOf(['goalkeeping']).map((a) => attrField(a, 'a:')) },
-  { id: 'hidden', label: 'Hidden & personality', icon: 'hidden', fields: () => attrsOf(['hidden', 'personality']).map((a) => attrField(a, 'a:')) },
-  { id: 'changes', label: 'Changes', icon: 'development', changes: true,
-    fields: () => [field('d:ca'), ...ATTRIBUTE_CHOICES.flatMap((g) => g.attrs).map((a) => attrField(a, 'd:'))] },
+/** Picker sections, in All fields order. */
+const GROUPS = [
+  { id: 'profile', label: 'Player profile', fields: () => ['pos', 'age', 'ca', 'pa', 'nat', 'foot'].map((id) => field(id)) },
+  { id: 'club', label: 'Squad & club', fields: () => ['xi', 'squad', 'club'].map((id) => field(id)) },
+  { id: 'contract', label: 'Contract & transfer', fields: () => CONTRACT_COLUMNS.map((c) => field(c.id)) },
+  { id: 'technical', label: 'Technical', fields: () => attrsOf(['technical']).map((a) => attrField(a, 'a:')) },
+  { id: 'mental', label: 'Mental', fields: () => attrsOf(['mental']).map((a) => attrField(a, 'a:')) },
+  { id: 'physical', label: 'Physical', fields: () => attrsOf(['physical']).map((a) => attrField(a, 'a:')) },
+  { id: 'goalkeeping', label: 'Goalkeeping', fields: () => attrsOf(['goalkeeping']).map((a) => attrField(a, 'a:')) },
+  { id: 'hidden', label: 'Hidden & personality', fields: () => attrsOf(['hidden', 'personality']).map((a) => attrField(a, 'a:')) },
+  { id: 'changes', label: 'Changes', fields: () => [field('d:ca'), ...ATTRIBUTE_CHOICES.flatMap((g) => g.attrs).map((a) => attrField(a, 'd:'))] },
 ];
-const FIELD_CATS = CATEGORIES.filter((c) => c.fields);
+const groupById = (id) => GROUPS.find((g) => g.id === id);
+
+/** The eight tiles; each opens the picker on its sections (Role attributes: the position grid). */
+const CATEGORIES = [
+  { id: 'profile', label: 'Player profile', icon: 'ability', groups: ['profile'] },
+  { id: 'club', label: 'Squad & club', icon: 'clubs', groups: ['club'] },
+  { id: 'contract', label: 'Contract & transfer', icon: 'contract', groups: ['contract'] },
+  { id: 'roles', label: 'Role attributes', icon: 'position', roles: true },
+  { id: 'attributes', label: 'Attributes', icon: 'attrs', groups: ['technical', 'mental', 'physical'] },
+  { id: 'goalkeeping', label: 'Goalkeeping', icon: 'goalkeeping', groups: ['goalkeeping'] },
+  { id: 'hidden', label: 'Hidden & personality', icon: 'hidden', groups: ['hidden'] },
+  { id: 'changes', label: 'Changes', icon: 'development', groups: ['changes'], changes: true },
+];
+const catFields = (cat) => cat.groups.flatMap((g) => groupById(g).fields());
 
 // Every catalogue column must sit in a category (checked once at load).
 {
-  const listed = new Set(FIELD_CATS.flatMap((c) => c.fields().map((f) => f.id)));
+  const listed = new Set(GROUPS.flatMap((g) => g.fields().map((f) => f.id)));
   const missing = [...INFO_COLUMNS.filter((c) => !c.locked), ...CONTRACT_COLUMNS].map((c) => c.id).filter((id) => !listed.has(id));
   if (missing.length) console.warn('View: columns without a category', missing);
 }
@@ -226,7 +237,7 @@ export function openViewSheet(api) {
     return h('section', { class: 'fsec vsec-tiles' },
       h('h3', { class: 'fsec-title' }, 'Add columns'),
       h('div', { class: 'vgrid-wrap' }, h('div', { class: 'fov vgrid', role: 'list' }, CATEGORIES.map((cat) => {
-        const n = cat.roles ? (rc.position ? 1 : 0) : cat.fields().filter((f) => shownSet.has(f.id)).length;
+        const n = cat.roles ? (rc.position ? 1 : 0) : catFields(cat).filter((f) => shownSet.has(f.id)).length;
         return h('button', {
           type: 'button', class: `fov-tile${n ? ' on' : ''}`, role: 'listitem', dataset: { panel: cat.id },
           'aria-label': cat.roles ? `${cat.label}${rc.position ? `: ${POS_LABEL[rc.position]}` : ''}` : `${cat.label}${n ? `, ${n} shown` : ''}`,
@@ -237,7 +248,7 @@ export function openViewSheet(api) {
 
   // ---- Field picker (All fields, or one category) -------------------------------------------
   function pickerPanel(catId) {
-    const cats = catId === 'all' ? FIELD_CATS : FIELD_CATS.filter((c) => c.id === catId);
+    const cats = catId === 'all' ? GROUPS : CATEGORIES.find((c) => c.id === catId).groups.map(groupById);
     const st0 = api.state();
     const isShown = (id) => api.state().display.columns.includes(id);
     const countEl = h('span', { class: 'fnat-count' });
