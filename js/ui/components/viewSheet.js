@@ -139,12 +139,7 @@ export function openViewSheet(api) {
         const ok = await confirmSheet({ title: `Delete “${active.name}”?`, message: 'The saved view is removed for Squad, Shortlists and Tags. Your players and other data are not affected.', confirmLabel: 'Delete view', danger: true });
         if (ok) await api.remove(active.id);
       }, ' danger') : null,
-      item('Reset to default', () => {
-        // Back to the Default view's columns, sort and roles; the filters in use stay.
-        const filters = api.state().config.filters;
-        api.applyView(DEFAULT_VIEW_ID);
-        api.setConfig({ ...api.state().config, filters });
-      }));
+    );
     const more = h('button', {
       type: 'button', class: 'vmore', 'aria-label': 'View options', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       onclick: (e) => { e.stopPropagation(); menu.hidden ? openMenu() : closeMenu(); },
@@ -162,7 +157,17 @@ export function openViewSheet(api) {
       document.removeEventListener('pointerdown', outside, true);
     }
     menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); more.focus(); } });
-    return h('div', { class: 'vsaved' }, select, more, menu);
+    const reset = h('button', {
+      type: 'button', class: 'tool-btn vreset', 'aria-label': 'Reset to default',
+      onclick: () => {
+        // Back to the Default view's columns, sort and roles; the filters in use stay.
+        const filters = api.state().config.filters;
+        api.applyView(DEFAULT_VIEW_ID);
+        api.setConfig({ ...api.state().config, filters });
+        render();
+      },
+    }, 'Reset');
+    return h('div', { class: 'vsaved' }, select, reset, more, menu);
   }
 
   // ---- Current columns ------------------------------------------------------------------
@@ -185,6 +190,8 @@ export function openViewSheet(api) {
       set({ ...cfg, columns: n });
     };
 
+    // "Add all": every field in the All fields list except the change columns, in list order.
+    const missing = GROUPS.filter((g) => g.id !== 'changes').flatMap((g) => g.fields().map((f) => f.id)).filter((id) => !shown.includes(id));
     const visible = expanded ? shown : shown.slice(0, COLLAPSED_ROWS);
     const list = h('ol', { class: 'col-list vcols', 'aria-label': 'Current columns, in table order' });
     const rows = visible.map((id) => {
@@ -224,8 +231,14 @@ export function openViewSheet(api) {
 
     return h('section', { class: 'fsec vsec-cols' },
       h('div', { class: 'vhead-row' },
-        h('h3', { class: 'fsec-title' }, 'Current columns'),
-        h('button', { type: 'button', class: 'tool-btn tool-btn-accent vall-btn', onclick: () => openPanel('all') }, '+ All fields')),
+        h('h3', { class: 'fsec-title' }, 'Columns'),
+        h('div', { class: 'vhead-tools' },
+          h('button', {
+            type: 'button', class: 'tool-btn vadd-every', disabled: !missing.length,
+            'aria-label': `Add all fields (${missing.length})`,
+            onclick: () => set(missing.reduce((c, id) => addManualColumn(c, id), cfg)),
+          }, 'Add all'),
+          h('button', { type: 'button', class: 'tool-btn tool-btn-accent vall-btn', onclick: () => openPanel('all') }, '+ All fields'))),
       list,
       more);
   }

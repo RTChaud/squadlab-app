@@ -2506,3 +2506,8 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 .vgrid .fov-tile { padding-left: 0; padding-right: 0; }
 .vgrid .fov-label { font-size: min(12px, 3.4vw); letter-spacing: -0.015em; }
 .vgrid { gap: 5px; }
+.vhead-tools { display: flex; gap: 6px; flex: none; }
+.vhead-row .fsec-title { min-width: 0; }
+.vadd-every { min-height: 34px; padding: 0 11px; font-weight: 650; }
+.vadd-every:disabled { opacity: 0.4; }
+.vreset { flex: none; min-height: 44px; padding: 0 12px; font-weight: 650; }
