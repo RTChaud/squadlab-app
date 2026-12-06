@@ -22,7 +22,8 @@ import { buildPlayerRequest } from '../../data/playerRequest.js';
 import { loadRoleCatalogue } from '../../data/roles.js';
 import { openTagSheet } from '../components/tagSheet.js';
 import { openAttributeInfo } from '../components/attributeInfoSheet.js';
-import { RoleExplorer } from '../components/roleExplorer.js';
+import { RoleExplorer, selectLineupDefault } from '../components/roleExplorer.js';
+import { lineupAssignments } from '../components/trainingSection.js';
 import { isNaturalGoalkeeper } from '../../data/radar.js';
 import { formatGameDate, resolveTeams } from '../../data/snapshot.js';
 import { openContractSheet } from '../components/contractSheet.js';
@@ -484,6 +485,8 @@ export async function PlayerView({ pid, query }) {
   const chg = { active: false }; // changes are shown on the Attributes screen
   const planned = plannedArrivalFor(key);
   const headEl = header(p, model, chg, { current, backHere, planned });
+  // In a lineup: open on that slot's position and roles (until changed by hand).
+  await selectLineupDefault(key, lineupAssignments(key)[0]);
   const manualId = isManualRecord(p) ? p[MANUAL] : null;
   const plan = planFor(key);
   const suggestions = manualId ? await matchSuggestions({ mid: manualId }) : [];

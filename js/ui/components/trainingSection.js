@@ -19,12 +19,17 @@ import { attrBand } from '../../data/attributes.js';
 import { formatPositions } from '../../data/positions.js';
 import { FamiliarityPitch } from './familiarityPitch.js';
 import { rolePickControl } from './filterSheet.js';
+import { savedRoles } from './roleExplorer.js';
 
 const DEV_HOSTS = new Set(['localhost', '127.0.0.1', '']);
 const LINEUP_NAME = Object.fromEntries(DEFAULT_LINEUPS.map((l) => [l.tier, l.name]));
 
-/** The player's default-lineup assignments, already in First → Backup → Future, slot order. */
-function assignmentsFor(playerKey) {
+/**
+ * The player's default-lineup assignments, already in First → Backup → Future, slot order:
+ * { id, label, position (familiarity code), roles: { in_possession, out_of_possession } (slot role ids) }.
+ * Also gives the player overview its default position and roles.
+ */
+export function lineupAssignments(playerKey) {
   const slotRoles = getSlotRoles();
   return squadSlotsFor(playerKey).map((e) => ({
     id: `${e.tier}:${e.slot}`,
@@ -39,7 +44,7 @@ function assignmentsFor(playerKey) {
  * @param playerKey  persistent player key
  */
 export function TrainingSection(p, playerKey) {
-  const assignments = assignmentsFor(playerKey);
+  const assignments = lineupAssignments(playerKey);
   let cat = null, cfg = null;
   let current = assignments[0] || null;   // the lineup assignment in use
   const st = { position: null, in_possession: null, out_of_possession: null };
@@ -136,6 +141,11 @@ export function TrainingSection(p, playerKey) {
   Promise.all([loadRoleCatalogue(), loadTraining()]).then(([c, t]) => {
     cat = c; cfg = t;
     if (current && !cat.error) useAssignment(current);
+    else if (!cat.error) {
+      // Not in a lineup: start from the position and roles chosen on the player overview.
+      const s = savedRoles(cat, playerKey);
+      if (s.position) Object.assign(st, { position: s.position, ...Object.fromEntries(PHASES.map((ph) => [ph.id, s[ph.id]?.id || null])) });
+    }
     draw();
   });
   return root;

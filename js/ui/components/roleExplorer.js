@@ -25,6 +25,22 @@ import { FamiliarityPitch } from './familiarityPitch.js';
 import { openAttributeInfo } from './attributeInfoSheet.js';
 import { RadarChart } from './radarChart.js';
 
+/**
+ * Players whose position or roles were changed by hand this session. Until then
+ * the player overview opens on their lineup slot's position and roles.
+ */
+export const rolesTouched = new Set();
+
+/** Select a lineup assignment's position and (where the slot has them) roles. */
+export async function selectLineupDefault(playerKey, assignment) {
+  if (!assignment || rolesTouched.has(playerKey)) return;
+  await saveRoleExplorer(playerKey, { rolePos: assignment.position });
+  for (const ph of PHASES) {
+    const id = assignment.roles?.[ph.id];
+    if (id) await saveRoleExplorer(playerKey, { role: { position: assignment.position, phase: ph.id, id } });
+  }
+}
+
 const axisDirection = (a) => (a.mapped ? attributeDirection(a.key) : 'positive');
 
 /** Compact radar for one phase's role (two sit side by side). Tapping an axis fills the shared readout. */
@@ -91,6 +107,7 @@ export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, contr
   });
   // Shared by the grid and the player page's top-position chips.
   function select(code) {
+    rolesTouched.add(playerKey);
     pos = code === pos ? null : code;
     pitch.setSelected(pos);
     onPos?.(pos);
@@ -118,6 +135,7 @@ export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, contr
     const select = h('select', {
       class: 'role-pick-select', 'data-phase-select': phase.id, 'aria-label': `${phase.label} role`,
       onchange: (e) => {
+        rolesTouched.add(playerKey);
         saveRoleExplorer(playerKey, { role: { position: pos, phase: phase.id, id: e.target.value || null } });
         draw(true);
       },

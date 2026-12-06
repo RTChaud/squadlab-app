@@ -5,7 +5,7 @@
 // Definitions/calculations live in data/radar.js; drawing in radarChart.js.
 
 import { h } from '../dom.js';
-import { getRadarPrefs, saveRadarSelection } from '../../store.js';
+import { getRadarPrefs, saveRadarSelection, getPrefSync, setPref } from '../../store.js';
 import { scoreBand } from '../../data/attributes.js';
 import {
   computeOverview, computeSelected, definitionText, overviewFor, MIN_SELECTED, MAX_SELECTED,
@@ -21,10 +21,14 @@ const VIEWS = [
   { id: 'role', label: 'Position/Role profile' },
 ];
 
-// Keep the chosen view while the same page re-renders (e.g. after editing
-// tags); any navigation resets it, so opening a player starts on the overview.
-let session = { hash: null, view: 'overview' };
-window.addEventListener('hashchange', () => { session = { hash: null, view: 'overview' }; });
+// The radars shown, in the order added (remembered for every player). "+ Add radar"
+// offers the ones not shown; each card can be removed.
+const PREF = 'radarCards';
+const shownCards = () => {
+  const v = getPrefSync(PREF, null);
+  const ids = Array.isArray(v) ? v.filter((id, i) => VIEWS.some((x) => x.id === id) && v.indexOf(id) === i) : ['overview'];
+  return ids;
+};
 
 const fmt1 = (v) => v.toFixed(1);
 
@@ -119,23 +123,41 @@ function roleView(p, playerKey) {
 
 /** @param p player record (same snapshot as the rest of the profile) */
 export function RadarSection(p, playerKey) {
-  if (session.hash !== location.hash) session = { hash: location.hash, view: 'overview' };
-  const body = h('div', { class: 'radar-body' });
-  if (!VIEWS.some((v) => v.id === session.view)) session.view = 'overview';
-  const info = h('button', { type: 'button', class: 'info-btn', 'aria-label': 'About this radar', onclick: () => infoSheet(p) }, 'i');
-  const select = h('select', { class: 'select select-sm radar-view', 'aria-label': 'Radar view',
-    onchange: (e) => { session.view = e.target.value; render(); } },
-    VIEWS.map((v) => h('option', { value: v.id, selected: v.id === session.view }, v.label)));
+  const root = h('section', { class: 'psection radar-section' });
+  const save = (ids) => { setPref(PREF, ids); draw(); };
 
-  function render() {
-    const content = session.view === 'selected' ? selectedView(p, playerKey)
-      : session.view === 'role' ? roleView(p, playerKey)
-        : overviewView(p);
-    body.replaceChildren(...content.filter(Boolean));
+  function card(id) {
+    const v = VIEWS.find((x) => x.id === id);
+    const content = id === 'selected' ? selectedView(p, playerKey) : id === 'role' ? roleView(p, playerKey) : overviewView(p);
+    const tools = h('div', { class: 'radar-card-tools' },
+      id === 'overview' ? h('button', { type: 'button', class: 'info-btn', 'aria-label': 'About this radar', onclick: () => infoSheet(p) }, 'i') : null,
+      h('button', {
+        type: 'button', class: 'radar-remove', 'aria-label': `Remove ${v.label}`,
+        onclick: () => save(shownCards().filter((x) => x !== id)),
+      }, '×'));
+    return h('div', { class: 'radar-card', dataset: { radar: id } },
+      h('div', { class: 'radar-card-head' }, h('h4', {}, v.label), tools),
+      h('div', { class: 'radar-body' }, ...content.filter(Boolean)));
   }
-  render();
 
-  return h('section', { class: 'psection radar-section' },
-    h('div', { class: 'radar-head' }, h('h3', {}, 'Radar'), select, info),
-    body);
+  function openAdd(missing) {
+    const sheet = openSheet({
+      title: 'Add radar',
+      content: h('div', { class: 'an-menu' }, missing.map((v) => h('button', {
+        type: 'button', class: 'an-item', dataset: { radar: v.id },
+        onclick: () => { sheet.close(); save([...shownCards(), v.id]); },
+      }, h('span', { class: 'an-mark', 'aria-hidden': 'true' }, '+'), v.label))),
+    });
+  }
+
+  function draw() {
+    const ids = shownCards();
+    const missing = VIEWS.filter((v) => !ids.includes(v.id));
+    const add = missing.length ? h('button', { type: 'button', class: 'tool-btn tool-btn-accent radar-add', onclick: () => openAdd(missing) }, '+ Add radar') : null;
+    root.replaceChildren(
+      h('div', { class: 'radar-head' }, h('h3', {}, 'Radar'), add),
+      ...ids.map(card));
+  }
+  draw();
+  return root;
 }
