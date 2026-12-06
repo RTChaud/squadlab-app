@@ -146,8 +146,9 @@ export function columnDef(id) {
     : { id, label: `${attr.label} change`, head: `±${attr.short}`, width: 3, dir: 'desc', group: 'dev', num: true, dev: true, attr: attr.key };
 }
 
+// The Overview view's columns. Lineup lists keep XI (the slot in that lineup) first.
 export const DEFAULT_COLUMNS = {
-  squad: ['xi', 'name', 'pos', 'age', 'ca', 'pa'],
+  squad: ['name', 'pos', 'age', 'ca', 'pa'],
   shortlists: ['name', 'pos', 'age', 'ca', 'pa'],
   tags: ['name', 'pos', 'age', 'ca', 'pa'],
   lineups: ['xi', 'name', 'pos', 'age', 'ca', 'pa'],
@@ -825,8 +826,15 @@ export function reconcileRoleCols(cfg, resolveId) {
   return { ...cfg, roleCols: { ...next, hidden: [] } };
 }
 
-/** Sort keys allowed for a column set: any shown column, plus XI (Squad slot) and Nationality even when hidden. */
-export const sortableKeys = (columns) => uniq(['xi', ...columns, 'nat']);
+/**
+ * Sort keys allowed for a column set: any shown column, plus XI (Squad slot) and
+ * Nationality even when hidden. `keep` (the sort in use) stays allowed when it is
+ * any non-change column, so switching views never changes the sort.
+ */
+export const sortableKeys = (columns, keep = null) => {
+  const k = keep && keep !== 'name' && columnDef(keep) && !columnDef(keep).dev ? [keep] : [];
+  return uniq(['xi', ...columns, 'nat', ...k]);
+};
 
 export function sanitizeConfig(raw, section) {
   const base = defaultConfig(section);
@@ -837,7 +845,7 @@ export function sanitizeConfig(raw, section) {
   const roleCols = sanitizeRoleCols(raw.roleCols);
   const s = raw.sort && typeof raw.sort === 'object' ? raw.sort : {};
   // A role attribute column can be the sort key while a role is selected.
-  const sort = sortableKeys(columns).includes(s.key) || (roleColsActive(roleCols) && /^a:/.test(s.key || '') && columnDef(s.key))
+  const sort = sortableKeys(columns, s.key).includes(s.key) || (roleColsActive(roleCols) && /^a:/.test(s.key || '') && columnDef(s.key))
     ? { key: s.key, dir: s.dir === 'asc' ? 'asc' : 'desc' }
     : (columns.includes('ca') ? { ...DEFAULT_SORT } : { key: 'name', dir: 'asc' });
   const baseline = typeof raw.baseline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.baseline) ? raw.baseline : 'first';
@@ -849,6 +857,27 @@ export const sameConfig = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // ---- Saved views & per-section state (stored per career) --------------------------------------------
 
 export const DEFAULT_VIEW_ID = 'default';
+
+/**
+ * Built-in views (columns only). Overview keeps the old Default view's id, so a
+ * section that was on Default opens on Overview.
+ */
+export const BUILTIN_VIEWS = [
+  { id: DEFAULT_VIEW_ID, name: 'Overview', columns: null }, // null: the section's DEFAULT_COLUMNS
+  { id: 'b:recruitment', name: 'Recruitment', columns: ['name', 'pos', 'age', 'ca', 'pa', 'club', 'c:value', 'c:salary'] },
+  { id: 'b:contracts', name: 'Contracts', columns: ['name', 'c:expiry', 'c:salary', 'c:value', 'c:release'] },
+  { id: 'b:development', name: 'Development', columns: ['name', 'age', 'ca', 'd:ca', 'pa'] },
+  { id: 'b:planning', name: 'Squad Planning', columns: ['name', 'xi', 'pos', 'age', 'ca', 'pa'] },
+];
+export const builtinView = (id) => BUILTIN_VIEWS.find((v) => v.id === id) || null;
+export const isBuiltinView = (id) => !!builtinView(id);
+/** Built-in views whose columns all exist in this section. */
+export const builtinViewsFor = (section) => BUILTIN_VIEWS.filter((v) => (v.columns || DEFAULT_COLUMNS[section] || []).every((id) => columnDef(id)));
+/** A built-in view's columns for a section. */
+export const builtinColumns = (id, section) => [...(builtinView(id)?.columns || DEFAULT_COLUMNS[section] || DEFAULT_COLUMNS.squad)];
+
+/** The parts of a config a view sets (and Reset restores): columns, role attributes, change baseline. */
+export const viewPart = (cfg) => ({ columns: cfg.columns, roleCols: cfg.roleCols, baseline: cfg.baseline });
 export const normalizeViewName = (raw) => String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 export const emptyListPrefs = () => ({
@@ -862,7 +891,7 @@ export function sanitizeListPrefs(raw) {
   const names = new Set();
   for (const v of Array.isArray(raw.views) ? raw.views : []) {
     const name = normalizeViewName(v?.name);
-    if (!v || typeof v.id !== 'string' || !v.id || v.id === DEFAULT_VIEW_ID || !name) continue;
+    if (!v || typeof v.id !== 'string' || !v.id || isBuiltinView(v.id) || !name) continue;
     if (names.has(name.toLowerCase()) || out.views.some((x) => x.id === v.id)) continue;
     names.add(name.toLowerCase());
     out.views.push({ id: v.id, name, config: sanitizeConfig(v.config, 'squad'), createdAt: v.createdAt ?? null, updatedAt: v.updatedAt ?? null });
@@ -870,7 +899,7 @@ export function sanitizeListPrefs(raw) {
   for (const s of SECTIONS) {
     const st = raw.sections?.[s];
     if (!st) continue;
-    const viewId = st.viewId === DEFAULT_VIEW_ID || out.views.some((v) => v.id === st.viewId) ? st.viewId : DEFAULT_VIEW_ID;
+    const viewId = isBuiltinView(st.viewId) || out.views.some((v) => v.id === st.viewId) ? st.viewId : DEFAULT_VIEW_ID;
     out.sections[s] = { viewId, config: sanitizeConfig(st.config, s) };
   }
   return out;
@@ -882,7 +911,8 @@ export const newViewId = () => `v_${Date.now().toString(36)}${Math.random().toSt
 export function viewNameError(prefs, name, exceptId = null) {
   const n = normalizeViewName(name);
   if (!n) return 'Enter a name.';
-  if (n.toLowerCase() === 'default') return '“Default” is reserved for the built-in view.';
+  const builtin = BUILTIN_VIEWS.find((v) => v.name.toLowerCase() === n.toLowerCase());
+  if (builtin || n.toLowerCase() === 'default') return `“${builtin?.name || 'Default'}” is reserved for a built-in view.`;
   if (prefs.views.some((v) => v.id !== exceptId && v.name.toLowerCase() === n.toLowerCase())) return 'A view with this name already exists.';
   return null;
 }

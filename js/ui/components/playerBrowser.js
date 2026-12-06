@@ -20,6 +20,7 @@ import { resolveNation, loadNations } from '../../data/nations.js';
 import {
   buildRow, matchesSearch, matchesFilters, filterChips, activeFilterCount, sortRows, sortableKeys,
   columnDef, defaultConfig, sanitizeConfig, sameConfig, emptyFilters, buildDevContext, DEFAULT_VIEW_ID,
+  builtinView, builtinViewsFor, builtinColumns, viewPart,
   nationOptions, clubOptions, tacticPoolFilters, reconcileRoleFilter, reconcileRoleCols, displayColumns, DEFAULT_SORT,
 } from '../../data/listView.js';
 import { loadRoleCatalogue, resolveSavedRole } from '../../data/roles.js';
@@ -120,9 +121,16 @@ export async function PlayerBrowser(o) {
   const current = () => getListSection(o.section);
   const config = () => current().config;
   const savedView = (id) => getListPrefs().views.find((v) => v.id === id) || null;
-  const referenceConfig = (viewId) => (viewId === DEFAULT_VIEW_ID ? defaultConfig(o.section) : withRoles(sanitizeConfig(savedView(viewId)?.config, o.section)));
-  const isModified = () => !sameConfig(config(), referenceConfig(current().viewId));
-  const viewName = () => (current().viewId === DEFAULT_VIEW_ID ? 'Default' : savedView(current().viewId)?.name || 'Default');
+  // A view sets columns, role attributes and the change baseline; search, filters
+  // and sort are left as they are. Reset restores the selected view's part.
+  const viewRef = (viewId) => {
+    if (builtinView(viewId)) return viewPart({ ...defaultConfig(o.section), columns: builtinColumns(viewId, o.section) });
+    const saved = savedView(viewId);
+    return viewPart(saved ? withRoles(sanitizeConfig(saved.config, o.section)) : defaultConfig(o.section));
+  };
+  const withView = (cfg, viewId) => sanitizeConfig({ ...cfg, ...viewRef(viewId) }, o.section);
+  const isModified = () => !sameConfig(viewPart(config()), viewPart(withView(config(), current().viewId)));
+  const viewName = () => builtinView(current().viewId)?.name || savedView(current().viewId)?.name || 'Overview';
 
   function setConfig(next) {
     setListSection(o.section, { config: sanitizeConfig(next, o.section) });
@@ -177,12 +185,16 @@ export async function PlayerBrowser(o) {
     section: o.section,
     latestDate: model.gameDate,
     earlierDates: buildDevContext(metrics, model.gameDate, 'first').earlierDates,
-    state: () => ({ config: config(), display: shown(config()), viewId: current().viewId, modified: isModified(), views: getListPrefs().views }),
+    state: () => ({ config: config(), display: shown(config()), viewId: current().viewId, viewName: viewName(), modified: isModified(), views: getListPrefs().views, builtins: builtinViewsFor(o.section) }),
     catalogue: cat,
     setConfig: (c) => setConfig(c),
     applyView: (id) => {
-      // Keeps the selected squad/shortlist; only the configuration changes.
-      setListSection(o.section, { viewId: id, config: referenceConfig(id) });
+      // Columns only: the squad/shortlist, search, filters and sort stay.
+      setListSection(o.section, { viewId: id, config: withView(config(), id) });
+      refresh();
+    },
+    reset: () => {
+      setListSection(o.section, { config: withView(config(), current().viewId) });
       refresh();
     },
     saveAs: async (name) => {
@@ -245,7 +257,7 @@ export async function PlayerBrowser(o) {
     const f = lineup ? emptyFilters() : cfg.filters; // a lineup is shown whole
     const disp = shown(cfg);
     // The sort key must be a displayed column (or Squad slot / Nationality); otherwise the default.
-    const sortable = sortableKeys(disp.columns);
+    const sortable = sortableKeys(disp.columns, cfg.sort.key);
     const sort = lineup ? { key: 'lineup', dir: 'asc' }
       : sortable.includes(cfg.sort.key) ? cfg.sort : (disp.columns.includes('ca') ? { ...DEFAULT_SORT } : { key: 'name', dir: 'asc' });
     const nFilters = activeFilterCount(f);

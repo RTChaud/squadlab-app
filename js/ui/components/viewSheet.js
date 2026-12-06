@@ -13,7 +13,7 @@ import { openSheet, confirmSheet } from './sheet.js';
 import { promptSheet } from './promptSheet.js';
 import { pictogram } from './pictograms.js';
 import {
-  columnDef, INFO_COLUMNS, CONTRACT_COLUMNS, ATTRIBUTE_CHOICES, DEFAULT_VIEW_ID,
+  columnDef, INFO_COLUMNS, CONTRACT_COLUMNS, ATTRIBUTE_CHOICES,
   emptyRoleCols, roleColsWithPosition, roleColsWithRole, hideColumn, addManualColumn,
 } from '../../data/listView.js';
 import { PHASES, positionByCode, rolesFor, NO_ROLES_TEXT } from '../../data/roles.js';
@@ -93,9 +93,10 @@ const COLLAPSED_ROWS = 5;
 
 /**
  * @param {object} api
- *   state() → { config, display: { columns, auto, required }, viewId, modified, views: [{id,name}] },
+ *   state() → { config, display: { columns, auto, required }, viewId, viewName, modified, views: [{id,name}], builtins },
  *   section, latestDate, earlierDates, catalogue (role catalogue)
- *   setConfig(config), applyView(id), saveAs(name) (throws on bad name), saveChanges(), rename(id, name), remove(id)
+ *   setConfig(config), applyView(id) (columns only), reset() (the selected view's columns again),
+ *   saveAs(name) (throws on bad name), saveChanges(), rename(id, name), remove(id)
  */
 export function openViewSheet(api) {
   const body = h('div', { class: 'view-form' });
@@ -119,13 +120,13 @@ export function openViewSheet(api) {
 
   // ---- Saved view: selector + ⋯ menu ------------------------------------------------------
   function viewsRow(st) {
-    const active = st.viewId === DEFAULT_VIEW_ID ? null : st.views.find((v) => v.id === st.viewId);
+    const active = st.views.find((v) => v.id === st.viewId) || null; // a saved (not built-in) view
     const select = h('select', {
       class: 'select', id: 'view-select', 'aria-label': 'Saved view',
       onchange: (e) => { api.applyView(e.target.value); render(); },
     },
-      h('option', { value: DEFAULT_VIEW_ID, selected: st.viewId === DEFAULT_VIEW_ID }, 'Default'),
-      st.views.map((v) => h('option', { value: v.id, selected: v.id === st.viewId }, v.name)));
+      h('optgroup', { label: 'Built-in' }, st.builtins.map((v) => h('option', { value: v.id, selected: v.id === st.viewId }, v.name))),
+      st.views.length ? h('optgroup', { label: 'Saved views' }, st.views.map((v) => h('option', { value: v.id, selected: v.id === st.viewId }, v.name))) : null);
 
     const item = (label, run, cls = '') => h('button', {
       type: 'button', role: 'menuitem', class: `vmenu-item${cls}`,
@@ -157,15 +158,10 @@ export function openViewSheet(api) {
       document.removeEventListener('pointerdown', outside, true);
     }
     menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); more.focus(); } });
+    // Back to the selected view's columns (and their order); search, filters and sort stay.
     const reset = h('button', {
-      type: 'button', class: 'tool-btn vreset', 'aria-label': 'Reset to default',
-      onclick: () => {
-        // Back to the Default view's columns, sort and roles; the filters in use stay.
-        const filters = api.state().config.filters;
-        api.applyView(DEFAULT_VIEW_ID);
-        api.setConfig({ ...api.state().config, filters });
-        render();
-      },
+      type: 'button', class: 'tool-btn vreset', 'aria-label': `Reset to ${st.viewName}`, disabled: !st.modified,
+      onclick: () => { api.reset(); render(); },
     }, 'Reset');
     return h('div', { class: 'vsaved' }, select, reset, more, menu);
   }
