@@ -163,3 +163,36 @@ export function metricChange(points, key) {
     partial: a.gameDate !== points[0].gameDate || b.gameDate !== points[points.length - 1].gameDate,
   };
 }
+
+// ---- CA chart scale ------------------------------------------------------------------------------
+
+const ceilNext10 = (v) => Math.min(200, v % 10 === 0 ? v + 10 : Math.ceil(v / 10) * 10);
+
+/**
+ * Y scale for the Development CA chart.
+ * Bottom: the lowest CA among `teamCAs` (the player's team) and the player's own
+ * plotted values, rounded down to a multiple of 10 (64 → 60).
+ * Top: the player's PA rounded up to a multiple of 10; a PA that already is one
+ * goes to the next (170 → 180), never past 200. Without a PA (or below a plotted
+ * value) the highest plotted CA is used the same way.
+ * @returns {{ min: number, max: number, ticks: number[] }}
+ */
+export function caAxis({ teamCAs = [], values = [], pa = null }) {
+  const own = values.filter(Number.isFinite);
+  const pool = [...teamCAs.filter(Number.isFinite), ...own];
+  if (!pool.length) return { min: 1, max: 200, ticks: [1, 50, 100, 150, 200] };
+  const min = Math.max(0, Math.floor(Math.min(...pool) / 10) * 10);
+  const highest = own.length ? Math.max(...own) : Math.max(...pool);
+  let max = Number.isFinite(pa) && pa > 0 ? ceilNext10(pa) : ceilNext10(highest);
+  if (max < highest) max = ceilNext10(highest);
+  if (max <= min) max = Math.min(200, min + 10);
+  // Gridlines: both ends, plus round values in between (at most six steps).
+  const range = max - min;
+  const step = [10, 20, 50, 100].find((s) => range / s <= 6) || 100;
+  const ticks = [min];
+  for (let v = Math.ceil((min + 1) / step) * step; v < max; v += step) {
+    if (v - min >= step / 2 && max - v >= step / 2) ticks.push(v);
+  }
+  ticks.push(max);
+  return { min, max, ticks };
+}

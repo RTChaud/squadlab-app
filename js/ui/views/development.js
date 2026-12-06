@@ -3,10 +3,10 @@
 // individual training recommendations (current values; see data/training.js).
 
 import { h } from '../dom.js';
-import { getPlayerProfile, getPlayerHistory, getPref, setPref, playerKeyOf } from '../../store.js';
-import { formatGameDate } from '../../data/snapshot.js';
+import { getPlayerProfile, getPlayerHistory, getPref, setPref, playerKeyOf, getModel } from '../../store.js';
+import { formatGameDate, resolveTeams } from '../../data/snapshot.js';
 import { ATTR_BY_KEY, attributeDirection } from '../../data/attributes.js';
-import { metricChange } from '../../data/development.js';
+import { metricChange, caAxis } from '../../data/development.js';
 import { backTarget } from '../../router.js';
 import { DevChart } from '../components/devChart.js';
 import { MetricPicker } from '../components/metricPicker.js';
@@ -28,6 +28,22 @@ function sanitize(sel) {
   return { ca: !!sel.ca, attrs };
 }
 
+const intOr = (v) => (Number.isInteger(v) ? v : null);
+const paOf = (p) => { const v = intOr(p?.ability?.potential); return v !== null && v > 0 ? v : null; };
+
+/**
+ * CAs of the player's team in the latest snapshot (First Team, Reserve or Youth
+ * Team). Players out on loan or not at the club use the First Team.
+ */
+function teamCAsFor(p) {
+  const model = getModel();
+  if (!model) return [];
+  const teams = resolveTeams(model).filter((t) => t.kind !== 'loan' && t.squad);
+  const key = playerKeyOf(p);
+  const team = teams.find((t) => t.players.some((x) => playerKeyOf(x) === key)) || teams.find((t) => t.key === 'first');
+  return (team?.players || []).map((x) => intOr(x.ability?.current)).filter((v) => v !== null);
+}
+
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 let resizeHandler = null;
@@ -42,6 +58,8 @@ export async function DevelopmentView({ pid, query }) {
   const name = (p.common_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || p.name || 'Player').trim();
 
   let selected = sanitize(savedSel);
+  let teamCache = null;
+  const teamCAs = () => (teamCache ??= teamCAsFor(p));
   const seriesFor = (key) => {
     if (key === 'ca') return CA_SERIES;
     const slot = selected.attrs.find((a) => a.key === key)?.slot ?? 0;
@@ -97,7 +115,8 @@ export async function DevelopmentView({ pid, query }) {
 
     const panels = [];
     if (selected.ca && hasData('ca')) {
-      panels.push({ key: 'ca', title: 'Current Ability (CA)', min: 1, max: 200, ticks: [1, 50, 100, 150, 200], height: 170, series: [CA_SERIES] });
+      const axis = caAxis({ teamCAs: teamCAs(), values: points.map((x) => x.values.ca), pa: paOf(p) });
+      panels.push({ key: 'ca', title: 'Current Ability (CA)', ...axis, height: 170, series: [CA_SERIES] });
     }
     const attrSeries = selected.attrs.filter((a) => hasData(a.key)).map((a) => seriesFor(a.key));
     if (attrSeries.length) {
