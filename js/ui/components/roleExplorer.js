@@ -72,10 +72,13 @@ function roleDetails(p, role) {
  * @param p player record (the profile's snapshot)
  * @param playerKey persistent player key (preferences)
  * @param onRoles   called with { in_possession, out_of_possession } (catalogue roles) whenever the chosen roles change
+ * @param controlsOnly  just the position name and the two role pickers with their scores
+ *                      (the player overview); the role radars and key attributes are left
+ *                      to the Radar screen's Position/Role profile
  * Returns { pitch, panel, select(code), selected() } — the selectable grid, the role panel
  * beneath it, and a way to pick a position from elsewhere (toggles like a tile tap).
  */
-export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null } = {}) {
+export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, controlsOnly = false } = {}) {
   const prefs = () => getRadarPrefs(playerKey);
   let pos = prefs().rolePos;
   let cat = null;
@@ -152,6 +155,7 @@ export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null } = {}
     const head = h('div', { class: 'role-x-head' },
       h('h4', {}, 'Roles · ', h('span', { class: 'role-x-pos' }, position.short)));
     const cols = h('div', { class: 'role-cols' }, PHASES.map((ph) => column(ph, roles[ph.id], scores)));
+    if (controlsOnly) { panel.replaceChildren(head, cols); return; }
 
     const readout = h('div', { class: 'radar-readout', 'aria-live': 'polite', hidden: true });
     const radars = h('div', { class: 'role-radars' }, PHASES.map((ph) => (rolesFor(cat, pos, ph.id).length ? roleRadar(p, ph, roles[ph.id], readout) : h('div', { class: 'role-radar role-radar-none', 'data-phase': ph.id }, h('p', {}, NO_ROLES_TEXT)))));
@@ -170,4 +174,16 @@ export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null } = {}
   draw();
   loadRoleCatalogue().then((c) => { cat = c; draw(); });
   return { pitch, panel, select, selected: () => pos };
+}
+
+/**
+ * The saved position and its roles for a player, as the overview's pickers show
+ * them: { position, in_possession, out_of_possession } (catalogue roles or null).
+ */
+export function savedRoles(cat, playerKey) {
+  const pos = getRadarPrefs(playerKey).rolePos;
+  if (!cat || cat.error || !pos || !positionByCode(cat, pos)) return { position: null, in_possession: null, out_of_possession: null };
+  const out = { position: pos };
+  for (const ph of PHASES) out[ph.id] = resolveSavedRole(cat, pos, ph.id, getRadarPrefs(playerKey).roleByPos?.[pos]?.[ph.id]).role || null;
+  return out;
 }

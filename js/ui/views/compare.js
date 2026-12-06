@@ -39,7 +39,7 @@ import {
   keyAttrs, resolveSavedRole, NO_ROLES_TEXT,
 } from '../../data/roles.js';
 import { formatPositions } from '../../data/positions.js';
-import { linkWithFrom } from '../../router.js';
+import { linkWithFrom, backTarget } from '../../router.js';
 import { buildComparisonRequest } from '../../data/comparisonRequest.js';
 import { AiAnalysisButton, CopyForChatButton } from '../components/aiAnalysis.js';
 
@@ -347,7 +347,7 @@ function roleMode(cat, L, R) {
   return [pitch, panel];
 }
 
-export async function CompareView() {
+export async function CompareView({ query = new URLSearchParams() } = {}) {
   const sel = getCompare();
   const [L, R] = await Promise.all(SIDES.map(async (s) => {
     const pid = sel[s];
@@ -384,7 +384,7 @@ export async function CompareView() {
   const page = (...kids) => ({
     title: 'Comparison',
     subtitle: model ? formatGameDate(model.gameDate) : '',
-    back: '#/',
+    back: backTarget(query, '#/'),
     body: h('div', { class: 'stack cmp' }, header, aiBtn, ...kids),
   });
 

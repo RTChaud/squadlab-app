@@ -19,9 +19,13 @@ export const PICTOGRAMS = {
   goalkeeping: svg('<path d="M2.8 19V6.5h18.4V19"/><path d="M2.8 6.5l2.8 3.3h12.8l2.8-3.3M5.6 9.8V19M18.4 9.8V19M9.9 9.8V19M14.1 9.8V19M5.6 14.4h12.8"/>'),
   hidden: svg('<path d="M2.6 12S6 5.6 12 5.6 21.4 12 21.4 12 18 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/>'),
   grip: svg('<circle cx="9" cy="6" r="1.1"/><circle cx="15" cy="6" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="9" cy="18" r="1.1"/><circle cx="15" cy="18" r="1.1"/>'),
+  attributes: svg('<path d="M4 4.5v15"/><path d="M4 8h13M4 12h16M4 16h9"/>'),
+  compare: svg('<path d="M7.5 4.5L4 8l3.5 3.5M4 8h13"/><path d="M16.5 12.5L20 16l-3.5 3.5M20 16H7"/>'),
+  training: svg('<path d="M10 4.5h4l4.6 14h-13.2z"/><path d="M8.5 9.3h7M7 13.8h10"/><path d="M3.5 18.5h17"/>'),
   development: svg('<path d="M3.5 3.5v17h17"/><path d="M7 15.5l3.8-4.3 3.2 2.7 5.5-6.4"/><path d="M15.6 7.5h3.9v3.9"/>'),
   analysis: svg('<path d="M10 3.5l1.6 4.4a2 2 0 001.2 1.2l4.4 1.6-4.4 1.6a2 2 0 00-1.2 1.2L10 17.9l-1.6-4.4a2 2 0 00-1.2-1.2L2.8 10.7l4.4-1.6a2 2 0 001.2-1.2z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
 };
+PICTOGRAMS.radar = PICTOGRAMS.attrs;
 
 /** <span class="{cls}" aria-hidden> with the pictogram inside. */
 export function pictogram(id, cls = 'pictogram') {

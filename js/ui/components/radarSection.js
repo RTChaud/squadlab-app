@@ -1,6 +1,7 @@
-// Radar section of the player profile: view dropdown + chart + details.
-// Views: Player overview (default) and Selected attributes. Role analysis
-// starts from the Position familiarity grid instead (roleExplorer.js).
+// Radar screen of the player profile: view dropdown + chart + details.
+// Views: Player overview (default), Selected attributes, and Position/Role
+// profile — the role radars and key attributes for the position and roles
+// chosen on the player overview (the same saved choices; roleExplorer.js).
 // Definitions/calculations live in data/radar.js; drawing in radarChart.js.
 
 import { h } from '../dom.js';
@@ -12,10 +13,12 @@ import {
 import { RadarChart } from './radarChart.js';
 import { RadarAttributePicker } from './radarAttributePicker.js';
 import { openSheet } from './sheet.js';
+import { RoleExplorer } from './roleExplorer.js';
 
 const VIEWS = [
   { id: 'overview', label: 'Player overview' },
   { id: 'selected', label: 'Selected attributes' },
+  { id: 'role', label: 'Position/Role profile' },
 ];
 
 // Keep the chosen view while the same page re-renders (e.g. after editing
@@ -104,6 +107,16 @@ function selectedView(p, playerKey) {
   return [h('div', { class: 'radar-selected' }, picker, chartArea)];
 }
 
+/**
+ * The overview's position and roles: their radars and key attributes, with the
+ * pickers to change roles. Without a saved position, the familiarity grid to pick one.
+ */
+function roleView(p, playerKey) {
+  const ex = RoleExplorer(p, playerKey, { onPos: (pos) => { ex.pitch.hidden = !!pos; } });
+  ex.pitch.hidden = !!ex.selected();
+  return [h('div', { class: 'radar-role' }, ex.pitch, ex.panel)];
+}
+
 /** @param p player record (same snapshot as the rest of the profile) */
 export function RadarSection(p, playerKey) {
   if (session.hash !== location.hash) session = { hash: location.hash, view: 'overview' };
@@ -115,7 +128,9 @@ export function RadarSection(p, playerKey) {
     VIEWS.map((v) => h('option', { value: v.id, selected: v.id === session.view }, v.label)));
 
   function render() {
-    const content = session.view === 'selected' ? selectedView(p, playerKey) : overviewView(p);
+    const content = session.view === 'selected' ? selectedView(p, playerKey)
+      : session.view === 'role' ? roleView(p, playerKey)
+        : overviewView(p);
     body.replaceChildren(...content.filter(Boolean));
   }
   render();

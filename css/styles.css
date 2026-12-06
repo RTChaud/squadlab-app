@@ -2428,7 +2428,7 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 .pa-tile:disabled { opacity: 0.45; cursor: default; }
 .pa-icon { display: flex; width: 24px; height: 24px; color: var(--accent); }
 .pa-icon svg { width: 24px; height: 24px; }
-.pa-label { font-size: 1em; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; }
+.pa-label { font-size: 1em; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: normal; hyphens: manual; }
 .pa-tile .count-badge { position: absolute; top: 5px; right: 5px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; }
 
 /* Analysis menu */
@@ -2513,3 +2513,9 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 .vadd-every:disabled { opacity: 0.4; }
 .vreset { flex: none; min-height: 44px; padding: 0 12px; font-weight: 650; }
 .vreset:disabled { opacity: 0.4; }
+
+/* Player overview: two rows of four tiles, all the same size. */
+.pa-row { grid-auto-rows: 1fr; }
+.pa-tile { justify-content: flex-start; }
+.pa-tile .pa-icon { margin-top: 1px; }
+.radar-role .role-explorer { margin-top: 4px; }

@@ -10,7 +10,6 @@ import { metricChange, caAxis } from '../../data/development.js';
 import { backTarget } from '../../router.js';
 import { DevChart } from '../components/devChart.js';
 import { MetricPicker } from '../components/metricPicker.js';
-import { TrainingSection } from '../components/trainingSection.js';
 
 const MAX_ATTRS = 5;
 const CA_SERIES = { key: 'ca', label: 'CA', color: '#f7861e', shape: 'circle' };
@@ -157,7 +156,6 @@ export async function DevelopmentView({ pid, query }) {
       profile.current ? null : h('p', { class: 'dev-summary muted' }, `Not in the latest snapshot; last recorded ${formatGameDate(profile.model.gameDate)}.`),
       picker,
       chartArea,
-      TrainingSection(p, playerKeyOf(p)),
     ),
   };
 }

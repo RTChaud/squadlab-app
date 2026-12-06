@@ -119,6 +119,6 @@ js/ui/components/      playerList.js, feedback.js, sheet.js, backupExport.js, de
                        aiAnalysis.js (AI Analysis + Copy for ChatGPT buttons, report sheet), playerReport.js (Development / Recruitment Report views),
                        listExportSheet.js (header Copy for ChatGPT button and sheet on the player lists),
                        manualPlayerSheet.js (Add / Edit player form, header + button), matchReview.js (Same player? review after imports)
-js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js, development.js (one player's graph + individual training), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players)
+js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players)
 worker/worker.js       Cloudflare Worker (paste into the dashboard's Edit code): POST /compare with access code, rate limit, fixed analyst instructions, report checks
 ```

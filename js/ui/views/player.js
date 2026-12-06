@@ -4,7 +4,7 @@ import { h, icon, orDash, DASH } from '../dom.js';
 import {
   getPlayerProfile, tagsForPlayer, playerKeyOf, squadSlotsFor,
   getChangePrefs, setChangePrefs, earlierObservations, getPlayerAt,
-  getPlayerHistory, listLineups, getSlotRoles,
+  getPlayerHistory, listLineups, getSlotRoles, setCompareSide,
   planFor, plannedArrivalFor, manualReferences, deleteManualPlayer, matchSuggestions,
 } from '../../store.js';
 import { MANUAL, isManualRecord, manualFieldsOf } from '../../data/manual.js';
@@ -23,7 +23,6 @@ import { loadRoleCatalogue } from '../../data/roles.js';
 import { openTagSheet } from '../components/tagSheet.js';
 import { openAttributeInfo } from '../components/attributeInfoSheet.js';
 import { RoleExplorer } from '../components/roleExplorer.js';
-import { RadarSection } from '../components/radarSection.js';
 import { isNaturalGoalkeeper } from '../../data/radar.js';
 import { formatGameDate, resolveTeams } from '../../data/snapshot.js';
 import { openContractSheet } from '../components/contractSheet.js';
@@ -41,7 +40,7 @@ import { backTarget, linkWithFrom } from '../../router.js';
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 // Shared with the Squad/Shortlists tables: the common name (e.g. "Endrick") when FM has one.
-const displayName = (p) => profileNameOf(p);
+export const displayName = (p) => profileNameOf(p);
 
 /** "Right foot · L 12 · R 20", or null when either foot rating is missing. */
 function footText(p) {
@@ -229,7 +228,7 @@ function changesControls(chg) {
 }
 
 /** Marks the chosen roles' key attributes in the Attributes section (per phase). */
-function keyHighlighter() {
+export function keyHighlighter() {
   let section = null, legend = null, roles = {};
   const apply = () => {
     if (!section) return;
@@ -252,7 +251,7 @@ function keyHighlighter() {
   };
 }
 
-function attributesSection(p, chg, keys) {
+export function attributesSection(p, chg, keys) {
   const isGK = isNaturalGoalkeeper(p);
   // Goalkeepers: goalkeeping first and open, outfield technical folded away.
   const order = isGK ? ['goalkeeping', 'mental', 'physical', 'technical'] : ['technical', 'mental', 'physical', 'goalkeeping'];
@@ -269,7 +268,7 @@ function attributesSection(p, chg, keys) {
   return el;
 }
 
-function traitsSection(p) {
+export function traitsSection(p) {
   const { known, unknownCodes } = describeTraits(p);
   return h('section', { class: 'psection' },
     h('h3', {}, 'Player traits'),
@@ -282,16 +281,19 @@ function traitsSection(p) {
   );
 }
 
-/** The familiarity map, always shown; tapping a position opens its role drill-down. */
-function familiaritySection(p, keys) {
-  const ex = RoleExplorer(p, playerKeyOf(p), { onRoles: (roles) => keys.set(roles) });
+/**
+ * The familiarity map, always shown; tapping a position shows the In Possession and
+ * Out of Possession role pickers below it (radars and key attributes: Radar screen).
+ */
+function familiaritySection(p) {
+  const ex = RoleExplorer(p, playerKeyOf(p), { controlsOnly: true });
   return h('section', { class: 'psection fam-section' },
     h('div', { class: 'psection-head' }, h('h3', {}, 'Positions')),
     ex.pitch,
     ex.panel);
 }
 
-function hiddenSection(p, chg) {
+export function hiddenSection(p, chg) {
   const list = (defs, block) => h('ul', { class: `attr-list neutral${chg.active ? ' show-changes' : ''}` },
     defs.map((a) => attrRow(a, intOrNull(p[block]?.[a.key]), chg, intOrNull(chg.base?.[block]?.[a.key]))));
   return h('details', { class: 'group hidden-group', open: true },
@@ -303,14 +305,19 @@ function hiddenSection(p, chg) {
   );
 }
 
-/** Development | Contract | Tags | Analysis: four equal icon-and-label tiles. */
-function actionRow(p, devHref, model, current, cat, history) {
+/**
+ * Two rows of four tiles: Development · Contract · Tags · Analysis, then
+ * Attributes · Compare · Training · Radar. Each screen's Back returns here.
+ */
+function actionRow(p, { here, backHere, model, current, cat, history }) {
   const key = playerKeyOf(p);
   const count = key ? tagsForPlayer(key).length : 0;
+  const pid = persistentId(p);
   const tile = (tag, id, label, attrs, extra = null) => h(tag, { class: `pa-tile pa-${id}`, ...attrs },
-    pictogram(id === 'tags' ? 'tags' : id, 'pa-icon'), h('span', { class: 'pa-label' }, label), extra);
+    pictogram(id, 'pa-icon'), h('span', { class: 'pa-label' }, label), extra);
+  const link = (id, label, path) => tile('a', id, label, { href: linkWithFrom(`${here}/${path}`, backHere) });
   return h('div', { class: 'pa-wrap' }, h('div', { class: 'pa-row' },
-    tile('a', 'development', 'Development', { href: devHref }),
+    link('development', 'Development', 'development'),
     tile('button', 'contract', 'Contract', {
       type: 'button', 'aria-haspopup': 'dialog',
       onclick: () => openContractSheet(p, model.gameDate, { name: displayName(p).main, current }),
@@ -323,6 +330,18 @@ function actionRow(p, devHref, model, current, cat, history) {
       type: 'button', 'aria-haspopup': 'dialog',
       onclick: () => openAnalysisMenu(analysisRequest(p, model, current, cat, history)),
     }),
+    link('attributes', 'Attributes', 'attributes'),
+    tile('button', 'compare', 'Compare', {
+      type: 'button',
+      // Always this player on the left and an empty right slot.
+      onclick: async () => {
+        await setCompareSide('right', null);
+        await setCompareSide('left', pid);
+        location.hash = linkWithFrom('/compare', backHere);
+      },
+    }),
+    link('training', 'Training', 'training'),
+    link('radar', 'Radar', 'radar'),
   ));
 }
 
@@ -416,7 +435,7 @@ function manualBar({ p, key, manualId, plan, planned, suggestions, back }) {
 }
 
 /** Outline values that came from manual entry (linked FM players). */
-function markFilled(root, p) {
+export function markFilled(root, p) {
   const filled = manualFieldsOf(p);
   if (!filled?.size) return;
   for (const li of root.querySelectorAll('li.attr[data-attr]')) {
@@ -425,6 +444,23 @@ function markFilled(root, p) {
   }
   if (filled.has('ca')) root.querySelector('.ph-ca')?.classList.add('mp-filled');
   if (filled.has('pa')) root.querySelector('.ph-pa')?.classList.add('mp-filled');
+}
+
+/**
+ * Changes: compare the displayed snapshot with an earlier observation of this
+ * player (default: their earliest, which follows later older imports).
+ */
+export async function changeContext(pid, p, model) {
+  const key = playerKeyOf(p);
+  const pref = key ? getChangePrefs(key) : { show: false, baseline: null };
+  const chg = { key, pref, show: pref.show, dates: [], base: null, active: false, currentDate: model.gameDate };
+  if (chg.show) {
+    chg.dates = await earlierObservations(pid, model.gameDate);
+    const baseDate = resolveBaseline(chg.dates, pref.baseline);
+    chg.base = baseDate ? await getPlayerAt(pid, baseDate) : null;
+    chg.active = !!chg.base;
+  }
+  return chg;
 }
 
 // ---- View -----------------------------------------------------------------------------
@@ -443,22 +479,11 @@ export async function PlayerView({ pid, query }) {
   const { player: p, model, current, latestDate } = res;
   const here = `/player/${encodeURIComponent(persistentId(p))}`;
   const backHere = `${here}?${query.toString()}`;
-  const devHref = linkWithFrom(`${here}/development`, backHere);
 
-  // Changes: compare the displayed snapshot with an earlier observation of
-  // this player (default: their earliest, which follows later older imports).
   const key = playerKeyOf(p);
-  const pref = key ? getChangePrefs(key) : { show: false, baseline: null };
-  const chg = { key, pref, show: pref.show, dates: [], base: null, active: false, currentDate: model.gameDate };
-  if (chg.show) {
-    chg.dates = await earlierObservations(pid, model.gameDate);
-    const baseDate = resolveBaseline(chg.dates, pref.baseline);
-    chg.base = baseDate ? await getPlayerAt(pid, baseDate) : null;
-    chg.active = !!chg.base;
-  }
+  const chg = { active: false }; // changes are shown on the Attributes screen
   const planned = plannedArrivalFor(key);
   const headEl = header(p, model, chg, { current, backHere, planned });
-  const keys = keyHighlighter();
   const manualId = isManualRecord(p) ? p[MANUAL] : null;
   const plan = planFor(key);
   const suggestions = manualId ? await matchSuggestions({ mid: manualId }) : [];
@@ -471,12 +496,8 @@ export async function PlayerView({ pid, query }) {
         ` Showing their last recorded data, from ${formatGameDate(model.gameDate)}.`)),
     headEl,
     mBar,
-    actionRow(p, devHref, model, current, cat, history),
-    familiaritySection(p, keys),
-    RadarSection(p, playerKeyOf(p)),
-    attributesSection(p, chg, keys),
-    traitsSection(p),
-    hiddenSection(p, chg),
+    actionRow(p, { here, backHere, model, current, cat, history }),
+    familiaritySection(p),
   );
   markFilled(body, p);
 
