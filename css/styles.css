@@ -2533,3 +2533,13 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
   background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
 }
 .radar-remove:active { background: var(--border); }
+.radar-edit-btn {
+  display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%;
+  background: var(--surface-2); color: var(--accent); cursor: pointer;
+}
+.radar-edit-btn:active { background: var(--border); }
+.radar-edit-icon { display: flex; width: 18px; height: 18px; }
+.radar-edit-icon svg { width: 18px; height: 18px; }
+.radar-edit .picker-toggle { display: none; }
+.radar-edit .picker-panel[hidden] { display: block; }
+.radar-role-edit { display: flex; flex-direction: column; gap: 12px; }

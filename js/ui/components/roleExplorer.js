@@ -31,6 +31,23 @@ import { RadarChart } from './radarChart.js';
  */
 export const rolesTouched = new Set();
 
+/** The overview's storage: the player's saved radar prefs. */
+const overviewStore = (playerKey) => ({
+  prefs: () => getRadarPrefs(playerKey),
+  save: (patch) => saveRoleExplorer(playerKey, patch),
+  touch: () => rolesTouched.add(playerKey),
+});
+
+/** { rolePos, roleByPos } with a RoleExplorer patch applied (as saveRoleExplorer does). */
+export function applyRolePatch(prefs, patch) {
+  const roleByPos = Object.fromEntries(Object.entries(prefs?.roleByPos || {}).map(([k, v]) => [k, { ...v }]));
+  if (patch.role) {
+    const { position, phase, id } = patch.role;
+    roleByPos[position] = { ...(roleByPos[position] || {}), [phase]: id || undefined };
+  }
+  return { rolePos: 'rolePos' in patch ? patch.rolePos : prefs?.rolePos ?? null, roleByPos };
+}
+
 /** Select a lineup assignment's position and (where the slot has them) roles. */
 export async function selectLineupDefault(playerKey, assignment) {
   if (!assignment || rolesTouched.has(playerKey)) return;
@@ -94,8 +111,11 @@ function roleDetails(p, role) {
  * Returns { pitch, panel, select(code), selected() } — the selectable grid, the role panel
  * beneath it, and a way to pick a position from elsewhere (toggles like a tile tap).
  */
-export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, controlsOnly = false } = {}) {
-  const prefs = () => getRadarPrefs(playerKey);
+export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, controlsOnly = false, store = null } = {}) {
+  // Where the position and roles live: the player's own (overview) choice by
+  // default, or a radar card's (see radarSection.js).
+  const st = store || overviewStore(playerKey);
+  const prefs = () => st.prefs();
   let pos = prefs().rolePos;
   let cat = null;
 
@@ -107,18 +127,18 @@ export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, contr
   });
   // Shared by the grid and the player page's top-position chips.
   function select(code) {
-    rolesTouched.add(playerKey);
+    st.touch?.();
     pos = code === pos ? null : code;
     pitch.setSelected(pos);
     onPos?.(pos);
-    saveRoleExplorer(playerKey, { rolePos: pos });
+    st.save({ rolePos: pos });
     draw();
   }
 
   /** The saved role for this position + phase (migrations saved; an unmappable id is cleared). */
   function savedRef(phase) {
     const r = resolveSavedRole(cat, pos, phase, prefs().roleByPos?.[pos]?.[phase]);
-    if (r.renamedFrom || r.cleared) saveRoleExplorer(playerKey, { role: { position: pos, phase, id: r.id } });
+    if (r.renamedFrom || r.cleared) st.save({ role: { position: pos, phase, id: r.id } });
     return r;
   }
 
@@ -135,8 +155,8 @@ export function RoleExplorer(p, playerKey, { onRoles = null, onPos = null, contr
     const select = h('select', {
       class: 'role-pick-select', 'data-phase-select': phase.id, 'aria-label': `${phase.label} role`,
       onchange: (e) => {
-        rolesTouched.add(playerKey);
-        saveRoleExplorer(playerKey, { role: { position: pos, phase: phase.id, id: e.target.value || null } });
+        st.touch?.();
+        st.save({ role: { position: pos, phase: phase.id, id: e.target.value || null } });
         draw(true);
       },
     },

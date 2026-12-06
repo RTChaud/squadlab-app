@@ -5,7 +5,7 @@
 // Definitions/calculations live in data/radar.js; drawing in radarChart.js.
 
 import { h } from '../dom.js';
-import { getRadarPrefs, saveRadarSelection, getPrefSync, setPref } from '../../store.js';
+import { getRadarPrefs, getPrefSync, setPref } from '../../store.js';
 import { scoreBand } from '../../data/attributes.js';
 import {
   computeOverview, computeSelected, definitionText, overviewFor, MIN_SELECTED, MAX_SELECTED,
@@ -13,7 +13,8 @@ import {
 import { RadarChart } from './radarChart.js';
 import { RadarAttributePicker } from './radarAttributePicker.js';
 import { openSheet } from './sheet.js';
-import { RoleExplorer } from './roleExplorer.js';
+import { RoleExplorer, applyRolePatch } from './roleExplorer.js';
+import { pictogram } from './pictograms.js';
 
 const VIEWS = [
   { id: 'overview', label: 'Player overview' },
@@ -21,14 +22,28 @@ const VIEWS = [
   { id: 'role', label: 'Position/Role profile' },
 ];
 
-// The radars shown, in the order added (remembered for every player). "+ Add radar"
-// offers the ones not shown; each card can be removed.
+// The radars shown, in the order added (remembered for every player): Player overview
+// at most once; Selected attributes and Position/Role profile as many times as wanted.
+// Each card keeps its own settings:
+//   { id, type: 'overview' }
+//   { id, type: 'selected', attrs: [attribute keys] | undefined (→ the player's saved selection) }
+//   { id, type: 'role', players: { [playerKey]: { rolePos, roleByPos } } } — until a card is
+//     edited for a player it follows the position and roles chosen on the player overview.
 const PREF = 'radarCards';
-const shownCards = () => {
+const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+function loadCards() {
   const v = getPrefSync(PREF, null);
-  const ids = Array.isArray(v) ? v.filter((id, i) => VIEWS.some((x) => x.id === id) && v.indexOf(id) === i) : ['overview'];
-  return ids;
-};
+  if (!Array.isArray(v)) return [{ id: 'overview', type: 'overview' }];
+  const out = [];
+  for (const c of v) {
+    // Older format: a list of view ids.
+    const card = typeof c === 'string' ? { id: c === 'overview' ? 'overview' : newId(), type: c } : c;
+    if (!card || !VIEWS.some((x) => x.id === card.type)) continue;
+    if (card.type === 'overview' && out.some((x) => x.type === 'overview')) continue;
+    out.push(card);
+  }
+  return out;
+}
 
 const fmt1 = (v) => v.toFixed(1);
 
@@ -82,22 +97,15 @@ function overviewView(p) {
   });
 }
 
-function selectedView(p, playerKey) {
-  let selected = [...getRadarPrefs(playerKey).selected];
+/** A Selected attributes card's chart (attributes are changed with its edit button). */
+function selectedView(p, attrs) {
   const chartArea = h('div', { class: 'radar-chart-area' });
-  const picker = RadarAttributePicker({
-    selected,
-    onChange: (next) => { selected = next; saveRadarSelection(playerKey, selected); drawChart(); },
-  });
-
-  function drawChart() {
-    if (selected.length < MIN_SELECTED) {
-      chartArea.replaceChildren(h('div', { class: 'empty radar-empty' },
-        h('p', { class: 'empty-title' }, `Select at least ${MIN_SELECTED} attributes`),
-        h('p', { class: 'empty-text' }, `${selected.length} selected · choose up to ${MAX_SELECTED}. Axes follow the order you pick them in.`)));
-      return;
-    }
-    const axes = computeSelected(p, selected).map((a) => ({ ...a, display: a.value === null ? null : String(a.value) }));
+  if (attrs.length < MIN_SELECTED) {
+    chartArea.replaceChildren(h('div', { class: 'empty radar-empty' },
+      h('p', { class: 'empty-title' }, `Select at least ${MIN_SELECTED} attributes`),
+      h('p', { class: 'empty-text' }, `${attrs.length} selected · up to ${MAX_SELECTED}`)));
+  } else {
+    const axes = computeSelected(p, attrs).map((a) => ({ ...a, display: a.value === null ? null : String(a.value) }));
     chartArea.replaceChildren(...chartBlock(axes, {
       title: 'Selected attributes',
       describe: (a) => [
@@ -106,57 +114,99 @@ function selectedView(p, playerKey) {
       ],
     }).filter(Boolean));
   }
-
-  drawChart();
-  return [h('div', { class: 'radar-selected' }, picker, chartArea)];
-}
-
-/**
- * The overview's position and roles: their radars and key attributes, with the
- * pickers to change roles. Without a saved position, the familiarity grid to pick one.
- */
-function roleView(p, playerKey) {
-  const ex = RoleExplorer(p, playerKey, { onPos: (pos) => { ex.pitch.hidden = !!pos; } });
-  ex.pitch.hidden = !!ex.selected();
-  return [h('div', { class: 'radar-role' }, ex.pitch, ex.panel)];
+  return [h('div', { class: 'radar-selected' }, chartArea)];
 }
 
 /** @param p player record (same snapshot as the rest of the profile) */
 export function RadarSection(p, playerKey) {
   const root = h('section', { class: 'psection radar-section' });
-  const save = (ids) => { setPref(PREF, ids); draw(); };
+  let cards = loadCards();
+  const save = (next, redraw = true) => { cards = next; setPref(PREF, cards); if (redraw) draw(); };
+  const update = (id, patch, redraw = true) => save(cards.map((c) => (c.id === id ? { ...c, ...patch } : c)), redraw);
+  const attrsOf = (card) => (Array.isArray(card.attrs) ? card.attrs : [...getRadarPrefs(playerKey).selected]);
 
-  function card(id) {
-    const v = VIEWS.find((x) => x.id === id);
-    const content = id === 'selected' ? selectedView(p, playerKey) : id === 'role' ? roleView(p, playerKey) : overviewView(p);
+  /** A role card's storage for this player; follows the overview until edited. */
+  const roleStore = (card) => ({
+    prefs: () => card.players?.[playerKey] || getRadarPrefs(playerKey),
+    save: (patch) => {
+      const cur = cards.find((c) => c.id === card.id) || card;
+      const mine = applyRolePatch(cur.players?.[playerKey] || getRadarPrefs(playerKey), patch);
+      card = { ...cur, players: { ...(cur.players || {}), [playerKey]: mine } };
+      update(card.id, { players: card.players }, false);
+    },
+  });
+
+  function roleBody(card) {
+    const ex = RoleExplorer(p, playerKey, { store: roleStore(card) });
+    // Without a position yet, the grid to pick one; otherwise radars and key attributes.
+    ex.pitch.hidden = !!ex.selected();
+    return [h('div', { class: 'radar-role' }, ex.pitch, ex.panel)];
+  }
+
+  function editSelected(card) {
+    let next = attrsOf(card);
+    const sheet = openSheet({
+      title: 'Selected attributes',
+      content: h('div', { class: 'radar-edit' }, RadarAttributePicker({ selected: next, startOpen: true, onChange: (v) => { next = v; } })),
+      actions: [{ label: 'Done', onClick: (close) => close() }],
+      onClose: () => update(card.id, { attrs: next }),
+    });
+    sheet.el.classList.add('sheet-tall');
+  }
+
+  function editRole(card) {
+    const ex = RoleExplorer(p, playerKey, { store: roleStore(card), controlsOnly: true });
+    const sheet = openSheet({
+      title: 'Position/Role profile',
+      content: h('div', { class: 'radar-edit radar-role-edit' }, ex.pitch, ex.panel),
+      actions: [{ label: 'Done', onClick: (close) => close() }],
+      onClose: () => draw(),
+    });
+    sheet.el.classList.add('sheet-tall');
+  }
+
+  function card(c) {
+    const v = VIEWS.find((x) => x.id === c.type);
+    const content = c.type === 'selected' ? selectedView(p, attrsOf(c)) : c.type === 'role' ? roleBody(c) : overviewView(p);
     const tools = h('div', { class: 'radar-card-tools' },
-      id === 'overview' ? h('button', { type: 'button', class: 'info-btn', 'aria-label': 'About this radar', onclick: () => infoSheet(p) }, 'i') : null,
+      c.type === 'overview' ? h('button', { type: 'button', class: 'info-btn', 'aria-label': 'About this radar', onclick: () => infoSheet(p) }, 'i') : null,
+      c.type !== 'overview' ? h('button', {
+        type: 'button', class: 'radar-edit-btn', 'aria-label': c.type === 'selected' ? 'Change attributes' : 'Change position and roles',
+        onclick: () => (c.type === 'selected' ? editSelected(c) : editRole(c)),
+      }, pictogram('edit', 'radar-edit-icon')) : null,
       h('button', {
         type: 'button', class: 'radar-remove', 'aria-label': `Remove ${v.label}`,
-        onclick: () => save(shownCards().filter((x) => x !== id)),
+        onclick: () => save(cards.filter((x) => x.id !== c.id)),
       }, '×'));
-    return h('div', { class: 'radar-card', dataset: { radar: id } },
+    return h('div', { class: 'radar-card', dataset: { radar: c.type, card: c.id } },
       h('div', { class: 'radar-card-head' }, h('h4', {}, v.label), tools),
       h('div', { class: 'radar-body' }, ...content.filter(Boolean)));
   }
 
-  function openAdd(missing) {
+  function openAdd() {
+    const options = VIEWS.filter((v) => v.id !== 'overview' || !cards.some((c) => c.type === 'overview'));
     const sheet = openSheet({
       title: 'Add radar',
-      content: h('div', { class: 'an-menu' }, missing.map((v) => h('button', {
+      content: h('div', { class: 'an-menu' }, options.map((v) => h('button', {
         type: 'button', class: 'an-item', dataset: { radar: v.id },
-        onclick: () => { sheet.close(); save([...shownCards(), v.id]); },
+        onclick: () => {
+          sheet.close();
+          const c = { id: v.id === 'overview' ? 'overview' : newId(), type: v.id };
+          // A new Selected attributes radar starts from the last one's attributes.
+          if (v.id === 'selected') c.attrs = attrsOf([...cards].reverse().find((x) => x.type === 'selected') || {});
+          save([...cards, c]);
+          if (v.id === 'selected' && c.attrs.length < MIN_SELECTED) editSelected(c);
+          else if (v.id === 'role' && !getRadarPrefs(playerKey).rolePos) editRole(c);
+        },
       }, h('span', { class: 'an-mark', 'aria-hidden': 'true' }, '+'), v.label))),
     });
   }
 
   function draw() {
-    const ids = shownCards();
-    const missing = VIEWS.filter((v) => !ids.includes(v.id));
-    const add = missing.length ? h('button', { type: 'button', class: 'tool-btn tool-btn-accent radar-add', onclick: () => openAdd(missing) }, '+ Add radar') : null;
     root.replaceChildren(
-      h('div', { class: 'radar-head' }, h('h3', {}, 'Radar'), add),
-      ...ids.map(card));
+      h('div', { class: 'radar-head' }, h('h3', {}, 'Radar'),
+        h('button', { type: 'button', class: 'tool-btn tool-btn-accent radar-add', onclick: openAdd }, '+ Add radar')),
+      ...cards.map(card));
   }
   draw();
   return root;
