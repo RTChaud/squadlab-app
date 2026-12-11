@@ -13,6 +13,7 @@ import { MetricPicker } from '../components/metricPicker.js';
 
 const MAX_ATTRS = 5;
 const CA_SERIES = { key: 'ca', label: 'CA', color: '#f7861e', shape: 'circle' };
+const PA_COLOR = '#9085e9';
 // Validated for the dark surface; marker shapes are the secondary encoding.
 const ATTR_COLORS = ['#3987e5', '#199e70', '#c98500', '#d55181', '#9085e9'];
 const ATTR_SHAPES = ['square', 'triangle', 'diamond', 'down', 'circle'];
@@ -115,7 +116,13 @@ export async function DevelopmentView({ pid, query }) {
     const panels = [];
     if (selected.ca && hasData('ca')) {
       const axis = caAxis({ teamCAs: teamCAs(), values: points.map((x) => x.values.ca), pa: paOf(p) });
-      panels.push({ key: 'ca', title: 'Current Ability (CA)', ...axis, height: 170, series: [CA_SERIES] });
+      // The player's PA as a dashed line, so the gap left to grow is visible.
+      const pa = paOf(p);
+      const refs = pa ? [{
+        value: pa, label: `PA ${pa}`, color: PA_COLOR,
+        note: (v) => (Number.isFinite(v.ca) ? (pa - v.ca > 0 ? `${pa - v.ca} to go` : 'reached') : null),
+      }] : [];
+      panels.push({ key: 'ca', title: 'Current Ability (CA)', ...axis, height: 170, series: [CA_SERIES], refs });
     }
     const attrSeries = selected.attrs.filter((a) => hasData(a.key)).map((a) => seriesFor(a.key));
     if (attrSeries.length) {

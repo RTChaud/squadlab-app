@@ -44,12 +44,20 @@ export function swatch(series) {
 /**
  * @param {object} o
  *   points   [{ gameDate, present, values: { [seriesKey]: number|null } }] (chronological)
- *   panels   [{ key, title, min, max, ticks, format?, series: [{ key, label, color, shape, format? }] }]
+ *   panels   [{ key, title, min, max, ticks, format?, series: [{ key, label, color, shape, format? }],
+ *              refs?: [{ value, label, color, note?(values) → text for the readout }] }]
+ *            refs are horizontal dashed reference lines (e.g. the player's PA)
  *            optional format(v) → text for tick labels (panel) or readout values (series)
  *   width    px
  *   perPanel optional: each panel gets its own legend (below it) and its own
  *            readout — tapping a panel shows that date's values for that panel only
  */
+/** A dashed swatch for a reference line. */
+function refSwatch(r) {
+  return s('svg', { class: 'swatch', width: 22, height: 12, viewBox: '0 0 22 12', 'aria-hidden': 'true' },
+    s('line', { x1: 1, y1: 6, x2: 21, y2: 6, stroke: r.color, 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+}
+
 export function DevChart(o) {
   const M = { l: o.marginLeft || 34, r: 14, t: 10, b: 26 };
   const W = Math.max(280, Math.floor(o.width));
@@ -89,6 +97,15 @@ export function DevChart(o) {
     for (const t of panel.ticks) {
       svg.append(s('line', { x1: M.l, x2: W - M.r, y1: yOf(t), y2: yOf(t), class: 'grid' }));
       svg.append(s('text', { x: M.l - 6, y: yOf(t) + 4, class: 'ylab', 'text-anchor': 'end' }, document.createTextNode(panel.format ? panel.format(t) : String(t))));
+    }
+    // reference lines (dashed, labelled at the right end)
+    for (const r of panel.refs || []) {
+      if (!Number.isFinite(r.value) || r.value < panel.min || r.value > panel.max) continue;
+      const y = yOf(r.value);
+      svg.append(s('line', { x1: M.l, x2: W - M.r, y1: y, y2: y, class: 'ref-line', stroke: r.color }));
+      // Above the line, or just below it when it runs along the top of the plot.
+      const ly = y - 5 - 11 < 0 ? y + 14 : y - 5;
+      svg.append(s('text', { x: W - M.r - 2, y: ly, class: 'ref-lab', fill: r.color, 'text-anchor': 'end' }, document.createTextNode(r.label)));
     }
     // x labels
     for (const i of tickIdx) {
@@ -149,6 +166,12 @@ export function DevChart(o) {
 
   const allSeries = o.panels.flatMap((p) => p.series);
   const valueText = (se, v) => (Number.isFinite(v) ? (se.format ? se.format(v) : v) : '—');
+  // Reference lines in the readout: "PA 145 · 55 to go".
+  const refItems = (values) => o.panels.flatMap((pn) => (pn.refs || []).filter((r) => Number.isFinite(r.value)).map((r) => {
+    const note = r.note?.(values);
+    return h('span', { class: 'readout-item' }, refSwatch(r), `${r.label.split(' ')[0]} `, h('strong', {}, String(r.value)), note ? h('span', { class: 'muted' }, ` · ${note}`) : null);
+  }));
+
   function setActive(i, pi) {
     active = i;
     if (o.perPanel) {
@@ -174,7 +197,7 @@ export function DevChart(o) {
         ? h('span', { class: 'readout-vals' }, allSeries.map((se) => {
             const v = p.values[se.key];
             return h('span', { class: 'readout-item' }, swatch(se), `${se.label} `, h('strong', {}, Number.isFinite(v) ? (se.format ? se.format(v) : v) : '—'));
-          }))
+          }), refItems(p.values))
         : h('span', { class: 'readout-vals muted' }, 'Not in this snapshot'),
     );
   }
