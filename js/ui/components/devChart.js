@@ -46,6 +46,7 @@ export function swatch(series) {
  *   points   [{ gameDate, present, values: { [seriesKey]: number|null } }] (chronological)
  *   panels   [{ key, title, min, max, ticks, format?, series: [{ key, label, color, shape, format? }],
  *              refs?: [{ value, label, color, note?(values) → text for the readout }] }]
+ *            series note?(value, point) → extra readout text after the value (e.g. "+12 overall")
  *            refs are horizontal dashed reference lines (e.g. the player's PA)
  *            optional format(v) → text for tick labels (panel) or readout values (series)
  *   width    px
@@ -196,7 +197,8 @@ export function DevChart(o) {
       p.present
         ? h('span', { class: 'readout-vals' }, allSeries.map((se) => {
             const v = p.values[se.key];
-            return h('span', { class: 'readout-item' }, swatch(se), `${se.label} `, h('strong', {}, Number.isFinite(v) ? (se.format ? se.format(v) : v) : '—'));
+            const note = Number.isFinite(v) ? se.note?.(v, p) : null;
+            return h('span', { class: 'readout-item' }, swatch(se), `${se.label} `, h('strong', {}, Number.isFinite(v) ? (se.format ? se.format(v) : v) : '—'), note ? h('span', { class: 'muted' }, ` · ${note}`) : null);
           }), refItems(p.values))
         : h('span', { class: 'readout-vals muted' }, 'Not in this snapshot'),
     );

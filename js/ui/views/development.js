@@ -116,13 +116,20 @@ export async function DevelopmentView({ pid, query }) {
     const panels = [];
     if (selected.ca && hasData('ca')) {
       const axis = caAxis({ teamCAs: teamCAs(), values: points.map((x) => x.values.ca), pa: paOf(p) });
-      // The player's PA as a dashed line, so the gap left to grow is visible.
+      // The player's PA as a dashed line.
       const pa = paOf(p);
-      const refs = pa ? [{
-        value: pa, label: `PA ${pa}`, color: PA_COLOR,
-        note: (v) => (Number.isFinite(v.ca) ? (pa - v.ca > 0 ? `${pa - v.ca} to go` : 'reached') : null),
-      }] : [];
-      panels.push({ key: 'ca', title: 'Current Ability (CA)', ...axis, height: 170, series: [CA_SERIES], refs });
+      const refs = pa ? [{ value: pa, label: `PA ${pa}`, color: PA_COLOR }] : [];
+      // Readout: how much the CA has improved since the first recorded value shown.
+      const first = points.find((x) => x.present && Number.isFinite(x.values.ca));
+      const ca = {
+        ...CA_SERIES,
+        note: (v, pt) => {
+          if (!first || pt.gameDate === first.gameDate) return null;
+          const d = v - first.values.ca;
+          return `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} overall`;
+        },
+      };
+      panels.push({ key: 'ca', title: 'Current Ability (CA)', ...axis, height: 170, series: [ca], refs });
     }
     const attrSeries = selected.attrs.filter((a) => hasData(a.key)).map((a) => seriesFor(a.key));
     if (attrSeries.length) {
