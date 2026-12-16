@@ -21,7 +21,7 @@ import {
   buildRow, matchesSearch, matchesFilters, filterChips, activeFilterCount, sortRows, sortableKeys,
   columnDef, defaultConfig, sanitizeConfig, sameConfig, emptyFilters, buildDevContext, DEFAULT_VIEW_ID,
   builtinView, builtinViewsFor, builtinColumns, viewPart,
-  nationOptions, clubOptions, tacticPoolFilters, reconcileRoleFilter, reconcileRoleCols, displayColumns, DEFAULT_SORT,
+  nationOptions, clubOptions, NO_CLUB, tacticPoolFilters, reconcileRoleFilter, reconcileRoleCols, displayColumns, DEFAULT_SORT,
 } from '../../data/listView.js';
 import { loadRoleCatalogue, resolveSavedRole } from '../../data/roles.js';
 import { PlayerTable } from './playerTable.js';
@@ -141,6 +141,17 @@ export async function PlayerBrowser(o) {
   const poolRows = (f) => (o.nationPool === 'tactic' ? allRows.filter((r) => matchesFilters(r, tacticPoolFilters(f))) : allRows);
   const countriesFor = (f) => nationOptions(poolRows(f));
   const clubsFor = (f) => clubOptions(poolRows(f));
+  // In the Filters sheet the two long lists only offer what the other filters leave:
+  // countries of players matching every filter except Nationality (clubs likewise).
+  // Ticked entries stay listed even when nobody matches them any more.
+  const sortName = (a, b) => (a === NO_CLUB ? 1 : b === NO_CLUB ? -1 : a.localeCompare(b, 'en-GB', { sensitivity: 'base', numeric: true }));
+  const narrowed = (f, key, options) => {
+    const pool = poolRows(f);
+    const fit = options(pool.filter((r) => matchesFilters(r, { ...f, [key]: [] })));
+    const have = new Set(fit.map((x) => x.name));
+    const kept = options(pool).filter((x) => f[key].includes(x.name) && !have.has(x.name));
+    return kept.length ? [...fit, ...kept].sort((x, y) => sortName(x.name, y.name)) : fit;
+  };
 
   // ---- Controls ---------------------------------------------------------------------------
   const searchInput = h('input', {
@@ -159,8 +170,8 @@ export async function PlayerBrowser(o) {
     onclick: () => openFilterSheet({
       filters: config().filters,
       tags: listTags(),
-      nations: (filters) => countriesFor(filters),
-      clubs: (filters) => clubsFor(filters),
+      nations: (filters) => narrowed(filters, 'nations', nationOptions),
+      clubs: (filters) => narrowed(filters, 'clubs', clubOptions),
       // Live match count for the draft: the selected squad/list and the current search.
       count: (filters) => allRows.filter((r) => (!ses.search.trim() || matchesSearch(r, ses.search)) && matchesFilters(r, filters)).length,
       onApply: (filters) => setConfig({ ...config(), filters }),
