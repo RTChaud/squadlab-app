@@ -53,7 +53,8 @@ function clubBanner(model) {
 
 // ---- Launcher ---------------------------------------------------------------------------
 // Order: squad tools (Squad, Lineups, Tactic), scouting (Shortlists, Tags,
-// Comparison), history and data (Development, Snapshots, Data).
+// Comparison), history and geography (Development, Snapshots, Atlas). Data
+// (import, backup, settings) is the database icon in the header.
 //
 // Each tile has faint line art behind its icon (100×100 viewBox, thin strokes,
 // partly cropped), faded out around the icon by a CSS mask.
@@ -67,6 +68,7 @@ const ART = {
   compare: '<g fill="none"><path d="M50 -2 V102" stroke-dasharray="2 3"/></g><g class="fill"><rect x="20" y="12" width="28" height="4" rx="2"/><rect x="52" y="12" width="18" height="4" rx="2"/><rect x="30" y="26" width="18" height="4" rx="2"/><rect x="52" y="26" width="36" height="4" rx="2"/><rect x="12" y="40" width="36" height="4" rx="2"/><rect x="52" y="40" width="22" height="4" rx="2"/><rect x="26" y="54" width="22" height="4" rx="2"/><rect x="52" y="54" width="30" height="4" rx="2"/><rect x="16" y="68" width="32" height="4" rx="2"/><rect x="52" y="68" width="14" height="4" rx="2"/><rect x="34" y="82" width="14" height="4" rx="2"/><rect x="52" y="82" width="40" height="4" rx="2"/></g>',
   development: '<g fill="none"><path d="M0 25 H100 M0 50 H100 M0 75 H100" stroke-dasharray="1.5 3.5"/><path d="M-2 88 L16 78 L30 82 L46 62 L60 56 L74 38 L90 26 L104 14"/></g><g class="fill"><circle cx="16" cy="78" r="2.4"/><circle cx="30" cy="82" r="2.4"/><circle cx="46" cy="62" r="2.4"/><circle cx="60" cy="56" r="2.4"/><circle cx="74" cy="38" r="2.4"/><circle cx="90" cy="26" r="2.4"/></g>',
   snapshots: '<g fill="none"><rect x="6" y="14" width="52" height="38" rx="4" transform="rotate(-10 32 33)"/><rect x="26" y="34" width="52" height="38" rx="4" transform="rotate(4 52 53)"/><rect x="46" y="58" width="52" height="38" rx="4" transform="rotate(-6 72 77)"/><circle cx="18" cy="24" r="3" transform="rotate(-10 32 33)"/><path d="M66 66 H86" transform="rotate(-6 72 77)"/></g>',
+  atlas: '<g fill="none"><circle cx="50" cy="50" r="46"/><path d="M4 50 H96 M50 4 C70 24 70 76 50 96 C30 76 30 24 50 4 M12 28 H88 M12 72 H88"/></g><g class="fill"><circle cx="30" cy="34" r="2.4"/><circle cx="62" cy="40" r="2.4"/><circle cx="44" cy="62" r="2.4"/><circle cx="74" cy="66" r="2.4"/></g>',
   data: '<g fill="none"><ellipse cx="20" cy="16" rx="13" ry="5"/><path d="M7 16 V30 C7 33 13 35 20 35 C27 35 33 33 33 30 V16"/><ellipse cx="82" cy="80" rx="13" ry="5"/><path d="M69 80 V94 C69 97 75 99 82 99 C89 99 95 97 95 94 V80"/><path d="M33 26 L58 30 L78 18 M58 30 L64 56 L69 82 M64 56 L30 74 L12 96 M30 74 L20 35" stroke-dasharray="2 3"/></g><g class="fill"><circle cx="58" cy="30" r="2.4"/><circle cx="78" cy="18" r="2.4"/><circle cx="64" cy="56" r="2.4"/><circle cx="30" cy="74" r="2.4"/><circle cx="12" cy="96" r="2.4"/></g>',
 };
 
@@ -79,7 +81,7 @@ const TILES = [
   { key: 'compare', href: '#/compare', iconName: 'compare', label: 'Comparison' },
   { key: 'development', href: '#/development', iconName: 'chart', label: 'Development' },
   { key: 'snapshots', href: '#/snapshots', iconName: 'snapshots', label: 'Snapshots' },
-  { key: 'data', id: 'data-tile', onclick: () => openDataMenu(), iconName: 'data', label: 'Data' },
+  { key: 'atlas', href: '#/atlas', iconName: 'globe', label: 'Atlas' },
 ];
 
 const art = (key) => h('span', { class: 'app-art', 'aria-hidden': 'true',
@@ -99,6 +101,10 @@ export function HomeView({ onImport, onRestore }) {
   return {
     title: 'SquadLab',
     isHome: true,
+    headerActions: [h('button', {
+      type: 'button', id: 'data-btn', class: 'icon-btn header-action home-data-btn', 'aria-label': 'Data', title: 'Data',
+      'aria-haspopup': 'dialog', onclick: () => openDataMenu(),
+    }, icon('data', 'home-data-icon'))],
     body: h('div', { class: 'home' },
       h('div', { class: 'home-backdrop', 'aria-hidden': 'true' }, h('span', { class: 'home-pitch' })),
       clubBanner(model),

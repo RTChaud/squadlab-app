@@ -12,6 +12,7 @@ import { ShortlistsView } from './ui/views/shortlists.js';
 import { TagsView } from './ui/views/tags.js';
 import { LineupsView } from './ui/views/lineups.js';
 import { CompareView } from './ui/views/compare.js';
+import { AtlasView } from './ui/views/atlas.js';
 import { TacticView } from './ui/views/tactic.js';
 import { LineupView } from './ui/views/lineup.js';
 import { LineupPickerView, pickerOpenedFrom } from './ui/views/lineupPicker.js';
@@ -55,6 +56,7 @@ const VIEWS = {
   tags: (p) => TagsView(p),
   lineups: () => LineupsView(),
   compare: (p, q) => CompareView({ query: q }),
+  atlas: () => AtlasView(),
   tactic: () => TacticView(),
   lineup: (p, q) => LineupView({ ...p, query: q }),
   lineupPick: (p) => LineupPickerView(p),
@@ -121,6 +123,7 @@ async function render() {
   headerActions.hidden = !actions.length;
   document.documentElement.classList.toggle('on-home', !!vm.isHome);
   document.documentElement.classList.toggle('on-player', !!vm.revealTitle);
+  document.documentElement.classList.toggle('on-atlas', vm.pageClass === 'page-atlas');
   els.title.hidden = !!vm.isHome;
   els.titleMain.textContent = vm.title;
   const sub = vm.subtitle || (model ? `${model.club?.name ?? '—'} · ${formatGameDate(model.gameDate)}` : '');

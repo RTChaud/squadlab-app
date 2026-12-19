@@ -2550,3 +2550,108 @@ html.on-player .topbar-inner { min-height: 46px; padding-top: 0; padding-bottom:
 }
 .chart .ref-line { stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
 .chart .ref-lab { font-size: 11px; font-weight: 700; }
+
+/* ---- Home: Data icon in the header ---------------------------------------------------------- */
+.home-data-btn { color: var(--text-2); }
+.home-data-icon { display: block; width: 24px; height: 24px; }
+html.data-busy .home-data-btn { opacity: 0.45; }
+
+/* ---- Atlas -------------------------------------------------------------------------------------- */
+html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none; }
+.atlas {
+  position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; top: var(--header-h);
+  background: #0b0c0f;
+}
+.atlas-map { position: absolute; inset: 0; background: #0b0c0f; outline: none; }
+.atlas-map .leaflet-container, .atlas-map.leaflet-container { background: #0b0c0f; font: inherit; }
+.atlas .leaflet-control-attribution {
+  margin: 0 calc(env(safe-area-inset-right) + 4px) calc(env(safe-area-inset-bottom) + 2px) 0; padding: 1px 6px;
+  border-radius: 6px 0 0 0; background: rgba(11, 12, 15, 0.7); color: #7d828d; font-size: 10px;
+}
+.atlas .leaflet-control-attribution a { color: #9aa0aa; }
+.atlas.sheet-open .leaflet-control-attribution { visibility: hidden; }
+.atlas-hdr-icon { display: block; width: 24px; height: 24px; }
+.atlas-filter-btn { position: relative; color: var(--text-2); }
+.atlas-filter-btn.active { color: var(--accent); }
+.atlas-dot { position: absolute; top: 9px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); display: none; }
+.atlas-filter-btn.active .atlas-dot { display: block; }
+.atlas-fail { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.atlas-fail[hidden] { display: none; }
+
+/* Markers: one colour, a plain dot for one player, the number for more. */
+.atlas-mk { display: grid; place-items: center; }
+.atlas-mk span {
+  display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%;
+  background: var(--accent); border: 2px solid rgba(11, 12, 15, 0.9); box-shadow: 0 0 0 1.5px rgba(247, 134, 30, 0.45), 0 2px 8px rgba(0, 0, 0, 0.5);
+  color: #16110b; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.atlas-mk-n span { box-shadow: 0 0 0 4px rgba(247, 134, 30, 0.22), 0 2px 10px rgba(0, 0, 0, 0.5); }
+.atlas .leaflet-marker-icon:focus-visible span { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* One player: a small card above the bottom edge. */
+.atlas-card-host { position: absolute; z-index: 600; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; justify-content: center; pointer-events: none; padding: 0 12px; }
+.atlas-card-host:empty { display: none; }
+.atlas-card {
+  pointer-events: auto; display: flex; align-items: center; gap: 12px; width: min(100%, 440px); padding: 12px 48px 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); animation: atlas-up 0.18s ease-out;
+}
+.atlas-card-main { flex: 1; min-width: 0; }
+.atlas-card-name { margin: 0; font-size: 17px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
+.atlas-card-sub { margin: 2px 0 0; font-size: 13.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.atlas-card-stats { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.atlas-card-stats .ph-stat { min-height: 26px; padding: 2px 8px; }
+.atlas-age { font-size: 13px; color: var(--text-2); }
+.atlas-card-close { pointer-events: auto; position: absolute; top: 6px; right: max(18px, calc(50% - 214px)); display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.atlas-card-close svg { width: 18px; height: 18px; }
+@keyframes atlas-up { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Several players born in one place: a list over the lower half of the map. */
+.atlas-sheet {
+  position: absolute; z-index: 700; left: 0; right: 0; bottom: 0; height: 50%; max-width: 640px; margin: 0 auto;
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-bottom: 0; border-radius: 18px 18px 0 0;
+  background: var(--surface); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45); transition: height 0.22s ease; animation: atlas-up 0.2s ease-out;
+}
+.atlas.sheet-full .atlas-sheet { height: calc(100% - 10px); }
+.atlas-sheet.dragging { transition: none; }
+.atlas-sheet-top { flex: none; padding: 6px 8px 0 18px; touch-action: none; cursor: grab; }
+.atlas-sheet-top .sheet-grabber { margin: 0 auto 6px; }
+.atlas-sheet-head { display: flex; align-items: flex-start; gap: 8px; }
+.atlas-sheet-head > div { flex: 1; min-width: 0; padding-top: 2px; }
+.atlas-sheet-title { margin: 0; font-size: 19px; font-weight: 750; overflow-wrap: anywhere; }
+.atlas-sheet-sub { margin: 2px 0 8px; font-size: 13.5px; color: var(--text-2); }
+.atlas-sheet-close { flex: none; color: var(--text-2); }
+.atlas-sheet-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); }
+.atlas-list-head, .atlas-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px 38px 38px; align-items: center; gap: 6px; }
+.atlas-list-head { position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--surface); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); text-align: right; }
+.atlas-list { margin: 0; padding: 0; list-style: none; }
+.atlas-list li + li { border-top: 1px solid var(--border); }
+.atlas-row { min-height: 52px; padding: 6px 8px; color: var(--text); text-decoration: none; border-radius: 10px; }
+.atlas-row:active { background: var(--surface-2); }
+.atlas-row-main { display: flex; flex-direction: column; min-width: 0; }
+.atlas-row-name { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-row-club { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-row-num { text-align: right; font-variant-numeric: tabular-nums; font-size: 15px; }
+.atlas-row-age { color: var(--text-2); }
+.atlas-row-ca { font-weight: 750; }
+.atlas-row-pa { font-weight: 750; color: var(--accent); }
+
+/* Sources & filters sheet */
+.atlas-src { display: flex; flex-direction: column; gap: 16px; }
+.atlas-src-all { display: flex; gap: 12px; }
+.atlas-src-all .chip-clear { margin: 0; padding: 4px 0; }
+.atlas-src-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.atlas-src-title { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); cursor: pointer; }
+.atlas-src-head .chip-clear { margin: 0; padding: 4px 0; font-size: 13px; }
+.atlas-src-list { max-height: none; margin-top: 6px; }
+.atlas-adv {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 650; text-align: left; cursor: pointer;
+}
+.atlas-adv.on { border-color: rgba(247, 134, 30, 0.5); }
+.atlas-adv-icon { display: flex; width: 20px; height: 20px; color: var(--accent); }
+.atlas-adv-icon svg, .atlas-adv-chev svg { width: 100%; height: 100%; }
+.atlas-adv > span:nth-of-type(2) { flex: 1; }
+.atlas-adv-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--accent); color: #16110b; font-size: 12.5px; font-weight: 800; display: grid; place-items: center; }
+.atlas-adv-chev { display: flex; width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); }
+.atlas-reset-btn { color: var(--text-2); }

@@ -54,14 +54,14 @@ export function wireFileInput() {
   });
 }
 
-// While a file is read or written, the Data tile is disabled (if shown).
+// While a file is read or written, the Data button is disabled (if shown).
 async function busy(fn) {
-  const btn = document.getElementById('data-tile');
+  const btn = document.getElementById('data-btn');
   document.documentElement.classList.add('data-busy');
   if (btn) btn.disabled = true;
   try { return await fn(); } finally {
     document.documentElement.classList.remove('data-busy');
-    const b = document.getElementById('data-tile');
+    const b = document.getElementById('data-btn');
     if (b) b.disabled = false;
   }
 }

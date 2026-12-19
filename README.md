@@ -12,7 +12,7 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-Nine tiles: Squad · Lineups · Tactic, Shortlists · Tags · Comparison, Development · Snapshots · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
+Nine tiles: Squad · Lineups · Tactic, Shortlists · Tags · Comparison, Development · Snapshots · Atlas. The database icon at the top right opens Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
 
 **My Club** (tap the club banner): a dashboard for the active career, driven by one squad selector (All club players, First Team, Reserves, Youth, Out on loan; club players only, one per player ID). It shows:
 - **Header:** crest, club, in-game date and *Manager since* with time in charge, from the earliest in-game date recorded for the career. This date is stored per career (`careerMeta:<careerId>`), only moves earlier, survives snapshot deletion and is part of app backups.
@@ -37,7 +37,7 @@ Salaries are monthly, from the weekly wage of a contract with your club. A playe
 - **Snapshots**: the career's snapshots by in-game season (July–June), newest first, with club player counts, Latest and Pinned markers and the stored snapshot data size (an estimate). View a snapshot read-only, compare two dates (joined, left, biggest CA gains, by club membership and player identity), pin milestones, and delete snapshots one at a time or several together. The latest snapshot cannot be deleted, pinned snapshots must be unpinned first, and tags and lineups are never touched.
 
 ## Data
-The **Data** tile on Home opens:
+The **Data** icon (top right of Home) opens:
 - **Add FM snapshot**: adds a later in-game date (the file's game_date) to the active career, after showing the destination career and the incoming date. The same date offers to replace only that snapshot. An earlier date is refused here. Players are matched by FM unique_id, with uid as a fallback only when unambiguous, so tags, lineups and history stay linked even when the exporter's career_id differs. A different career_id never creates, switches or overwrites a career.
 - **Restore older snapshot**: adds an earlier in-game date to the active career; the newest snapshot stays selected.
 - **Start new career**: starts a separate career from a snapshot; existing careers stay on this device. **Switch career** appears when there is more than one.
@@ -48,6 +48,19 @@ The **Data** tile on Home opens:
 One career is active at a time, and backups cover the active career. Restoring a backup replaces every career on the device. If your browser data is cleared, the export is your only copy, so keep backups in iCloud Drive.
 
 To test locally, run `python3 -m http.server` in the folder and open `http://localhost:8000/`. ES modules won't load if you open the file directly with `file://`.
+
+## Atlas
+A dark world map of where the players were born (birthplace, never nationality or club). Players come from the latest snapshot: the ticked squads and shortlists (all by default) plus any ticked tags, each player once; **Advanced filters** is the same Filters sheet as Squad / Shortlists / Tags, applied on top. Atlas keeps its own selection (setting `atlas`), separate from the other pages.
+
+One marker per birthplace (a number when several players were born there; tapping it opens the list of those players, sorted PA → CA → name). Nearby places group into clusters showing how many players they hold; tapping a cluster zooms in. One player: a small card that opens the profile. Back from a profile returns to the same view, list (with its scroll) or card.
+
+Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in the extract (older extracts have none, so Atlas is empty for them). Coordinates are resolved on the device from `data/fm-city-mapping.json`: by city ID, else by an unambiguous city + country, or from `birth_latitude` / `birth_longitude` if an extract ever carries them. Players whose place can't be resolved are simply not shown.
+
+**Extending the mapping** (when new extracts bring new birth cities): run
+`node tools/build-city-mapping.mjs <cities.json> <extract.json> [more extracts…]`
+with the GeoNames city list from https://github.com/lutangar/cities.json. It keeps every existing entry and adds the new IDs, matching each city by name within its country (England, Scotland, Wales and Northern Ireland within that part of the UK); a name found several times far apart is left out unless the script's HINTS table names the region. Entries can also be added by hand: `"<FM city id>": { "city", "country", "latitude", "longitude" }`.
+
+Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences), CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO; free for personal use). Only tile coordinates are requested from CARTO; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
 
 ## Lineups
 
@@ -78,6 +91,7 @@ To replace it:
 index.html, manifest.webmanifest
 data/fm-nation-mapping.json   nation ID → name map from the save (replace when regenerated)
 data/role-catalogue.json  role catalogue (from "Roles and positions"): roles per position and phase, each with its key attributes
+data/fm-city-mapping.json  FM birth city ID → city, country, latitude, longitude (Atlas; built by tools/build-city-mapping.mjs)
 data/individual_training.json  individual training focuses (id, label, applies_to, trained attributes) for the Development screen's recommendations
 css/styles.css
 icons/logo.png
@@ -108,6 +122,7 @@ js/data/contract.js    Contract data shared by the Contract sheet, table columns
 js/data/comparisonRequest.js  AI Analysis: builds the structured comparison (players, position/roles, fees, benchmarks) sent to the Worker
 js/data/aiClient.js    AI Analysis: Worker URL, the /compare call, response checks, report wording
 js/data/chatPrompt.js  Copy for ChatGPT: the comparison or player (and its report) as one plain-text prompt, built locally
+js/data/birthplace.js  Atlas: a player's birthplace coordinates (extract coordinates, city ID, then unambiguous city + country)
 js/data/manual.js      Manual players: placeholder records, manual values in FM gaps, name matching, linking and removal (stored per career)
 js/data/listExport.js  Copy for ChatGPT on Squad / Shortlists / Tags: the filtered, sorted table (displayed columns, definitions, context) as one prompt; column values and definitions come from listView.js
 js/data/playerRequest.js  AI Analysis on the player page: Development / Recruitment Report data (positions, roles, lineup jobs and slot roles, history, club alternatives)
@@ -119,6 +134,8 @@ js/ui/components/      playerList.js, feedback.js, sheet.js, backupExport.js, de
                        aiAnalysis.js (AI Analysis + Copy for ChatGPT buttons, report sheet), playerReport.js (Development / Recruitment Report views),
                        listExportSheet.js (header Copy for ChatGPT button and sheet on the player lists),
                        manualPlayerSheet.js (Add / Edit player form, header + button), matchReview.js (Same player? review after imports)
-js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players)
+js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players), atlas.js (birthplace map, sources and filters, city list, player card)
+vendor/leaflet/        Leaflet + markercluster (built from the official v1.9.4 / v1.5.3 sources) with their CSS, images and licences
+tools/build-city-mapping.mjs  development tool: (re)builds data/fm-city-mapping.json from extracts + GeoNames
 worker/worker.js       Cloudflare Worker (paste into the dashboard's Edit code): POST /compare with access code, rate limit, fixed analyst instructions, report checks
 ```

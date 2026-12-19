@@ -1,0 +1,3010 @@
+{
+ "schema_version": 1,
+ "description": "Football Manager birth city ID → coordinates, for Atlas. Keys are FM birth_city_id values (0 is valid).",
+ "attribution": "Coordinates from GeoNames (geonames.org, CC BY 4.0) unless source says otherwise.",
+ "cities": {
+  "0": {
+   "city": "Ghent",
+   "country": "Belgium",
+   "latitude": 51.05,
+   "longitude": 3.71667,
+   "source": "GeoNames"
+  },
+  "3": {
+   "city": "Antwerpen",
+   "country": "Belgium",
+   "latitude": 51.22047,
+   "longitude": 4.40026,
+   "source": "GeoNames"
+  },
+  "6": {
+   "city": "Liège",
+   "country": "Belgium",
+   "latitude": 50.63373,
+   "longitude": 5.56749,
+   "source": "GeoNames"
+  },
+  "7": {
+   "city": "Genk",
+   "country": "Belgium",
+   "latitude": 50.965,
+   "longitude": 5.50082,
+   "source": "GeoNames"
+  },
+  "9": {
+   "city": "Brussels",
+   "country": "Belgium",
+   "latitude": 50.85045,
+   "longitude": 4.34878,
+   "source": "GeoNames"
+  },
+  "12": {
+   "city": "Lier",
+   "country": "Belgium",
+   "latitude": 51.13128,
+   "longitude": 4.57041,
+   "source": "GeoNames"
+  },
+  "51": {
+   "city": "Leuven",
+   "country": "Belgium",
+   "latitude": 50.87959,
+   "longitude": 4.70093,
+   "source": "GeoNames"
+  },
+  "56": {
+   "city": "Aarhus",
+   "country": "Denmark",
+   "latitude": 56.15674,
+   "longitude": 10.21076,
+   "source": "GeoNames"
+  },
+  "63": {
+   "city": "Copenhagen",
+   "country": "Denmark",
+   "latitude": 55.67594,
+   "longitude": 12.56553,
+   "source": "GeoNames"
+  },
+  "70": {
+   "city": "Farum",
+   "country": "Denmark",
+   "latitude": 55.80858,
+   "longitude": 12.36066,
+   "source": "GeoNames"
+  },
+  "75": {
+   "city": "Glostrup",
+   "country": "Denmark",
+   "latitude": 55.6666,
+   "longitude": 12.40377,
+   "source": "GeoNames"
+  },
+  "91": {
+   "city": "Hvidovre",
+   "country": "Denmark",
+   "latitude": 55.64297,
+   "longitude": 12.47708,
+   "source": "GeoNames"
+  },
+  "97": {
+   "city": "Køge",
+   "country": "Denmark",
+   "latitude": 55.45802,
+   "longitude": 12.18214,
+   "source": "GeoNames"
+  },
+  "148": {
+   "city": "Nancy",
+   "country": "France",
+   "latitude": 48.68439,
+   "longitude": 6.18496,
+   "source": "GeoNames"
+  },
+  "149": {
+   "city": "Saint-Étienne",
+   "country": "France",
+   "latitude": 45.43389,
+   "longitude": 4.39,
+   "source": "GeoNames"
+  },
+  "151": {
+   "city": "Aubervilliers",
+   "country": "France",
+   "latitude": 48.91667,
+   "longitude": 2.38333,
+   "source": "GeoNames"
+  },
+  "167": {
+   "city": "Niort",
+   "country": "France",
+   "latitude": 46.32313,
+   "longitude": -0.45877,
+   "source": "GeoNames"
+  },
+  "174": {
+   "city": "Cholet",
+   "country": "France",
+   "latitude": 47.05893,
+   "longitude": -0.87974,
+   "source": "GeoNames"
+  },
+  "187": {
+   "city": "Marseille",
+   "country": "France",
+   "latitude": 43.29695,
+   "longitude": 5.38107,
+   "source": "GeoNames"
+  },
+  "196": {
+   "city": "Lorient",
+   "country": "France",
+   "latitude": 47.74817,
+   "longitude": -3.37177,
+   "source": "GeoNames"
+  },
+  "197": {
+   "city": "Martigues",
+   "country": "France",
+   "latitude": 43.40735,
+   "longitude": 5.05526,
+   "source": "GeoNames"
+  },
+  "206": {
+   "city": "Montbéliard",
+   "country": "France",
+   "latitude": 47.50957,
+   "longitude": 6.79823,
+   "source": "GeoNames"
+  },
+  "213": {
+   "city": "Bordeaux",
+   "country": "France",
+   "latitude": 44.84124,
+   "longitude": -0.58046,
+   "source": "GeoNames"
+  },
+  "221": {
+   "city": "Le Havre",
+   "country": "France",
+   "latitude": 49.49346,
+   "longitude": 0.10785,
+   "source": "GeoNames"
+  },
+  "222": {
+   "city": "Le Mans",
+   "country": "France",
+   "latitude": 48.0021,
+   "longitude": 0.20251,
+   "source": "GeoNames"
+  },
+  "226": {
+   "city": "Lille",
+   "country": "France",
+   "latitude": 50.63391,
+   "longitude": 3.05512,
+   "source": "GeoNames"
+  },
+  "231": {
+   "city": "Meaux",
+   "country": "France",
+   "latitude": 48.96014,
+   "longitude": 2.87885,
+   "source": "GeoNames"
+  },
+  "236": {
+   "city": "Montpellier",
+   "country": "France",
+   "latitude": 43.61093,
+   "longitude": 3.87635,
+   "source": "GeoNames"
+  },
+  "240": {
+   "city": "Nice",
+   "country": "France",
+   "latitude": 43.70313,
+   "longitude": 7.26608,
+   "source": "GeoNames"
+  },
+  "241": {
+   "city": "Alès",
+   "country": "France",
+   "latitude": 44.12489,
+   "longitude": 4.08082,
+   "source": "GeoNames"
+  },
+  "245": {
+   "city": "Lyon",
+   "country": "France",
+   "latitude": 45.74906,
+   "longitude": 4.84789,
+   "source": "GeoNames"
+  },
+  "247": {
+   "city": "Paris",
+   "country": "France",
+   "latitude": 48.85341,
+   "longitude": 2.3488,
+   "source": "GeoNames"
+  },
+  "260": {
+   "city": "Rodez",
+   "country": "France",
+   "latitude": 44.35258,
+   "longitude": 2.57338,
+   "source": "GeoNames"
+  },
+  "267": {
+   "city": "Saint-Priest",
+   "country": "France",
+   "latitude": 45.69651,
+   "longitude": 4.94385,
+   "source": "GeoNames"
+  },
+  "271": {
+   "city": "Angers",
+   "country": "France",
+   "latitude": 47.47156,
+   "longitude": -0.55202,
+   "source": "GeoNames"
+  },
+  "273": {
+   "city": "Senlis",
+   "country": "France",
+   "latitude": 49.20724,
+   "longitude": 2.58661,
+   "source": "GeoNames"
+  },
+  "286": {
+   "city": "Toulouse",
+   "country": "France",
+   "latitude": 43.60426,
+   "longitude": 1.44367,
+   "source": "GeoNames"
+  },
+  "289": {
+   "city": "Créteil",
+   "country": "France",
+   "latitude": 48.79266,
+   "longitude": 2.46569,
+   "source": "GeoNames"
+  },
+  "292": {
+   "city": "Ivry-sur-Seine",
+   "country": "France",
+   "latitude": 48.81568,
+   "longitude": 2.38487,
+   "source": "GeoNames"
+  },
+  "302": {
+   "city": "Vaulx-en-Velin",
+   "country": "France",
+   "latitude": 45.78693,
+   "longitude": 4.9251,
+   "source": "GeoNames"
+  },
+  "315": {
+   "city": "Bilbao",
+   "country": "Spain",
+   "latitude": 43.26271,
+   "longitude": -2.92528,
+   "source": "GeoNames"
+  },
+  "316": {
+   "city": "Madrid",
+   "country": "Spain",
+   "latitude": 40.4165,
+   "longitude": -3.70256,
+   "source": "GeoNames"
+  },
+  "317": {
+   "city": "Marbella",
+   "country": "Spain",
+   "latitude": 36.51543,
+   "longitude": -4.88583,
+   "source": "GeoNames"
+  },
+  "329": {
+   "city": "Ourense",
+   "country": "Spain",
+   "latitude": 42.33669,
+   "longitude": -7.86407,
+   "source": "GeoNames"
+  },
+  "330": {
+   "city": "Santa Cruz de Tenerife",
+   "country": "Spain",
+   "latitude": 28.46824,
+   "longitude": -16.25462,
+   "source": "GeoNames"
+  },
+  "338": {
+   "city": "Córdoba",
+   "country": "Spain",
+   "latitude": 37.89155,
+   "longitude": -4.77275,
+   "source": "GeoNames"
+  },
+  "341": {
+   "city": "Elche",
+   "country": "Spain",
+   "latitude": 38.26218,
+   "longitude": -0.70107,
+   "source": "GeoNames"
+  },
+  "344": {
+   "city": "Barcelona",
+   "country": "Spain",
+   "latitude": 41.38879,
+   "longitude": 2.15899,
+   "source": "GeoNames"
+  },
+  "345": {
+   "city": "Getafe",
+   "country": "Spain",
+   "latitude": 40.30571,
+   "longitude": -3.73295,
+   "source": "GeoNames"
+  },
+  "349": {
+   "city": "Málaga",
+   "country": "Spain",
+   "latitude": 36.72016,
+   "longitude": -4.42034,
+   "source": "GeoNames"
+  },
+  "352": {
+   "city": "Santander",
+   "country": "Spain",
+   "latitude": 43.46589,
+   "longitude": -3.80493,
+   "source": "GeoNames"
+  },
+  "353": {
+   "city": "Seville",
+   "country": "Spain",
+   "latitude": 37.38283,
+   "longitude": -5.97317,
+   "source": "GeoNames"
+  },
+  "355": {
+   "city": "Murcia",
+   "country": "Spain",
+   "latitude": 37.98704,
+   "longitude": -1.13004,
+   "source": "GeoNames"
+  },
+  "357": {
+   "city": "Donostia-San Sebastián",
+   "country": "Spain",
+   "latitude": 43.31283,
+   "longitude": -1.97499,
+   "source": "GeoNames"
+  },
+  "359": {
+   "city": "Valladolid",
+   "country": "Spain",
+   "latitude": 41.65541,
+   "longitude": -4.72353,
+   "source": "GeoNames"
+  },
+  "360": {
+   "city": "Zaragoza",
+   "country": "Spain",
+   "latitude": 41.65606,
+   "longitude": -0.87734,
+   "source": "GeoNames"
+  },
+  "361": {
+   "city": "Huelva",
+   "country": "Spain",
+   "latitude": 37.26638,
+   "longitude": -6.94004,
+   "source": "GeoNames"
+  },
+  "370": {
+   "city": "Las Palmas",
+   "country": "Spain",
+   "latitude": 28.10178,
+   "longitude": -15.41573,
+   "source": "GeoNames"
+  },
+  "371": {
+   "city": "Valencia",
+   "country": "Spain",
+   "latitude": 39.47391,
+   "longitude": -0.37966,
+   "source": "GeoNames"
+  },
+  "373": {
+   "city": "Jerez de la Frontera",
+   "country": "Spain",
+   "latitude": 36.68645,
+   "longitude": -6.13606,
+   "source": "GeoNames"
+  },
+  "374": {
+   "city": "Stockholm",
+   "country": "Sweden",
+   "latitude": 59.32938,
+   "longitude": 18.06871,
+   "source": "GeoNames"
+  },
+  "420": {
+   "city": "Bergamo",
+   "country": "Italy",
+   "latitude": 45.69601,
+   "longitude": 9.66721,
+   "source": "GeoNames"
+  },
+  "431": {
+   "city": "Brescia",
+   "country": "Italy",
+   "latitude": 45.53558,
+   "longitude": 10.21472,
+   "source": "GeoNames"
+  },
+  "440": {
+   "city": "Cesena",
+   "country": "Italy",
+   "latitude": 44.1391,
+   "longitude": 12.24315,
+   "source": "GeoNames"
+  },
+  "442": {
+   "city": "Palermo",
+   "country": "Italy",
+   "latitude": 38.1166,
+   "longitude": 13.3636,
+   "source": "GeoNames"
+  },
+  "444": {
+   "city": "Como",
+   "country": "Italy",
+   "latitude": 45.80819,
+   "longitude": 9.0832,
+   "source": "GeoNames"
+  },
+  "452": {
+   "city": "Florence",
+   "country": "Italy",
+   "latitude": 43.77925,
+   "longitude": 11.24626,
+   "source": "GeoNames"
+  },
+  "454": {
+   "city": "Foggia",
+   "country": "Italy",
+   "latitude": 41.45845,
+   "longitude": 15.55188,
+   "source": "GeoNames"
+  },
+  "457": {
+   "city": "Genoa",
+   "country": "Italy",
+   "latitude": 44.40478,
+   "longitude": 8.94439,
+   "source": "GeoNames"
+  },
+  "462": {
+   "city": "Milan",
+   "country": "Italy",
+   "latitude": 45.46427,
+   "longitude": 9.18951,
+   "source": "GeoNames"
+  },
+  "465": {
+   "city": "Castellammare di Stabia",
+   "country": "Italy",
+   "latitude": 40.70211,
+   "longitude": 14.48685,
+   "source": "GeoNames"
+  },
+  "466": {
+   "city": "Turin",
+   "country": "Italy",
+   "latitude": 45.07049,
+   "longitude": 7.68682,
+   "source": "GeoNames"
+  },
+  "483": {
+   "city": "Naples",
+   "country": "Italy",
+   "latitude": 40.85216,
+   "longitude": 14.26811,
+   "source": "GeoNames"
+  },
+  "504": {
+   "city": "Rome",
+   "country": "Italy",
+   "latitude": 41.89193,
+   "longitude": 12.51133,
+   "source": "GeoNames"
+  },
+  "521": {
+   "city": "Treviso",
+   "country": "Italy",
+   "latitude": 45.66673,
+   "longitude": 12.2416,
+   "source": "GeoNames"
+  },
+  "532": {
+   "city": "Berlin",
+   "country": "Germany",
+   "latitude": 52.52437,
+   "longitude": 13.41053,
+   "source": "GeoNames"
+  },
+  "535": {
+   "city": "Köln",
+   "country": "Germany",
+   "latitude": 50.93333,
+   "longitude": 6.95,
+   "source": "GeoNames"
+  },
+  "536": {
+   "city": "Nürnberg",
+   "country": "Germany",
+   "latitude": 49.45421,
+   "longitude": 11.07752,
+   "source": "GeoNames"
+  },
+  "540": {
+   "city": "Munich",
+   "country": "Germany",
+   "latitude": 48.13743,
+   "longitude": 11.57549,
+   "source": "GeoNames"
+  },
+  "541": {
+   "city": "Dortmund",
+   "country": "Germany",
+   "latitude": 51.51494,
+   "longitude": 7.466,
+   "source": "GeoNames"
+  },
+  "542": {
+   "city": "Mönchengladbach",
+   "country": "Germany",
+   "latitude": 51.18539,
+   "longitude": 6.44172,
+   "source": "GeoNames"
+  },
+  "546": {
+   "city": "Frankfurt am Main",
+   "country": "Germany",
+   "latitude": 50.11552,
+   "longitude": 8.68417,
+   "source": "GeoNames"
+  },
+  "555": {
+   "city": "Hamburg",
+   "country": "Germany",
+   "latitude": 53.55073,
+   "longitude": 9.99302,
+   "source": "GeoNames"
+  },
+  "562": {
+   "city": "Freiburg im Breisgau",
+   "country": "Germany",
+   "latitude": 47.9959,
+   "longitude": 7.85222,
+   "source": "GeoNames"
+  },
+  "571": {
+   "city": "Stuttgart",
+   "country": "Germany",
+   "latitude": 48.78232,
+   "longitude": 9.17702,
+   "source": "GeoNames"
+  },
+  "576": {
+   "city": "Bremen",
+   "country": "Germany",
+   "latitude": 53.07582,
+   "longitude": 8.80717,
+   "source": "GeoNames"
+  },
+  "579": {
+   "city": "Oldenburg",
+   "country": "Germany",
+   "latitude": 53.14039,
+   "longitude": 8.21479,
+   "source": "GeoNames"
+  },
+  "588": {
+   "city": "Dallas",
+   "country": "USA",
+   "latitude": 32.78306,
+   "longitude": -96.80667,
+   "source": "GeoNames"
+  },
+  "610": {
+   "city": "Philadelphia",
+   "country": "USA",
+   "latitude": 39.95238,
+   "longitude": -75.16362,
+   "source": "GeoNames"
+  },
+  "616": {
+   "city": "Atlanta",
+   "country": "USA",
+   "latitude": 33.749,
+   "longitude": -84.38798,
+   "source": "GeoNames"
+  },
+  "638": {
+   "city": "Amsterdam",
+   "country": "Netherlands",
+   "latitude": 52.37403,
+   "longitude": 4.88969,
+   "source": "GeoNames"
+  },
+  "639": {
+   "city": "Alkmaar",
+   "country": "Netherlands",
+   "latitude": 52.63167,
+   "longitude": 4.74861,
+   "source": "GeoNames"
+  },
+  "649": {
+   "city": "Eindhoven",
+   "country": "Netherlands",
+   "latitude": 51.44083,
+   "longitude": 5.47778,
+   "source": "GeoNames"
+  },
+  "661": {
+   "city": "Rotterdam",
+   "country": "Netherlands",
+   "latitude": 51.9225,
+   "longitude": 4.47917,
+   "source": "GeoNames"
+  },
+  "667": {
+   "city": "Sittard",
+   "country": "Netherlands",
+   "latitude": 50.99833,
+   "longitude": 5.86944,
+   "source": "GeoNames"
+  },
+  "671": {
+   "city": "Haarlem",
+   "country": "Netherlands",
+   "latitude": 52.38084,
+   "longitude": 4.63683,
+   "source": "GeoNames"
+  },
+  "685": {
+   "city": "Breda",
+   "country": "Netherlands",
+   "latitude": 51.58656,
+   "longitude": 4.77596,
+   "source": "GeoNames"
+  },
+  "702": {
+   "city": "Almelo",
+   "country": "Netherlands",
+   "latitude": 52.35667,
+   "longitude": 6.6625,
+   "source": "GeoNames"
+  },
+  "725": {
+   "city": "Porto",
+   "country": "Portugal",
+   "latitude": 41.1485,
+   "longitude": -8.61097,
+   "source": "GeoNames"
+  },
+  "726": {
+   "city": "Lisbon",
+   "country": "Portugal",
+   "latitude": 38.72509,
+   "longitude": -9.1498,
+   "source": "GeoNames"
+  },
+  "727": {
+   "city": "Guimarães",
+   "country": "Portugal",
+   "latitude": 41.44443,
+   "longitude": -8.29619,
+   "source": "GeoNames"
+  },
+  "729": {
+   "city": "Braga",
+   "country": "Portugal",
+   "latitude": 41.5514,
+   "longitude": -8.42311,
+   "source": "GeoNames"
+  },
+  "732": {
+   "city": "Barcelos",
+   "country": "Portugal",
+   "latitude": 41.53174,
+   "longitude": -8.61843,
+   "source": "GeoNames"
+  },
+  "744": {
+   "city": "Santa Maria da Feira",
+   "country": "Portugal",
+   "latitude": 40.92535,
+   "longitude": -8.54277,
+   "source": "GeoNames"
+  },
+  "745": {
+   "city": "Viseu",
+   "country": "Portugal",
+   "latitude": 40.66165,
+   "longitude": -7.90905,
+   "source": "GeoNames"
+  },
+  "746": {
+   "city": "Aveiro",
+   "country": "Portugal",
+   "latitude": 40.64575,
+   "longitude": -8.64643,
+   "source": "GeoNames"
+  },
+  "752": {
+   "city": "Póvoa de Varzim",
+   "country": "Portugal",
+   "latitude": 41.38344,
+   "longitude": -8.76364,
+   "source": "GeoNames"
+  },
+  "759": {
+   "city": "Vila Real",
+   "country": "Portugal",
+   "latitude": 41.3001,
+   "longitude": -7.7432,
+   "source": "GeoNames"
+  },
+  "764": {
+   "city": "Matosinhos",
+   "country": "Portugal",
+   "latitude": 41.18207,
+   "longitude": -8.68908,
+   "source": "GeoNames"
+  },
+  "785": {
+   "city": "São João da Madeira",
+   "country": "Portugal",
+   "latitude": 40.9007,
+   "longitude": -8.4902,
+   "source": "GeoNames"
+  },
+  "794": {
+   "city": "Portimão",
+   "country": "Portugal",
+   "latitude": 37.13856,
+   "longitude": -8.53775,
+   "source": "GeoNames"
+  },
+  "795": {
+   "city": "Montijo",
+   "country": "Portugal",
+   "latitude": 38.70675,
+   "longitude": -8.97388,
+   "source": "GeoNames"
+  },
+  "803": {
+   "city": "Albufeira",
+   "country": "Portugal",
+   "latitude": 37.08819,
+   "longitude": -8.2503,
+   "source": "GeoNames"
+  },
+  "810": {
+   "city": "Valongo",
+   "country": "Portugal",
+   "latitude": 41.18883,
+   "longitude": -8.49857,
+   "source": "GeoNames"
+  },
+  "814": {
+   "city": "Águeda",
+   "country": "Portugal",
+   "latitude": 40.5772,
+   "longitude": -8.44442,
+   "source": "GeoNames"
+  },
+  "832": {
+   "city": "Lagos",
+   "country": "Portugal",
+   "latitude": 37.10202,
+   "longitude": -8.67422,
+   "source": "GeoNames"
+  },
+  "1040": {
+   "city": "London",
+   "country": "England",
+   "latitude": 51.50853,
+   "longitude": -0.12574,
+   "source": "GeoNames"
+  },
+  "1053": {
+   "city": "Chester",
+   "country": "England",
+   "latitude": 53.1905,
+   "longitude": -2.89189,
+   "source": "GeoNames"
+  },
+  "1056": {
+   "city": "Coventry",
+   "country": "England",
+   "latitude": 52.40656,
+   "longitude": -1.51217,
+   "source": "GeoNames"
+  },
+  "1058": {
+   "city": "Darlington",
+   "country": "England",
+   "latitude": 54.52429,
+   "longitude": -1.55039,
+   "source": "GeoNames"
+  },
+  "1061": {
+   "city": "Liverpool",
+   "country": "England",
+   "latitude": 53.41058,
+   "longitude": -2.97794,
+   "source": "GeoNames"
+  },
+  "1062": {
+   "city": "Exeter",
+   "country": "England",
+   "latitude": 50.7236,
+   "longitude": -3.52751,
+   "source": "GeoNames"
+  },
+  "1067": {
+   "city": "Huddersfield",
+   "country": "England",
+   "latitude": 53.64904,
+   "longitude": -1.78416,
+   "source": "GeoNames"
+  },
+  "1071": {
+   "city": "Leicester",
+   "country": "England",
+   "latitude": 52.6386,
+   "longitude": -1.13169,
+   "source": "GeoNames"
+  },
+  "1073": {
+   "city": "Luton",
+   "country": "England",
+   "latitude": 51.87967,
+   "longitude": -0.41748,
+   "source": "GeoNames"
+  },
+  "1074": {
+   "city": "Macclesfield",
+   "country": "England",
+   "latitude": 53.26023,
+   "longitude": -2.12564,
+   "source": "GeoNames"
+  },
+  "1075": {
+   "city": "Manchester",
+   "country": "England",
+   "latitude": 53.48095,
+   "longitude": -2.23743,
+   "source": "GeoNames"
+  },
+  "1079": {
+   "city": "Northampton",
+   "country": "England",
+   "latitude": 52.25,
+   "longitude": -0.88333,
+   "source": "GeoNames"
+  },
+  "1083": {
+   "city": "Oxford",
+   "country": "England",
+   "latitude": 51.75222,
+   "longitude": -1.25596,
+   "source": "GeoNames"
+  },
+  "1095": {
+   "city": "Shrewsbury",
+   "country": "England",
+   "latitude": 52.71009,
+   "longitude": -2.75208,
+   "source": "GeoNames"
+  },
+  "1099": {
+   "city": "Sunderland",
+   "country": "England",
+   "latitude": 54.90465,
+   "longitude": -1.38222,
+   "source": "GeoNames"
+  },
+  "1104": {
+   "city": "Watford",
+   "country": "England",
+   "latitude": 51.65531,
+   "longitude": -0.39602,
+   "source": "GeoNames"
+  },
+  "1110": {
+   "city": "Buenos Aires",
+   "country": "Argentina",
+   "latitude": -34.61315,
+   "longitude": -58.37723,
+   "source": "GeoNames"
+  },
+  "1119": {
+   "city": "Rio de Janeiro",
+   "country": "Brazil",
+   "latitude": -22.90642,
+   "longitude": -43.18223,
+   "source": "GeoNames"
+  },
+  "1120": {
+   "city": "Belo Horizonte",
+   "country": "Brazil",
+   "latitude": -19.92083,
+   "longitude": -43.93778,
+   "source": "GeoNames"
+  },
+  "1122": {
+   "city": "Porto Alegre",
+   "country": "Brazil",
+   "latitude": -30.03283,
+   "longitude": -51.23019,
+   "source": "GeoNames"
+  },
+  "1127": {
+   "city": "Santos",
+   "country": "Brazil",
+   "latitude": -23.96083,
+   "longitude": -46.33361,
+   "source": "GeoNames"
+  },
+  "1132": {
+   "city": "Aracaju",
+   "country": "Brazil",
+   "latitude": -10.91111,
+   "longitude": -37.07167,
+   "source": "GeoNames"
+  },
+  "1143": {
+   "city": "Edinburgh",
+   "country": "Scotland",
+   "latitude": 55.95206,
+   "longitude": -3.19648,
+   "source": "GeoNames"
+  },
+  "1144": {
+   "city": "Glasgow",
+   "country": "Scotland",
+   "latitude": 55.86515,
+   "longitude": -4.25763,
+   "source": "GeoNames"
+  },
+  "1167": {
+   "city": "Livingston",
+   "country": "Scotland",
+   "latitude": 55.90288,
+   "longitude": -3.52261,
+   "source": "GeoNames"
+  },
+  "1183": {
+   "city": "Guayaquil",
+   "country": "Ecuador",
+   "latitude": -2.19616,
+   "longitude": -79.88621,
+   "source": "GeoNames"
+  },
+  "1186": {
+   "city": "Caracas",
+   "country": "Venezuela",
+   "latitude": 10.48801,
+   "longitude": -66.87919,
+   "source": "GeoNames"
+  },
+  "1187": {
+   "city": "Algiers",
+   "country": "Algeria",
+   "latitude": 36.73225,
+   "longitude": 3.08746,
+   "source": "GeoNames"
+  },
+  "1188": {
+   "city": "Luanda",
+   "country": "Angola",
+   "latitude": -8.83682,
+   "longitude": 13.23432,
+   "source": "GeoNames"
+  },
+  "1191": {
+   "city": "Ouagadougou",
+   "country": "Burkina Faso",
+   "latitude": 12.36566,
+   "longitude": -1.53388,
+   "source": "GeoNames"
+  },
+  "1193": {
+   "city": "Yaoundé",
+   "country": "Cameroon",
+   "latitude": 3.86667,
+   "longitude": 11.51667,
+   "source": "GeoNames"
+  },
+  "1198": {
+   "city": "Abidjan",
+   "country": "Ivory Coast",
+   "latitude": 5.35444,
+   "longitude": -4.00167,
+   "source": "GeoNames"
+  },
+  "1200": {
+   "city": "Cairo",
+   "country": "Egypt",
+   "latitude": 30.06263,
+   "longitude": 31.24967,
+   "source": "GeoNames"
+  },
+  "1204": {
+   "city": "Banjul",
+   "country": "Gambia",
+   "latitude": 13.45274,
+   "longitude": -16.57803,
+   "source": "GeoNames"
+  },
+  "1205": {
+   "city": "Accra",
+   "country": "Ghana",
+   "latitude": 5.55602,
+   "longitude": -0.1969,
+   "source": "GeoNames"
+  },
+  "1206": {
+   "city": "Bissau",
+   "country": "Guinea-Bissau",
+   "latitude": 11.86357,
+   "longitude": -15.59767,
+   "source": "GeoNames"
+  },
+  "1207": {
+   "city": "Conakry",
+   "country": "Guinea",
+   "latitude": 9.53795,
+   "longitude": -13.67729,
+   "source": "GeoNames"
+  },
+  "1214": {
+   "city": "Bamako",
+   "country": "Mali",
+   "latitude": 12.60915,
+   "longitude": -7.97522,
+   "source": "GeoNames"
+  },
+  "1221": {
+   "city": "Lagos",
+   "country": "Nigeria",
+   "latitude": 6.45407,
+   "longitude": 3.39467,
+   "source": "GeoNames"
+  },
+  "1224": {
+   "city": "Dakar",
+   "country": "Senegal",
+   "latitude": 14.6937,
+   "longitude": -17.44406,
+   "source": "GeoNames"
+  },
+  "1226": {
+   "city": "Freetown",
+   "country": "Sierra Leone",
+   "latitude": 8.48714,
+   "longitude": -13.2356,
+   "source": "GeoNames"
+  },
+  "1236": {
+   "city": "Kinshasa",
+   "country": "DR Congo",
+   "latitude": -4.32758,
+   "longitude": 15.31357,
+   "source": "GeoNames"
+  },
+  "1295": {
+   "city": "Jakarta",
+   "country": "Indonesia",
+   "latitude": -6.21462,
+   "longitude": 106.84513,
+   "source": "GeoNames"
+  },
+  "1300": {
+   "city": "Almaty",
+   "country": "Kazakhstan",
+   "latitude": 43.25249,
+   "longitude": 76.9115,
+   "source": "GeoNames"
+  },
+  "1303": {
+   "city": "Kuwait City",
+   "country": "Kuwait",
+   "latitude": 29.367,
+   "longitude": 47.97429,
+   "source": "GeoNames"
+  },
+  "1324": {
+   "city": "Abu Dhabi",
+   "country": "United Arab Emirates",
+   "latitude": 24.45118,
+   "longitude": 54.39696,
+   "source": "GeoNames"
+  },
+  "1330": {
+   "city": "Sydney",
+   "country": "Australia",
+   "latitude": -33.86785,
+   "longitude": 151.20732,
+   "source": "GeoNames"
+  },
+  "1332": {
+   "city": "Brisbane",
+   "country": "Australia",
+   "latitude": -27.46794,
+   "longitude": 153.02809,
+   "source": "GeoNames"
+  },
+  "1349": {
+   "city": "São José dos Campos",
+   "country": "Brazil",
+   "latitude": -23.17944,
+   "longitude": -45.88694,
+   "source": "GeoNames"
+  },
+  "1370": {
+   "city": "Douala",
+   "country": "Cameroon",
+   "latitude": 4.04827,
+   "longitude": 9.70428,
+   "source": "GeoNames"
+  },
+  "1395": {
+   "city": "Zéralda",
+   "country": "Algeria",
+   "latitude": 36.71169,
+   "longitude": 2.84244,
+   "source": "GeoNames"
+  },
+  "1418": {
+   "city": "Gateshead",
+   "country": "England",
+   "latitude": 54.96209,
+   "longitude": -1.60168,
+   "source": "GeoNames"
+  },
+  "1426": {
+   "city": "Northwich",
+   "country": "England",
+   "latitude": 53.25882,
+   "longitude": -2.52025,
+   "source": "GeoNames"
+  },
+  "1429": {
+   "city": "Southport",
+   "country": "England",
+   "latitude": 53.64581,
+   "longitude": -3.01008,
+   "source": "GeoNames"
+  },
+  "1443": {
+   "city": "Enfield",
+   "country": "England",
+   "latitude": 51.65147,
+   "longitude": -0.08497,
+   "source": "GeoNames"
+  },
+  "1451": {
+   "city": "Chelmsford",
+   "country": "England",
+   "latitude": 51.73575,
+   "longitude": 0.46958,
+   "source": "GeoNames"
+  },
+  "1466": {
+   "city": "Kingston upon Thames",
+   "country": "England",
+   "latitude": 51.41259,
+   "longitude": -0.2974,
+   "source": "GeoNames"
+  },
+  "1483": {
+   "city": "São Paulo",
+   "country": "Brazil",
+   "latitude": -23.5475,
+   "longitude": -46.63611,
+   "source": "GeoNames"
+  },
+  "1513": {
+   "city": "Mar del Plata",
+   "country": "Argentina",
+   "latitude": -38.00042,
+   "longitude": -57.5562,
+   "source": "GeoNames"
+  },
+  "1523": {
+   "city": "Miami",
+   "country": "USA",
+   "latitude": 25.77427,
+   "longitude": -80.19366,
+   "source": "GeoNames"
+  },
+  "1550": {
+   "city": "Fuenlabrada",
+   "country": "Spain",
+   "latitude": 40.28419,
+   "longitude": -3.79415,
+   "source": "GeoNames"
+  },
+  "1627": {
+   "city": "Kragujevac",
+   "country": "Serbia",
+   "latitude": 44.01667,
+   "longitude": 20.91667,
+   "source": "GeoNames"
+  },
+  "1666": {
+   "city": "Brasília",
+   "country": "Brazil",
+   "latitude": -15.77972,
+   "longitude": -47.92972,
+   "source": "GeoNames"
+  },
+  "1714": {
+   "city": "Seinäjoki",
+   "country": "Finland",
+   "latitude": 62.79446,
+   "longitude": 22.82822,
+   "source": "GeoNames"
+  },
+  "1818": {
+   "city": "Volos",
+   "country": "Greece",
+   "latitude": 39.36923,
+   "longitude": 22.94769,
+   "source": "GeoNames"
+  },
+  "1901": {
+   "city": "Batman",
+   "country": "Türkiye",
+   "latitude": 37.88738,
+   "longitude": 41.13221,
+   "source": "GeoNames"
+  },
+  "1995": {
+   "city": "Nikšić",
+   "country": "Montenegro",
+   "latitude": 42.7731,
+   "longitude": 18.94446,
+   "source": "GeoNames"
+  },
+  "1997": {
+   "city": "Smederevo",
+   "country": "Serbia",
+   "latitude": 44.66436,
+   "longitude": 20.92763,
+   "source": "GeoNames"
+  },
+  "2201": {
+   "city": "Novi Pazar",
+   "country": "Serbia",
+   "latitude": 43.13667,
+   "longitude": 20.51222,
+   "source": "GeoNames"
+  },
+  "2204": {
+   "city": "Požarevac",
+   "country": "Serbia",
+   "latitude": 44.62133,
+   "longitude": 21.18782,
+   "source": "GeoNames"
+  },
+  "2228": {
+   "city": "Koper",
+   "country": "Slovenia",
+   "latitude": 45.5482,
+   "longitude": 13.72963,
+   "source": "GeoNames"
+  },
+  "2315": {
+   "city": "Franca",
+   "country": "Brazil",
+   "latitude": -20.53861,
+   "longitude": -47.40083,
+   "source": "GeoNames"
+  },
+  "2369": {
+   "city": "Uberlândia",
+   "country": "Brazil",
+   "latitude": -18.91861,
+   "longitude": -48.27722,
+   "source": "GeoNames"
+  },
+  "2404": {
+   "city": "Barranquilla",
+   "country": "Colombia",
+   "latitude": 10.96854,
+   "longitude": -74.78132,
+   "source": "GeoNames"
+  },
+  "2416": {
+   "city": "Tuluá",
+   "country": "Colombia",
+   "latitude": 4.08484,
+   "longitude": -76.19548,
+   "source": "GeoNames"
+  },
+  "2450": {
+   "city": "Paysandú",
+   "country": "Uruguay",
+   "latitude": -32.3171,
+   "longitude": -58.08072,
+   "source": "GeoNames"
+  },
+  "2509": {
+   "city": "Guarulhos",
+   "country": "Brazil",
+   "latitude": -23.46278,
+   "longitude": -46.53333,
+   "source": "GeoNames"
+  },
+  "2515": {
+   "city": "Taubaté",
+   "country": "Brazil",
+   "latitude": -23.02639,
+   "longitude": -45.55528,
+   "source": "GeoNames"
+  },
+  "2517": {
+   "city": "Foz do Iguaçu",
+   "country": "Brazil",
+   "latitude": -25.54778,
+   "longitude": -54.58806,
+   "source": "GeoNames"
+  },
+  "2520": {
+   "city": "Nova Iguaçu",
+   "country": "Brazil",
+   "latitude": -22.75917,
+   "longitude": -43.45111,
+   "source": "GeoNames"
+  },
+  "2600": {
+   "city": "Venda Nova do Imigrante",
+   "country": "Brazil",
+   "latitude": -20.32693,
+   "longitude": -41.13427,
+   "source": "GeoNames"
+  },
+  "2622": {
+   "city": "São Gonçalo",
+   "country": "Brazil",
+   "latitude": -22.82694,
+   "longitude": -43.05389,
+   "source": "GeoNames"
+  },
+  "2653": {
+   "city": "Apucarana",
+   "country": "Brazil",
+   "latitude": -23.55083,
+   "longitude": -51.46083,
+   "source": "GeoNames"
+  },
+  "2658": {
+   "city": "São Bernardo do Campo",
+   "country": "Brazil",
+   "latitude": -23.69389,
+   "longitude": -46.565,
+   "source": "GeoNames"
+  },
+  "2687": {
+   "city": "Planaltina",
+   "country": "Brazil",
+   "latitude": -15.45278,
+   "longitude": -47.61417,
+   "source": "GeoNames"
+  },
+  "2692": {
+   "city": "Araucária",
+   "country": "Brazil",
+   "latitude": -25.59306,
+   "longitude": -49.41028,
+   "source": "GeoNames"
+  },
+  "2705": {
+   "city": "São Vicente do Sul",
+   "country": "Brazil",
+   "latitude": -29.69167,
+   "longitude": -54.67944,
+   "source": "GeoNames"
+  },
+  "2719": {
+   "city": "Presidente Prudente",
+   "country": "Brazil",
+   "latitude": -22.12556,
+   "longitude": -51.38889,
+   "source": "GeoNames"
+  },
+  "2745": {
+   "city": "Vitória de Santo Antão",
+   "country": "Brazil",
+   "latitude": -8.11806,
+   "longitude": -35.29139,
+   "source": "GeoNames"
+  },
+  "2752": {
+   "city": "Sapiranga",
+   "country": "Brazil",
+   "latitude": -29.63806,
+   "longitude": -51.00694,
+   "source": "GeoNames"
+  },
+  "2966": {
+   "city": "Palmares",
+   "country": "Brazil",
+   "latitude": -8.68333,
+   "longitude": -35.59167,
+   "source": "GeoNames"
+  },
+  "3039": {
+   "city": "Gosford",
+   "country": "Australia",
+   "latitude": -33.4244,
+   "longitude": 151.34399,
+   "source": "GeoNames"
+  },
+  "3352": {
+   "city": "Maasmechelen",
+   "country": "Belgium",
+   "latitude": 50.96545,
+   "longitude": 5.69452,
+   "source": "GeoNames"
+  },
+  "3389": {
+   "city": "Newtownmountkennedy",
+   "country": "Ireland",
+   "latitude": 53.09052,
+   "longitude": -6.11149,
+   "source": "GeoNames"
+  },
+  "3473": {
+   "city": "Požega",
+   "country": "Croatia",
+   "latitude": 45.34028,
+   "longitude": 17.68528,
+   "source": "GeoNames"
+  },
+  "3683": {
+   "city": "Białystok",
+   "country": "Poland",
+   "latitude": 53.13333,
+   "longitude": 23.16433,
+   "source": "GeoNames"
+  },
+  "3727": {
+   "city": "Grajewo",
+   "country": "Poland",
+   "latitude": 53.64728,
+   "longitude": 22.45537,
+   "source": "GeoNames"
+  },
+  "3779": {
+   "city": "Abrantes",
+   "country": "Portugal",
+   "latitude": 39.46667,
+   "longitude": -8.2,
+   "source": "GeoNames"
+  },
+  "3852": {
+   "city": "Castro Daire",
+   "country": "Portugal",
+   "latitude": 40.8984,
+   "longitude": -7.93381,
+   "source": "GeoNames"
+  },
+  "3944": {
+   "city": "Asker",
+   "country": "Norway",
+   "latitude": 59.83333,
+   "longitude": 10.43721,
+   "source": "GeoNames"
+  },
+  "4022": {
+   "city": "Osaka",
+   "country": "Japan",
+   "latitude": 34.69379,
+   "longitude": 135.50107,
+   "source": "GeoNames"
+  },
+  "4060": {
+   "city": "Kasugai",
+   "country": "Japan",
+   "latitude": 35.24762,
+   "longitude": 136.97229,
+   "source": "GeoNames"
+  },
+  "4123": {
+   "city": "Abiko",
+   "country": "Japan",
+   "latitude": 35.86667,
+   "longitude": 140.01667,
+   "source": "GeoNames"
+  },
+  "4253": {
+   "city": "Fukuyama",
+   "country": "Japan",
+   "latitude": 34.48333,
+   "longitude": 133.36667,
+   "source": "GeoNames"
+  },
+  "4261": {
+   "city": "Hiroshima",
+   "country": "Japan",
+   "latitude": 34.4,
+   "longitude": 132.45,
+   "source": "GeoNames"
+  },
+  "4458": {
+   "city": "Tokyo",
+   "country": "Japan",
+   "latitude": 35.6895,
+   "longitude": 139.69171,
+   "source": "GeoNames"
+  },
+  "4782": {
+   "city": "Setagaya",
+   "country": "Japan",
+   "latitude": 35.64188,
+   "longitude": 139.64715,
+   "source": "GeoNames"
+  },
+  "4790": {
+   "city": "Nishitokyo",
+   "country": "Japan",
+   "latitude": 35.73355,
+   "longitude": 139.54761,
+   "source": "GeoNames"
+  },
+  "5033": {
+   "city": "Oslo",
+   "country": "Norway",
+   "latitude": 59.91273,
+   "longitude": 10.74609,
+   "source": "GeoNames"
+  },
+  "5037": {
+   "city": "Tromsø",
+   "country": "Norway",
+   "latitude": 69.6489,
+   "longitude": 18.95508,
+   "source": "GeoNames"
+  },
+  "5038": {
+   "city": "Trondheim",
+   "country": "Norway",
+   "latitude": 63.43049,
+   "longitude": 10.39506,
+   "source": "GeoNames"
+  },
+  "5039": {
+   "city": "Drammen",
+   "country": "Norway",
+   "latitude": 59.74389,
+   "longitude": 10.20449,
+   "source": "GeoNames"
+  },
+  "5044": {
+   "city": "Ålesund",
+   "country": "Norway",
+   "latitude": 62.47225,
+   "longitude": 6.15492,
+   "source": "GeoNames"
+  },
+  "5081": {
+   "city": "Girona",
+   "country": "Spain",
+   "latitude": 41.98311,
+   "longitude": 2.82493,
+   "source": "GeoNames"
+  },
+  "5101": {
+   "city": "Vilassar de Mar",
+   "country": "Spain",
+   "latitude": 41.50507,
+   "longitude": 2.39227,
+   "source": "GeoNames"
+  },
+  "5149": {
+   "city": "Ciutadella de Menorca",
+   "country": "Spain",
+   "latitude": 40.00112,
+   "longitude": 3.84144,
+   "source": "GeoNames"
+  },
+  "5160": {
+   "city": "Llucmajor",
+   "country": "Spain",
+   "latitude": 39.49093,
+   "longitude": 2.89108,
+   "source": "GeoNames"
+  },
+  "5229": {
+   "city": "Guadalajara",
+   "country": "Spain",
+   "latitude": 40.62862,
+   "longitude": -3.16185,
+   "source": "GeoNames"
+  },
+  "5331": {
+   "city": "Jesi",
+   "country": "Italy",
+   "latitude": 43.52142,
+   "longitude": 13.24368,
+   "source": "GeoNames"
+  },
+  "5381": {
+   "city": "Lissone",
+   "country": "Italy",
+   "latitude": 45.61236,
+   "longitude": 9.23985,
+   "source": "GeoNames"
+  },
+  "5418": {
+   "city": "Almere",
+   "country": "Netherlands",
+   "latitude": 52.37025,
+   "longitude": 5.21413,
+   "source": "GeoNames"
+  },
+  "5424": {
+   "city": "Amstelveen",
+   "country": "Netherlands",
+   "latitude": 52.30083,
+   "longitude": 4.86389,
+   "source": "GeoNames"
+  },
+  "5431": {
+   "city": "Purmerend",
+   "country": "Netherlands",
+   "latitude": 52.505,
+   "longitude": 4.95972,
+   "source": "GeoNames"
+  },
+  "5442": {
+   "city": "Beverwijk",
+   "country": "Netherlands",
+   "latitude": 52.48333,
+   "longitude": 4.65694,
+   "source": "GeoNames"
+  },
+  "5445": {
+   "city": "Delft",
+   "country": "Netherlands",
+   "latitude": 52.00667,
+   "longitude": 4.35556,
+   "source": "GeoNames"
+  },
+  "5469": {
+   "city": "Vlissingen",
+   "country": "Netherlands",
+   "latitude": 51.4425,
+   "longitude": 3.57361,
+   "source": "GeoNames"
+  },
+  "5482": {
+   "city": "Hengelo",
+   "country": "Netherlands",
+   "latitude": 52.26583,
+   "longitude": 6.79306,
+   "source": "GeoNames"
+  },
+  "5677": {
+   "city": "Heiloo",
+   "country": "Netherlands",
+   "latitude": 52.60252,
+   "longitude": 4.68815,
+   "source": "GeoNames"
+  },
+  "5799": {
+   "city": "Ingolstadt",
+   "country": "Germany",
+   "latitude": 48.76508,
+   "longitude": 11.42372,
+   "source": "GeoNames"
+  },
+  "5830": {
+   "city": "Heidelberg",
+   "country": "Germany",
+   "latitude": 49.40768,
+   "longitude": 8.69079,
+   "source": "GeoNames"
+  },
+  "5833": {
+   "city": "Heilbronn",
+   "country": "Germany",
+   "latitude": 49.13995,
+   "longitude": 9.22054,
+   "source": "GeoNames"
+  },
+  "5962": {
+   "city": "Mülheim an der Ruhr",
+   "country": "Germany",
+   "latitude": 51.43218,
+   "longitude": 6.87967,
+   "source": "GeoNames"
+  },
+  "6132": {
+   "city": "Vénissieux",
+   "country": "France",
+   "latitude": 45.69706,
+   "longitude": 4.88593,
+   "source": "GeoNames"
+  },
+  "6145": {
+   "city": "Mâcon",
+   "country": "France",
+   "latitude": 46.31407,
+   "longitude": 4.82823,
+   "source": "GeoNames"
+  },
+  "6195": {
+   "city": "Saint-Denis",
+   "country": "Réunion",
+   "latitude": -20.88231,
+   "longitude": 55.4504,
+   "source": "GeoNames"
+  },
+  "6462": {
+   "city": "Azul",
+   "country": "Argentina",
+   "latitude": -36.77803,
+   "longitude": -59.85848,
+   "source": "GeoNames"
+  },
+  "6575": {
+   "city": "Tucson",
+   "country": "USA",
+   "latitude": 32.22174,
+   "longitude": -110.92648,
+   "source": "GeoNames"
+  },
+  "6577": {
+   "city": "New York City",
+   "country": "USA",
+   "latitude": 40.71427,
+   "longitude": -74.00597,
+   "source": "GeoNames"
+  },
+  "6606": {
+   "city": "Anchorage",
+   "country": "USA",
+   "latitude": 61.21806,
+   "longitude": -149.90028,
+   "source": "GeoNames"
+  },
+  "6607": {
+   "city": "Honolulu",
+   "country": "USA",
+   "latitude": 21.30694,
+   "longitude": -157.85833,
+   "source": "GeoNames"
+  },
+  "7624": {
+   "city": "Linz",
+   "country": "Austria",
+   "latitude": 48.30639,
+   "longitude": 14.28611,
+   "source": "GeoNames"
+  },
+  "7626": {
+   "city": "Vienna",
+   "country": "Austria",
+   "latitude": 48.20849,
+   "longitude": 16.37208,
+   "source": "GeoNames"
+  },
+  "7627": {
+   "city": "Graz",
+   "country": "Austria",
+   "latitude": 47.06733,
+   "longitude": 15.44197,
+   "source": "GeoNames"
+  },
+  "7660": {
+   "city": "Ruse",
+   "country": "Bulgaria",
+   "latitude": 43.84872,
+   "longitude": 25.9534,
+   "source": "GeoNames"
+  },
+  "7670": {
+   "city": "Split",
+   "country": "Croatia",
+   "latitude": 43.50891,
+   "longitude": 16.43915,
+   "source": "GeoNames"
+  },
+  "7672": {
+   "city": "Zagreb",
+   "country": "Croatia",
+   "latitude": 45.81444,
+   "longitude": 15.97798,
+   "source": "GeoNames"
+  },
+  "7735": {
+   "city": "Tbilisi",
+   "country": "Georgia",
+   "latitude": 41.69143,
+   "longitude": 44.83412,
+   "source": "GeoNames"
+  },
+  "7750": {
+   "city": "Lillehammer",
+   "country": "Norway",
+   "latitude": 61.11514,
+   "longitude": 10.46628,
+   "source": "GeoNames"
+  },
+  "7771": {
+   "city": "Athens",
+   "country": "Greece",
+   "latitude": 37.98376,
+   "longitude": 23.72784,
+   "source": "GeoNames"
+  },
+  "7775": {
+   "city": "Thessaloniki",
+   "country": "Greece",
+   "latitude": 40.64072,
+   "longitude": 22.93493,
+   "source": "GeoNames"
+  },
+  "7785": {
+   "city": "Budapest",
+   "country": "Hungary",
+   "latitude": 47.49835,
+   "longitude": 19.04045,
+   "source": "GeoNames"
+  },
+  "7796": {
+   "city": "Reykjavík",
+   "country": "Iceland",
+   "latitude": 64.13548,
+   "longitude": -21.89541,
+   "source": "GeoNames"
+  },
+  "7831": {
+   "city": "Luxembourg",
+   "country": "Luxembourg",
+   "latitude": 49.60982,
+   "longitude": 6.13268,
+   "source": "GeoNames"
+  },
+  "7875": {
+   "city": "Warszawa",
+   "country": "Poland",
+   "latitude": 52.22977,
+   "longitude": 21.01178,
+   "source": "GeoNames"
+  },
+  "7877": {
+   "city": "Gdańsk",
+   "country": "Poland",
+   "latitude": 54.35227,
+   "longitude": 18.64912,
+   "source": "GeoNames"
+  },
+  "7917": {
+   "city": "Larvik",
+   "country": "Norway",
+   "latitude": 59.05328,
+   "longitude": 10.03517,
+   "source": "GeoNames"
+  },
+  "7921": {
+   "city": "Sola",
+   "country": "Norway",
+   "latitude": 58.88854,
+   "longitude": 5.65285,
+   "source": "GeoNames"
+  },
+  "7955": {
+   "city": "Bratislava",
+   "country": "Slovakia",
+   "latitude": 48.14816,
+   "longitude": 17.10674,
+   "source": "GeoNames"
+  },
+  "7974": {
+   "city": "Celje",
+   "country": "Slovenia",
+   "latitude": 46.23092,
+   "longitude": 15.26044,
+   "source": "GeoNames"
+  },
+  "7977": {
+   "city": "Murska Sobota",
+   "country": "Slovenia",
+   "latitude": 46.66264,
+   "longitude": 16.16643,
+   "source": "GeoNames"
+  },
+  "7980": {
+   "city": "Bern",
+   "country": "Switzerland",
+   "latitude": 46.94809,
+   "longitude": 7.44744,
+   "source": "GeoNames"
+  },
+  "7982": {
+   "city": "Lausanne",
+   "country": "Switzerland",
+   "latitude": 46.516,
+   "longitude": 6.63282,
+   "source": "GeoNames"
+  },
+  "7983": {
+   "city": "Geneva",
+   "country": "Switzerland",
+   "latitude": 46.20222,
+   "longitude": 6.14569,
+   "source": "GeoNames"
+  },
+  "7985": {
+   "city": "Luzern",
+   "country": "Switzerland",
+   "latitude": 47.05048,
+   "longitude": 8.30635,
+   "source": "GeoNames"
+  },
+  "7990": {
+   "city": "İstanbul",
+   "country": "Türkiye",
+   "latitude": 41.01384,
+   "longitude": 28.94966,
+   "source": "GeoNames"
+  },
+  "7993": {
+   "city": "İzmir",
+   "country": "Türkiye",
+   "latitude": 38.41273,
+   "longitude": 27.13838,
+   "source": "GeoNames"
+  },
+  "8003": {
+   "city": "Lutsk",
+   "country": "Ukraine",
+   "latitude": 50.75784,
+   "longitude": 25.35024,
+   "source": "GeoNames"
+  },
+  "8009": {
+   "city": "Odesa",
+   "country": "Ukraine",
+   "latitude": 46.48572,
+   "longitude": 30.74383,
+   "source": "GeoNames"
+  },
+  "8046": {
+   "city": "Čačak",
+   "country": "Serbia",
+   "latitude": 43.89139,
+   "longitude": 20.34972,
+   "source": "GeoNames"
+  },
+  "8050": {
+   "city": "Niš",
+   "country": "Serbia",
+   "latitude": 43.32472,
+   "longitude": 21.90333,
+   "source": "GeoNames"
+  },
+  "8051": {
+   "city": "Podgorica",
+   "country": "Montenegro",
+   "latitude": 42.44124,
+   "longitude": 19.26309,
+   "source": "GeoNames"
+  },
+  "8052": {
+   "city": "Belgrade",
+   "country": "Serbia",
+   "latitude": 44.80401,
+   "longitude": 20.46513,
+   "source": "GeoNames"
+  },
+  "8656": {
+   "city": "Rubí",
+   "country": "Spain",
+   "latitude": 41.49226,
+   "longitude": 2.03305,
+   "source": "GeoNames"
+  },
+  "8829": {
+   "city": "Beberibe",
+   "country": "Brazil",
+   "latitude": -4.17972,
+   "longitude": -38.13056,
+   "source": "GeoNames"
+  },
+  "9032": {
+   "city": "Resistencia",
+   "country": "Argentina",
+   "latitude": -27.46363,
+   "longitude": -58.98665,
+   "source": "GeoNames"
+  },
+  "9048": {
+   "city": "Santiago del Estero",
+   "country": "Argentina",
+   "latitude": -27.80047,
+   "longitude": -64.26285,
+   "source": "GeoNames"
+  },
+  "9144": {
+   "city": "Colombes",
+   "country": "France",
+   "latitude": 48.91882,
+   "longitude": 2.25404,
+   "source": "GeoNames"
+  },
+  "9150": {
+   "city": "Les Lilas",
+   "country": "France",
+   "latitude": 48.88,
+   "longitude": 2.416,
+   "source": "GeoNames"
+  },
+  "9172": {
+   "city": "Gondomar",
+   "country": "Portugal",
+   "latitude": 41.14454,
+   "longitude": -8.53223,
+   "source": "GeoNames"
+  },
+  "9176": {
+   "city": "Palencia",
+   "country": "Spain",
+   "latitude": 42.00955,
+   "longitude": -4.52406,
+   "source": "GeoNames"
+  },
+  "9189": {
+   "city": "Tarragona",
+   "country": "Spain",
+   "latitude": 41.11905,
+   "longitude": 1.24544,
+   "source": "GeoNames"
+  },
+  "9190": {
+   "city": "L'Hospitalet de Llobregat",
+   "country": "Spain",
+   "latitude": 41.35967,
+   "longitude": 2.10028,
+   "source": "GeoNames"
+  },
+  "9202": {
+   "city": "Alzira",
+   "country": "Spain",
+   "latitude": 39.15,
+   "longitude": -0.43333,
+   "source": "GeoNames"
+  },
+  "9209": {
+   "city": "Alcalá de Henares",
+   "country": "Spain",
+   "latitude": 40.48205,
+   "longitude": -3.35996,
+   "source": "GeoNames"
+  },
+  "9230": {
+   "city": "Reus",
+   "country": "Spain",
+   "latitude": 41.15612,
+   "longitude": 1.10687,
+   "source": "GeoNames"
+  },
+  "9268": {
+   "city": "Ortigosa del Monte",
+   "country": "Spain",
+   "latitude": 40.84182,
+   "longitude": -4.17724,
+   "source": "GeoNames"
+  },
+  "9270": {
+   "city": "Sanlúcar de Barrameda",
+   "country": "Spain",
+   "latitude": 36.77808,
+   "longitude": -6.3515,
+   "source": "GeoNames"
+  },
+  "9295": {
+   "city": "Orihuela",
+   "country": "Spain",
+   "latitude": 38.08483,
+   "longitude": -0.94401,
+   "source": "GeoNames"
+  },
+  "9358": {
+   "city": "Wigan",
+   "country": "England",
+   "latitude": 53.54296,
+   "longitude": -2.63706,
+   "source": "GeoNames"
+  },
+  "9376": {
+   "city": "Durham",
+   "country": "England",
+   "latitude": 54.77676,
+   "longitude": -1.57566,
+   "source": "GeoNames"
+  },
+  "9377": {
+   "city": "Burton on Trent",
+   "country": "England",
+   "latitude": 52.80728,
+   "longitude": -1.64263,
+   "source": "GeoNames"
+  },
+  "9386": {
+   "city": "London",
+   "country": "England",
+   "latitude": 51.50853,
+   "longitude": -0.12574,
+   "source": "GeoNames"
+  },
+  "9486": {
+   "city": "Wishaw",
+   "country": "Scotland",
+   "latitude": 55.76667,
+   "longitude": -3.91667,
+   "source": "GeoNames"
+  },
+  "9525": {
+   "city": "Linlithgow",
+   "country": "Scotland",
+   "latitude": 55.97639,
+   "longitude": -3.60364,
+   "source": "GeoNames"
+  },
+  "9594": {
+   "city": "Esmeraldas",
+   "country": "Ecuador",
+   "latitude": 0.9592,
+   "longitude": -79.65397,
+   "source": "GeoNames"
+  },
+  "9682": {
+   "city": "Novomoskovsk",
+   "country": "Ukraine",
+   "latitude": 48.62893,
+   "longitude": 35.2589,
+   "source": "GeoNames"
+  },
+  "9969": {
+   "city": "Lienz",
+   "country": "Austria",
+   "latitude": 46.8289,
+   "longitude": 12.76903,
+   "source": "GeoNames"
+  },
+  "9974": {
+   "city": "Kufstein",
+   "country": "Austria",
+   "latitude": 47.58333,
+   "longitude": 12.16667,
+   "source": "GeoNames"
+  },
+  "9979": {
+   "city": "Dornbirn",
+   "country": "Austria",
+   "latitude": 47.41427,
+   "longitude": 9.74195,
+   "source": "GeoNames"
+  },
+  "10617": {
+   "city": "Tuxtla Gutiérrez",
+   "country": "Mexico",
+   "latitude": 16.75357,
+   "longitude": -93.11578,
+   "source": "GeoNames"
+  },
+  "10678": {
+   "city": "Schaffhausen",
+   "country": "Switzerland",
+   "latitude": 47.69732,
+   "longitude": 8.63493,
+   "source": "GeoNames"
+  },
+  "10767": {
+   "city": "Rüti",
+   "country": "Switzerland",
+   "latitude": 47.25603,
+   "longitude": 8.85552,
+   "source": "GeoNames"
+  },
+  "11025": {
+   "city": "Regensburg",
+   "country": "Germany",
+   "latitude": 49.01513,
+   "longitude": 12.10161,
+   "source": "GeoNames"
+  },
+  "11067": {
+   "city": "Rieti",
+   "country": "Italy",
+   "latitude": 42.40476,
+   "longitude": 12.85735,
+   "source": "GeoNames"
+  },
+  "11145": {
+   "city": "Granollers",
+   "country": "Spain",
+   "latitude": 41.60797,
+   "longitude": 2.28773,
+   "source": "GeoNames"
+  },
+  "11203": {
+   "city": "Alcalá de Guadaíra",
+   "country": "Spain",
+   "latitude": 37.33791,
+   "longitude": -5.83951,
+   "source": "GeoNames"
+  },
+  "11220": {
+   "city": "Agoitz",
+   "country": "Spain",
+   "latitude": 42.78633,
+   "longitude": -1.37252,
+   "source": "GeoNames"
+  },
+  "11923": {
+   "city": "Þorlákshöfn",
+   "country": "Iceland",
+   "latitude": 63.85591,
+   "longitude": -21.38337,
+   "source": "GeoNames"
+  },
+  "11972": {
+   "city": "Modi'in",
+   "country": "Israel",
+   "latitude": 31.89385,
+   "longitude": 35.01504,
+   "source": "GeoNames"
+  },
+  "12073": {
+   "city": "Stourbridge",
+   "country": "England",
+   "latitude": 52.45608,
+   "longitude": -2.14317,
+   "source": "GeoNames"
+  },
+  "12100": {
+   "city": "Lancaster",
+   "country": "England",
+   "latitude": 54.04649,
+   "longitude": -2.79988,
+   "source": "GeoNames"
+  },
+  "12105": {
+   "city": "Bromley",
+   "country": "England",
+   "latitude": 51.40606,
+   "longitude": 0.01519,
+   "source": "GeoNames"
+  },
+  "12112": {
+   "city": "Worthing",
+   "country": "England",
+   "latitude": 50.81795,
+   "longitude": -0.37538,
+   "source": "GeoNames"
+  },
+  "12117": {
+   "city": "Chertsey",
+   "country": "England",
+   "latitude": 51.38812,
+   "longitude": -0.50782,
+   "source": "GeoNames"
+  },
+  "12137": {
+   "city": "Monfalcone",
+   "country": "Italy",
+   "latitude": 45.80463,
+   "longitude": 13.53292,
+   "source": "GeoNames"
+  },
+  "12177": {
+   "city": "Aversa",
+   "country": "Italy",
+   "latitude": 40.97259,
+   "longitude": 14.20745,
+   "source": "GeoNames"
+  },
+  "12196": {
+   "city": "Erba",
+   "country": "Italy",
+   "latitude": 45.8088,
+   "longitude": 9.22609,
+   "source": "GeoNames"
+  },
+  "12349": {
+   "city": "Treviglio",
+   "country": "Italy",
+   "latitude": 45.52081,
+   "longitude": 9.59102,
+   "source": "GeoNames"
+  },
+  "12685": {
+   "city": "Bagno a Ripoli",
+   "country": "Italy",
+   "latitude": 43.75115,
+   "longitude": 11.32252,
+   "source": "GeoNames"
+  },
+  "12744": {
+   "city": "Gualdo Cattaneo",
+   "country": "Italy",
+   "latitude": 42.91228,
+   "longitude": 12.55666,
+   "source": "GeoNames"
+  },
+  "13000": {
+   "city": "Bibbiena",
+   "country": "Italy",
+   "latitude": 43.69876,
+   "longitude": 11.81474,
+   "source": "GeoNames"
+  },
+  "13122": {
+   "city": "Stary Oskol",
+   "country": "Russia",
+   "latitude": 51.3025,
+   "longitude": 37.84613,
+   "source": "GeoNames"
+  },
+  "13327": {
+   "city": "Vilvoorde",
+   "country": "Belgium",
+   "latitude": 50.92814,
+   "longitude": 4.42938,
+   "source": "GeoNames"
+  },
+  "13489": {
+   "city": "Uccle",
+   "country": "Belgium",
+   "latitude": 50.80225,
+   "longitude": 4.33943,
+   "source": "GeoNames"
+  },
+  "13665": {
+   "city": "Metz",
+   "country": "France",
+   "latitude": 49.11911,
+   "longitude": 6.17269,
+   "source": "GeoNames"
+  },
+  "13666": {
+   "city": "Villeurbanne",
+   "country": "France",
+   "latitude": 45.76601,
+   "longitude": 4.8795,
+   "source": "GeoNames"
+  },
+  "13669": {
+   "city": "Argenteuil",
+   "country": "France",
+   "latitude": 48.94788,
+   "longitude": 2.24744,
+   "source": "GeoNames"
+  },
+  "13670": {
+   "city": "Montreuil",
+   "country": "France",
+   "latitude": 48.86415,
+   "longitude": 2.44322,
+   "source": "GeoNames"
+  },
+  "13677": {
+   "city": "Champigny-sur-Marne",
+   "country": "France",
+   "latitude": 48.81642,
+   "longitude": 2.49366,
+   "source": "GeoNames"
+  },
+  "13692": {
+   "city": "Sarcelles",
+   "country": "France",
+   "latitude": 48.99739,
+   "longitude": 2.37821,
+   "source": "GeoNames"
+  },
+  "13693": {
+   "city": "Chambéry",
+   "country": "France",
+   "latitude": 45.56628,
+   "longitude": 5.92079,
+   "source": "GeoNames"
+  },
+  "13707": {
+   "city": "Blois",
+   "country": "France",
+   "latitude": 47.59432,
+   "longitude": 1.32912,
+   "source": "GeoNames"
+  },
+  "13716": {
+   "city": "Clichy",
+   "country": "France",
+   "latitude": 48.90018,
+   "longitude": 2.30952,
+   "source": "GeoNames"
+  },
+  "13726": {
+   "city": "Bondy",
+   "country": "France",
+   "latitude": 48.9018,
+   "longitude": 2.48931,
+   "source": "GeoNames"
+  },
+  "13727": {
+   "city": "Le Blanc-Mesnil",
+   "country": "France",
+   "latitude": 48.93872,
+   "longitude": 2.46138,
+   "source": "GeoNames"
+  },
+  "13729": {
+   "city": "Aix-les-Bains",
+   "country": "France",
+   "latitude": 45.69173,
+   "longitude": 5.90863,
+   "source": "GeoNames"
+  },
+  "13739": {
+   "city": "Mantes-la-Jolie",
+   "country": "France",
+   "latitude": 48.99048,
+   "longitude": 1.7167,
+   "source": "GeoNames"
+  },
+  "13763": {
+   "city": "Le Port",
+   "country": "Réunion",
+   "latitude": -20.93752,
+   "longitude": 55.29415,
+   "source": "GeoNames"
+  },
+  "13776": {
+   "city": "Melun",
+   "country": "France",
+   "latitude": 48.5457,
+   "longitude": 2.65356,
+   "source": "GeoNames"
+  },
+  "13781": {
+   "city": "Alfortville",
+   "country": "France",
+   "latitude": 48.80575,
+   "longitude": 2.4204,
+   "source": "GeoNames"
+  },
+  "13843": {
+   "city": "Trappes",
+   "country": "France",
+   "latitude": 48.77413,
+   "longitude": 2.01781,
+   "source": "GeoNames"
+  },
+  "13845": {
+   "city": "Villeneuve Saint-Georges",
+   "country": "France",
+   "latitude": 48.73219,
+   "longitude": 2.44925,
+   "source": "GeoNames"
+  },
+  "13859": {
+   "city": "Meyzieu",
+   "country": "France",
+   "latitude": 45.76637,
+   "longitude": 5.00277,
+   "source": "GeoNames"
+  },
+  "13864": {
+   "city": "Décines-Charpieu",
+   "country": "France",
+   "latitude": 45.76873,
+   "longitude": 4.95883,
+   "source": "GeoNames"
+  },
+  "13898": {
+   "city": "Sainte-Foy-lès-Lyon",
+   "country": "France",
+   "latitude": 45.73375,
+   "longitude": 4.80259,
+   "source": "GeoNames"
+  },
+  "13914": {
+   "city": "Longjumeau",
+   "country": "France",
+   "latitude": 48.69307,
+   "longitude": 2.29431,
+   "source": "GeoNames"
+  },
+  "13919": {
+   "city": "Denain",
+   "country": "France",
+   "latitude": 50.3293,
+   "longitude": 3.3943,
+   "source": "GeoNames"
+  },
+  "14020": {
+   "city": "Warrington",
+   "country": "England",
+   "latitude": 53.39254,
+   "longitude": -2.58024,
+   "source": "GeoNames"
+  },
+  "14156": {
+   "city": "London",
+   "country": "England",
+   "latitude": 51.50853,
+   "longitude": -0.12574,
+   "source": "GeoNames"
+  },
+  "14377": {
+   "city": "Givors",
+   "country": "France",
+   "latitude": 45.59063,
+   "longitude": 4.76878,
+   "source": "GeoNames"
+  },
+  "14580": {
+   "city": "Dachau",
+   "country": "Germany",
+   "latitude": 48.26,
+   "longitude": 11.43402,
+   "source": "GeoNames"
+  },
+  "14817": {
+   "city": "Carmelo",
+   "country": "Uruguay",
+   "latitude": -34.00023,
+   "longitude": -58.28402,
+   "source": "GeoNames"
+  },
+  "14836": {
+   "city": "Salto",
+   "country": "Uruguay",
+   "latitude": -31.38811,
+   "longitude": -57.95983,
+   "source": "GeoNames"
+  },
+  "14845": {
+   "city": "Soledad",
+   "country": "Colombia",
+   "latitude": 10.91843,
+   "longitude": -74.76459,
+   "source": "GeoNames"
+  },
+  "14878": {
+   "city": "El Tigre",
+   "country": "Venezuela",
+   "latitude": 8.88902,
+   "longitude": -64.2527,
+   "source": "GeoNames"
+  },
+  "14905": {
+   "city": "San Lorenzo",
+   "country": "Ecuador",
+   "latitude": -1.67609,
+   "longitude": -78.99725,
+   "source": "GeoNames"
+  },
+  "14914": {
+   "city": "Apartadó",
+   "country": "Colombia",
+   "latitude": 7.88299,
+   "longitude": -76.62587,
+   "source": "GeoNames"
+  },
+  "15051": {
+   "city": "Talanga",
+   "country": "Honduras",
+   "latitude": 14.4,
+   "longitude": -87.08333,
+   "source": "GeoNames"
+  },
+  "15103": {
+   "city": "Valledupar",
+   "country": "Colombia",
+   "latitude": 10.46538,
+   "longitude": -73.2531,
+   "source": "GeoNames"
+  },
+  "15499": {
+   "city": "Makurdi",
+   "country": "Nigeria",
+   "latitude": 7.73375,
+   "longitude": 8.52139,
+   "source": "GeoNames"
+  },
+  "16130": {
+   "city": "Bandiagara",
+   "country": "Mali",
+   "latitude": 14.35005,
+   "longitude": -3.61038,
+   "source": "GeoNames"
+  },
+  "16265": {
+   "city": "Bafatá",
+   "country": "Guinea-Bissau",
+   "latitude": 12.16583,
+   "longitude": -14.66167,
+   "source": "GeoNames"
+  },
+  "16901": {
+   "city": "Gualeguaychú",
+   "country": "Argentina",
+   "latitude": -33.00777,
+   "longitude": -58.51836,
+   "source": "GeoNames"
+  },
+  "17279": {
+   "city": "Mijdrecht",
+   "country": "Netherlands",
+   "latitude": 52.20667,
+   "longitude": 4.8625,
+   "source": "GeoNames"
+  },
+  "17363": {
+   "city": "Hartberg",
+   "country": "Austria",
+   "latitude": 47.28333,
+   "longitude": 15.96667,
+   "source": "GeoNames"
+  },
+  "21506": {
+   "city": "Kigoma",
+   "country": "Tanzania",
+   "latitude": -4.87694,
+   "longitude": 29.62667,
+   "source": "GeoNames"
+  },
+  "21527": {
+   "city": "Rufisque",
+   "country": "Senegal",
+   "latitude": 14.71542,
+   "longitude": -17.27334,
+   "source": "GeoNames"
+  },
+  "21529": {
+   "city": "Mbour",
+   "country": "Senegal",
+   "latitude": 14.42196,
+   "longitude": -16.96375,
+   "source": "GeoNames"
+  },
+  "25320": {
+   "city": "Hebburn",
+   "country": "England",
+   "latitude": 54.97302,
+   "longitude": -1.51546,
+   "source": "GeoNames"
+  },
+  "25340": {
+   "city": "Chigwell",
+   "country": "England",
+   "latitude": 51.61999,
+   "longitude": 0.07596,
+   "source": "GeoNames"
+  },
+  "25743": {
+   "city": "Paray-le-Monial",
+   "country": "France",
+   "latitude": 46.45457,
+   "longitude": 4.11584,
+   "source": "GeoNames"
+  },
+  "25758": {
+   "city": "Kirchheim bei München",
+   "country": "Germany",
+   "latitude": 48.17656,
+   "longitude": 11.75563,
+   "source": "GeoNames"
+  },
+  "27148": {
+   "city": "Assendelft",
+   "country": "Netherlands",
+   "latitude": 52.46833,
+   "longitude": 4.74306,
+   "source": "GeoNames"
+  },
+  "28069": {
+   "city": "Maurik",
+   "country": "Netherlands",
+   "latitude": 51.96083,
+   "longitude": 5.42222,
+   "source": "GeoNames"
+  },
+  "28087": {
+   "city": "Sittard",
+   "country": "Netherlands",
+   "latitude": 50.99833,
+   "longitude": 5.86944,
+   "source": "GeoNames"
+  },
+  "32030": {
+   "city": "Grosio",
+   "country": "Italy",
+   "latitude": 46.2997,
+   "longitude": 10.27572,
+   "source": "GeoNames"
+  },
+  "37022": {
+   "city": "Tarare",
+   "country": "France",
+   "latitude": 45.89614,
+   "longitude": 4.433,
+   "source": "GeoNames"
+  },
+  "38294": {
+   "city": "Aljustrel",
+   "country": "Portugal",
+   "latitude": 37.87759,
+   "longitude": -8.16516,
+   "source": "GeoNames"
+  },
+  "40551": {
+   "city": "Tsalenjikha",
+   "country": "Georgia",
+   "latitude": 42.60857,
+   "longitude": 42.06693,
+   "source": "GeoNames"
+  },
+  "45290": {
+   "city": "Kolašin",
+   "country": "Montenegro",
+   "latitude": 42.82229,
+   "longitude": 19.51653,
+   "source": "GeoNames"
+  },
+  "45291": {
+   "city": "Tutin",
+   "country": "Serbia",
+   "latitude": 42.99028,
+   "longitude": 20.33139,
+   "source": "GeoNames"
+  },
+  "45389": {
+   "city": "Slovenj Gradec",
+   "country": "Slovenia",
+   "latitude": 46.51088,
+   "longitude": 15.08377,
+   "source": "GeoNames"
+  },
+  "45403": {
+   "city": "Postojna",
+   "country": "Slovenia",
+   "latitude": 45.77435,
+   "longitude": 14.21528,
+   "source": "GeoNames"
+  },
+  "45617": {
+   "city": "Esplugues de Llobregat",
+   "country": "Spain",
+   "latitude": 41.37732,
+   "longitude": 2.08809,
+   "source": "GeoNames"
+  },
+  "45739": {
+   "city": "Albal",
+   "country": "Spain",
+   "latitude": 39.4,
+   "longitude": -0.41667,
+   "source": "GeoNames"
+  },
+  "45759": {
+   "city": "Berga",
+   "country": "Spain",
+   "latitude": 42.10429,
+   "longitude": 1.84628,
+   "source": "GeoNames"
+  },
+  "45821": {
+   "city": "Nigrán",
+   "country": "Spain",
+   "latitude": 42.14153,
+   "longitude": -8.80656,
+   "source": "GeoNames"
+  },
+  "45988": {
+   "city": "Puebla de Alfindén",
+   "country": "Spain",
+   "latitude": 41.63188,
+   "longitude": -0.75154,
+   "source": "GeoNames"
+  },
+  "46030": {
+   "city": "Tavernes de la Valldigna",
+   "country": "Spain",
+   "latitude": 39.07195,
+   "longitude": -0.26623,
+   "source": "GeoNames"
+  },
+  "46035": {
+   "city": "Torrent",
+   "country": "Spain",
+   "latitude": 39.43705,
+   "longitude": -0.46546,
+   "source": "GeoNames"
+  },
+  "46094": {
+   "city": "Catral",
+   "country": "Spain",
+   "latitude": 38.16061,
+   "longitude": -0.80209,
+   "source": "GeoNames"
+  },
+  "49045": {
+   "city": "Ribeira de Pena",
+   "country": "Portugal",
+   "latitude": 41.52147,
+   "longitude": -7.80237,
+   "source": "GeoNames"
+  },
+  "49168": {
+   "city": "Saint-Avold",
+   "country": "France",
+   "latitude": 49.10465,
+   "longitude": 6.70402,
+   "source": "GeoNames"
+  },
+  "49263": {
+   "city": "Guilherand-Granges",
+   "country": "France",
+   "latitude": 44.93278,
+   "longitude": 4.87372,
+   "source": "GeoNames"
+  },
+  "49422": {
+   "city": "Meulan",
+   "country": "France",
+   "latitude": 49.00768,
+   "longitude": 1.90602,
+   "source": "GeoNames"
+  },
+  "49703": {
+   "city": "Écully",
+   "country": "France",
+   "latitude": 45.77437,
+   "longitude": 4.77758,
+   "source": "GeoNames"
+  },
+  "49716": {
+   "city": "Pierre-Bénite",
+   "country": "France",
+   "latitude": 45.70359,
+   "longitude": 4.82424,
+   "source": "GeoNames"
+  },
+  "50172": {
+   "city": "Lutterworth",
+   "country": "England",
+   "latitude": 52.45634,
+   "longitude": -1.20218,
+   "source": "GeoNames"
+  },
+  "50242": {
+   "city": "Bernau bei Berlin",
+   "country": "Germany",
+   "latitude": 52.67982,
+   "longitude": 13.58708,
+   "source": "GeoNames"
+  },
+  "50382": {
+   "city": "Gelnhausen",
+   "country": "Germany",
+   "latitude": 50.20164,
+   "longitude": 9.18742,
+   "source": "GeoNames"
+  },
+  "50690": {
+   "city": "Gummersbach",
+   "country": "Germany",
+   "latitude": 51.02608,
+   "longitude": 7.56473,
+   "source": "GeoNames"
+  },
+  "50719": {
+   "city": "Neuendettelsau",
+   "country": "Germany",
+   "latitude": 49.28333,
+   "longitude": 10.78333,
+   "source": "GeoNames"
+  },
+  "50814": {
+   "city": "Saarlouis",
+   "country": "Germany",
+   "latitude": 49.31366,
+   "longitude": 6.75154,
+   "source": "GeoNames"
+  },
+  "51606": {
+   "city": "Sursee",
+   "country": "Switzerland",
+   "latitude": 47.17088,
+   "longitude": 8.11113,
+   "source": "GeoNames"
+  },
+  "51879": {
+   "city": "Bechem",
+   "country": "Ghana",
+   "latitude": 7.09034,
+   "longitude": -2.02498,
+   "source": "GeoNames"
+  },
+  "52401": {
+   "city": "Bangolo",
+   "country": "Ivory Coast",
+   "latitude": 7.01232,
+   "longitude": -7.48639,
+   "source": "GeoNames"
+  },
+  "52458": {
+   "city": "Stockholm",
+   "country": "Sweden",
+   "latitude": 59.32938,
+   "longitude": 18.06871,
+   "source": "GeoNames"
+  },
+  "53502": {
+   "city": "Cupar",
+   "country": "Scotland",
+   "latitude": 56.31876,
+   "longitude": -3.01204,
+   "source": "GeoNames"
+  },
+  "54751": {
+   "city": "Gevelsberg",
+   "country": "Germany",
+   "latitude": 51.31971,
+   "longitude": 7.3392,
+   "source": "GeoNames"
+  },
+  "56167": {
+   "city": "Perdigão",
+   "country": "Brazil",
+   "latitude": -19.95278,
+   "longitude": -45.08417,
+   "source": "GeoNames"
+  },
+  "56232": {
+   "city": "Évry-Courcouronnes",
+   "country": "France",
+   "latitude": 48.6328,
+   "longitude": 2.44049,
+   "source": "GeoNames"
+  },
+  "57750": {
+   "city": "María de Huerva",
+   "country": "Spain",
+   "latitude": 41.5388,
+   "longitude": -0.99615,
+   "source": "GeoNames"
+  },
+  "58383": {
+   "city": "Hluhluwe",
+   "country": "South Africa",
+   "latitude": -28.01895,
+   "longitude": 32.26762,
+   "source": "GeoNames"
+  }
+ }
+}
