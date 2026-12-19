@@ -7,10 +7,13 @@
 // https://cloud.maptiler.com/account/keys/ — restrict it to this site's domain there.
 // Paste the key between the quotes. While it is empty (or if satellite tiles
 // can't be loaded), Atlas uses the CARTO dark map below instead.
-export const MAPTILER_API_KEY = '';
+export const MAPTILER_API_KEY = 'D41faXBRLFL8BOOrTLi8';
 
 // MapTiler map used for the satellite view ("hybrid" = Satellite Hybrid).
 export const MAPTILER_MAP_ID = 'hybrid';
+// true: if satellite tiles fail, switch to the CARTO dark map below.
+// false: stay on the satellite map and show the error (with its HTTP status) on the map.
+export const ATLAS_CARTO_FALLBACK = false;
 
 // CARTO Basemaps API key for the fallback dark map (Dark Matter).
 // Free key, restricted to this site's domain in the CARTO Basemaps dashboard:

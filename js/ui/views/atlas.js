@@ -32,7 +32,7 @@ import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { linkWithFrom } from '../../router.js';
-import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM } from '../../config.js';
+import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK } from '../../config.js?v=2026-12-19c';
 
 const PREF = 'atlas';
 const HERE = '/atlas';
@@ -45,7 +45,7 @@ const MAX_ZOOM = Math.max(1, Math.min(18, Number(ATLAS_MAX_ZOOM) || 11));
 const SATELLITE = MAPTILER_API_KEY ? {
   url: `https://api.maptiler.com/maps/${encodeURIComponent(MAPTILER_MAP_ID)}/256/{z}/{x}/{y}{r}.jpg?key=${encodeURIComponent(MAPTILER_API_KEY)}`,
   attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
-  options: { crossOrigin: true },
+  options: {},
 } : null;
 const DARK = {
   url: `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_BASEMAPS_KEY)}`,
@@ -152,7 +152,8 @@ export async function AtlasView() {
   const cardHost = h('div', { class: 'atlas-card-host' });
   const sheetHost = h('div', { class: 'atlas-sheet-host' });
   const fail = h('div', { class: 'atlas-fail', hidden: true });
-  root.append(mapEl, cardHost, sheetHost, fail);
+  const tileError = h('div', { class: 'atlas-tile-error', role: 'alert', hidden: true });
+  root.append(mapEl, tileError, cardHost, sheetHost, fail);
 
   const filterBtn = h('button', {
     type: 'button', class: 'icon-btn header-action atlas-filter-btn', 'aria-label': 'Players and filters', 'aria-haspopup': 'dialog',
@@ -403,9 +404,10 @@ export async function AtlasView() {
     logo.onAdd = () => h('a', { class: 'atlas-maptiler-logo', href: 'https://www.maptiler.com/', target: '_blank', rel: 'noopener', 'aria-label': 'MapTiler' },
       h('img', { src: 'https://api.maptiler.com/resources/logo.svg', alt: 'MapTiler', width: 67, height: 20, onerror: (e) => { e.target.replaceWith('MapTiler'); } }));
     logo.addTo(map);
-    let loaded = 0, failed = 0;
+    let loaded = 0, failed = 0, reported = false;
     const fallBack = () => {
       if (loaded || !failed || session.satelliteFailed) return;
+      if (!ATLAS_CARTO_FALLBACK) { if (!reported) { reported = true; reportTileError(layer); } return; }
       session.satelliteFailed = true; // for this session; a reload tries again
       // Outside the tile layer's own event, so it can be removed cleanly.
       setTimeout(() => {
@@ -416,10 +418,30 @@ export async function AtlasView() {
       }, 0);
     };
     // A failed tile shows the blank placeholder, which also reports 'tileload'.
-    layer.on('tileload', (e) => { if (e.tile.src !== BLANK_TILE) loaded++; });
+    layer.on('tileload', (e) => { if (e.tile.src !== BLANK_TILE) { loaded++; tileError.hidden = true; } });
     // Fall back once the first tiles are done with none loaded, or after several failures.
     layer.on('tileerror', () => { failed++; if (failed >= FAIL_AFTER) fallBack(); });
     layer.on('load', fallBack);
+  }
+
+  // Shows why satellite tiles failed: an <img> can't see the HTTP status, so one
+  // failed tile is fetched again to read it (MapTiler answers with CORS headers).
+  async function reportTileError(layer) {
+    const url = layer.getTileUrl({ x: 0, y: 0, z: 0 });
+    let detail = '';
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) detail = `HTTP ${res.status}, but the tile images were blocked`;
+      else {
+        const text = (await res.text().catch(() => '')).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140).replace(/[.\s]+$/, '');
+        detail = `HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}${text ? ` — ${text}` : ''}`;
+        if (res.status === 403) detail += '. Check the key and its allowed domains (rtchaud.github.io).';
+      }
+    } catch (e) {
+      detail = navigator.onLine === false ? 'You are offline' : `Network error (${e.message || e})`;
+    }
+    tileError.replaceChildren(h('strong', {}, 'Satellite map could not load'), h('span', {}, detail));
+    tileError.hidden = false;
   }
 
   // ---- Map setup (after the view is in the page) ----

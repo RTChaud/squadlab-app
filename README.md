@@ -60,7 +60,7 @@ Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in 
 `node tools/build-city-mapping.mjs <cities.json> <extract.json> [more extracts…]`
 with the GeoNames city list from https://github.com/lutangar/cities.json. It keeps every existing entry and adds the new IDs, matching each city by name within its country (England, Scotland, Wales and Northern Ireland within that part of the UK); a name found several times far apart is left out unless the script's HINTS table names the region. Entries can also be added by hand: `"<FM city id>": { "city", "country", "latitude", "longitude" }`.
 
-Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences). Base map: MapTiler Satellite Hybrid raster tiles (free plan, © MapTiler © OpenStreetMap contributors, MapTiler logo shown) when `MAPTILER_API_KEY` is set in `js/config.js` (create it at cloud.maptiler.com and restrict it to this site's domain); otherwise, or if satellite tiles fail to load, CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO) with the free key `CARTO_BASEMAPS_KEY`. Only tile coordinates are requested; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
+Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences). Base map: MapTiler Satellite Hybrid raster tiles (free plan, © MapTiler © OpenStreetMap contributors, MapTiler logo shown) when `MAPTILER_API_KEY` is set in `js/config.js` (create it at cloud.maptiler.com and restrict it to this site's domain); otherwise CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO) with the free key `CARTO_BASEMAPS_KEY`. If satellite tiles fail, Atlas shows the error with its HTTP status, or switches to CARTO when `ATLAS_CARTO_FALLBACK` is true. Only tile coordinates are requested; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
 
 ## Lineups
 
@@ -96,7 +96,7 @@ data/individual_training.json  individual training focuses (id, label, applies_t
 css/styles.css
 icons/logo.png
 js/app.js              shell, import flow, view dispatch
-js/config.js           hand-edited settings: MAPTILER_API_KEY, CARTO_BASEMAPS_KEY (Atlas map tiles), ATLAS_MAX_ZOOM
+js/config.js           hand-edited settings: MAPTILER_API_KEY, CARTO_BASEMAPS_KEY (Atlas map tiles), ATLAS_CARTO_FALLBACK, ATLAS_MAX_ZOOM
 js/router.js           hash routes
 js/store.js            active career, snapshot history and timeline checks, career switching, backup/restore/reset
 js/data/db.js          IndexedDB (snapshots, snapshotIndex, settings, metrics; upgrades keep data)

@@ -2659,6 +2659,9 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .atlas-mk span { border: 2px solid rgba(12, 12, 14, 0.92); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 7px rgba(0, 0, 0, 0.7); }
 .atlas-mk-n span { box-shadow: 0 0 0 3px rgba(247, 134, 30, 0.28), 0 0 0 4px rgba(12, 12, 14, 0.55), 0 3px 10px rgba(0, 0, 0, 0.7); }
 .atlas-maptiler-logo { display: block; margin: 0 0 calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px); line-height: 0; color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+.atlas-tile-error { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 900; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(60, 14, 14, 0.94); border: 1px solid #e5484d; color: #fff; font-size: 13px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); overflow-wrap: anywhere; }
+.atlas-tile-error[hidden] { display: none; }
+.atlas-tile-error strong { font-size: 14px; }
 .atlas-maptiler-logo img { display: block; width: 67px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 .atlas.sheet-open .atlas-maptiler-logo { visibility: hidden; }
 /* A cluster's players, grouped by birthplace */
