@@ -2780,3 +2780,6 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 /* Leaflet sizes its vector layer (the radius circle) with attributes; the global svg rule must not. */
 .atlas .leaflet-pane > svg { width: auto; height: auto; }
 .atlas-sheet-close { margin: 0 -6px 0 0; padding: 0; border: 0; background: none; cursor: pointer; }
+/* Vector satellite map: the map itself writes the orange birthplace names. */
+.atlas.gl-labels .atlas-mk-label { display: none; }
+.atlas .maplibregl-canvas { outline: none; }

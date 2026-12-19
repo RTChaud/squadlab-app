@@ -34,7 +34,7 @@ import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { linkWithFrom, backTarget } from '../../router.js';
-import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK } from '../../config.js?v=2026-12-19i';
+import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK, ATLAS_VECTOR_MAP } from '../../config.js?v=2026-12-19j';
 
 const PREF = 'atlas';
 // The world without Antarctica and the high Arctic: what the map can show and fill the screen with.
@@ -54,6 +54,11 @@ const SATELLITE = MAPTILER_API_KEY ? {
   attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
   options: {},
 } : null;
+// The same map as a vector style (MapLibre): its place names can be filtered.
+const VECTOR_STYLE = SATELLITE && ATLAS_VECTOR_MAP
+  ? `https://api.maptiler.com/maps/${encodeURIComponent(MAPTILER_MAP_ID)}/style.json?key=${encodeURIComponent(MAPTILER_API_KEY)}`
+  : null;
+const PLACE_CLASSES = ['city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood', 'isolated_dwelling', 'locality'];
 const DARK = {
   url: `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_BASEMAPS_KEY)}`,
   attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
@@ -74,24 +79,64 @@ const blankSession = () => ({
 const session = blankSession();
 const focusSessions = new Map();
 let satelliteFailed = false; // for this visit; a reload tries again
+let vectorFailed = false;
 
 // ---- Leaflet (loaded on first visit) -------------------------------------------------------
+const css = (href) => { if (!document.querySelector(`link[href="${href}"]`)) document.head.append(h('link', { rel: 'stylesheet', href })); };
+const js = (src) => new Promise((ok, fail) => {
+  const s = document.createElement('script');
+  s.src = src; s.onload = ok; s.onerror = () => fail(new Error(`Could not load ${src}`));
+  document.head.append(s);
+});
 let leafletLoading = null;
 function loadLeaflet() {
   if (window.L?.MarkerClusterGroup) return Promise.resolve(window.L);
   if (!leafletLoading) {
-    const css = (href) => { if (!document.querySelector(`link[href="${href}"]`)) document.head.append(h('link', { rel: 'stylesheet', href })); };
-    const js = (src) => new Promise((ok, fail) => {
-      const s = document.createElement('script');
-      s.src = src; s.onload = ok; s.onerror = () => fail(new Error(`Could not load ${src}`));
-      document.head.append(s);
-    });
     css('vendor/leaflet/leaflet.css');
     css('vendor/leaflet/MarkerCluster.css');
     leafletLoading = js('vendor/leaflet/leaflet.js').then(() => js('vendor/leaflet/leaflet.markercluster.js')).then(() => window.L)
       .catch((e) => { leafletLoading = null; throw e; });
   }
   return leafletLoading;
+}
+
+// MapLibre (vendor/maplibre, 5.6.0) and its Leaflet layer, for the vector satellite map.
+let mapLibreLoading = null;
+function loadMapLibre() {
+  if (window.L?.maplibreGL && window.maplibregl) return Promise.resolve();
+  if (!mapLibreLoading) {
+    css('vendor/maplibre/maplibre-gl.css');
+    mapLibreLoading = js('vendor/maplibre/maplibre-gl.js').then(() => js('vendor/maplibre/leaflet-maplibre-gl.js'))
+      .catch((e) => { mapLibreLoading = null; throw e; });
+  }
+  return mapLibreLoading;
+}
+function hasWebGL() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+
+// MapLibre's own test for expression vs legacy filters (they can't be mixed).
+function isExpressionFilter(f) {
+  if (f === true || f === false) return true;
+  if (!Array.isArray(f) || f.length === 0) return false;
+  switch (f[0]) {
+    case 'has': return f.length >= 2 && f[1] !== '$id' && f[1] !== '$type';
+    case 'in': return f.length >= 3 && (typeof f[1] !== 'string' || Array.isArray(f[2]));
+    case '!in': case '!has': case 'none': return false;
+    case '==': case '!=': case '>': case '>=': case '<': case '<=': return f.length !== 3 || Array.isArray(f[1]) || Array.isArray(f[2]);
+    case 'any': case 'all': return f.slice(1).every((x) => typeof x === 'boolean' || isExpressionFilter(x));
+    default: return true;
+  }
+}
+/** A place-label filter that also leaves out towns and cities with these names. */
+function withoutNames(orig, names) {
+  if (!names.length) return orig;
+  if (orig == null || isExpressionFilter(orig)) {
+    const named = (k) => ['in', ['coalesce', ['get', k], ''], ['literal', names]];
+    const excl = ['!', ['all', ['in', ['coalesce', ['get', 'class'], ''], ['literal', PLACE_CLASSES]], ['any', named('name'), named('name:latin'), named('name:en')]]];
+    return orig == null ? excl : ['all', orig, excl];
+  }
+  return ['all', orig, ['none', ['all', ['in', 'class', ...PLACE_CLASSES], ['any', ['in', 'name', ...names], ['in', 'name:latin', ...names], ['in', 'name:en', ...names]]]]];
 }
 
 // ---- Settings: sources + filters ---------------------------------------------------------------
@@ -244,6 +289,7 @@ export async function AtlasView({ query } = {}) {
     cancelAnimationFrame(labelFrame);
     labelFrame = requestAnimationFrame(() => {
       if (!map) return;
+      if (glMap) { syncGlNames(); return; }
       const icons = [...mapEl.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon:not(.atlas-crosshair)')];
       const dots = icons.map((el) => ({ el, r: (el.querySelector('span') || el).getBoundingClientRect() }));
       const rank = (el) => (el.classList.contains('atlas-mk-focus') ? 1e9 : el.classList.contains('is-sel') ? 1e8 : +(el.querySelector('span')?.textContent) || 1);
@@ -307,6 +353,7 @@ export async function AtlasView({ query } = {}) {
     cluster.clearLayers();
     cluster.addLayers(markers);
     drawFocus();
+    syncGlFilters();
     placeLabels();
   }
 
@@ -335,6 +382,60 @@ export async function AtlasView({ query } = {}) {
     if (S.radius) { radiusSheet({ keepScroll }); return; }
     sheetHost.replaceChildren();
     root.classList.remove('sheet-open', 'sheet-full', 'sheet-low');
+  }
+
+  // ---- Names on the vector map ----
+  // The map leaves out its own name for every birthplace on Atlas; Atlas's names are
+  // drawn by the map itself, in orange, beside each dot (below, above, left or right),
+  // and every dot and cluster keeps the map's other names off it.
+  let glMap = null, glPlaceLayers = [];
+  function setupGlNames(m) {
+    const layers = m.getStyle().layers || [];
+    glPlaceLayers = layers.filter((l) => l.type === 'symbol' && (l['source-layer'] === 'place' || /\b(city|town|village|hamlet|suburb|place)/i.test(l.id))).map((l) => ({ id: l.id, filter: l.filter }));
+    const fonts = layers.filter((l) => l.type === 'symbol' && Array.isArray(l.layout?.['text-font']) && l.layout['text-font'].every((x) => typeof x === 'string')).map((l) => l.layout['text-font']);
+    const font = fonts.find((f) => f.some((x) => /bold/i.test(x))) || fonts[0] || ['Noto Sans Bold'];
+    if (!m.hasImage('atlas-blk')) m.addImage('atlas-blk', { width: 2, height: 2, data: new Uint8Array(16) });
+    m.addSource('atlas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    m.addLayer({
+      id: 'atlas-names', type: 'symbol', source: 'atlas',
+      layout: {
+        'icon-image': 'atlas-blk', 'icon-size': ['/', ['get', 'size'], 2], 'icon-allow-overlap': true, 'icon-ignore-placement': false,
+        'text-field': ['get', 'name'], 'text-font': font, 'text-size': ['case', ['get', 'big'], 13.5, 12.5],
+        'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': ['/', ['+', ['/', ['get', 'size'], 2], 3], 12.5],
+        'text-justify': 'auto', 'text-optional': true, 'text-padding': 2, 'symbol-sort-key': ['-', 0, ['get', 'rank']],
+      },
+      paint: { 'text-color': '#f7861e', 'text-halo-color': 'rgba(8, 8, 10, 0.9)', 'text-halo-width': 1.6, 'text-halo-blur': 0.4 },
+    });
+    glMap = m;
+    mapEl._atlas = { ...mapEl._atlas, gl: m }; // for tests
+    root.classList.add('gl-labels');
+    syncGlFilters();
+    syncGlNames();
+  }
+  function syncGlFilters() {
+    if (!glMap) return;
+    const names = [...new Set([...byLoc.values()].map((rows) => rows[0].loc.city).concat(focus ? [focus.loc.city] : []).filter(Boolean))];
+    for (const l of glPlaceLayers) glMap.setFilter(l.id, withoutNames(l.filter, names));
+  }
+  function syncGlNames() {
+    const src = glMap?.getSource('atlas');
+    if (!src || !cluster) return;
+    const feats = [], seen = new Set();
+    const pt = (ll, props) => feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: props });
+    for (const mk of cluster.getLayers()) {
+      const v = cluster.getVisibleParent(mk);
+      if (!v || seen.has(v)) continue;
+      seen.add(v);
+      if (v === mk) {
+        const sel = mk.options.locKey === selectedKey;
+        pt(mk.getLatLng(), { name: mk.options.city || '', size: size(mk.options.count), rank: sel ? 1e8 : mk.options.count, big: sel });
+      } else {
+        pt(v.getLatLng(), { name: '', size: size(v.getAllChildMarkers().reduce((s, m) => s + (m.options.count || 1), 0)), rank: 0, big: false });
+      }
+    }
+    if (focusMarker) pt(focusMarker.getLatLng(), { name: focus.loc.city || '', size: 26, rank: 1e9, big: true });
+    if (radiusLayers) pt(radiusLayers.centre.getLatLng(), { name: '', size: 36, rank: 0, big: false });
+    src.setData({ type: 'FeatureCollection', features: feats });
   }
 
   // ---- Player card ----
@@ -699,9 +800,42 @@ export async function AtlasView({ query } = {}) {
     render();
   }
 
-  // ---- Base map: satellite, falling back to the dark map ----
+  // ---- Base map: satellite (vector, else image tiles), falling back to the dark map ----
+  let logo = null;
   function addBaseMap() {
     const useSatellite = SATELLITE && !satelliteFailed;
+    root.classList.toggle('atlas-satellite', !!useSatellite);
+    if (useSatellite && !logo) {
+      // MapTiler's free plan asks for its logo on the map.
+      logo = L.control({ position: 'bottomleft' });
+      logo.onAdd = () => h('a', { class: 'atlas-maptiler-logo', href: 'https://www.maptiler.com/', target: '_blank', rel: 'noopener', 'aria-label': 'MapTiler' },
+        h('img', { src: 'https://api.maptiler.com/resources/logo.svg', alt: 'MapTiler', width: 67, height: 20, onerror: (e) => { e.target.replaceWith('MapTiler'); } }));
+      logo.addTo(map);
+    }
+    if (useSatellite && VECTOR_STYLE && !vectorFailed && hasWebGL()) addVectorMap();
+    else addTileMap(useSatellite);
+  }
+
+  async function addVectorMap() {
+    try { await loadMapLibre(); } catch { vectorFailed = true; addTileMap(true); return; }
+    if (!map || !mapEl.isConnected) return;
+    const gl = L.maplibreGL({ style: VECTOR_STYLE, attribution: SATELLITE.attribution, renderWorldCopies: false });
+    gl.addTo(map);
+    const m = gl.getMaplibreMap();
+    let styleOk = false, gaveUp = false;
+    m.once('styledata', () => { styleOk = true; });
+    // The style itself can't be loaded (key, network): use the image tiles, which report the error.
+    m.on('error', () => {
+      if (styleOk || gaveUp) return;
+      gaveUp = true; vectorFailed = true;
+      setTimeout(() => { if (map.hasLayer(gl)) map.removeLayer(gl); addTileMap(true); }, 0);
+    });
+    m.on('load', () => { if (!gaveUp && map) setupGlNames(m); });
+    glLayer = gl;
+  }
+  let glLayer = null;
+
+  function addTileMap(useSatellite) {
     const base = useSatellite ? SATELLITE : DARK;
     root.classList.toggle('atlas-satellite', !!useSatellite);
     const layer = L.tileLayer(base.url, {
@@ -711,11 +845,6 @@ export async function AtlasView({ query } = {}) {
       ...base.options,
     }).addTo(map);
     if (!useSatellite) return;
-    // MapTiler's free plan asks for its logo on the map.
-    const logo = L.control({ position: 'bottomleft' });
-    logo.onAdd = () => h('a', { class: 'atlas-maptiler-logo', href: 'https://www.maptiler.com/', target: '_blank', rel: 'noopener', 'aria-label': 'MapTiler' },
-      h('img', { src: 'https://api.maptiler.com/resources/logo.svg', alt: 'MapTiler', width: 67, height: 20, onerror: (e) => { e.target.replaceWith('MapTiler'); } }));
-    logo.addTo(map);
     let loaded = 0, failed = 0, reported = false;
     const fallBack = () => {
       if (loaded || !failed || satelliteFailed) return;
@@ -725,7 +854,7 @@ export async function AtlasView({ query } = {}) {
       setTimeout(() => {
         if (map.hasLayer(layer)) map.removeLayer(layer); // also drops its attribution
         layer.off();
-        logo.remove();
+        logo?.remove(); logo = null;
         scale?.remove(); scale = null;
         addBaseMap();
         addScale();
@@ -811,7 +940,7 @@ export async function AtlasView({ query } = {}) {
         openList([...new Set(c.getAllChildMarkers().map((m) => m.options.locKey))], { pan: true });
       }
     });
-    mapEl._atlas = { map, cluster }; // for tests
+    mapEl._atlas = { ...mapEl._atlas, map, cluster }; // for tests
     fitMinZoom();
     if (S.center && Number.isFinite(S.zoom)) map.setView(S.center, S.zoom, { animate: false });
     else if (focus) map.setView([focus.loc.lat, focus.loc.lng], CITY_ZOOM, { animate: false });

@@ -14,6 +14,10 @@ export const MAPTILER_API_KEY = 'D41faXBRLFL8BOOrTLi8';
 //   'satellite' = imagery only.
 // Either way Atlas writes the birthplace names in orange.
 export const MAPTILER_MAP_ID = 'hybrid';
+// true: the satellite map is drawn from MapTiler's vector style (needs WebGL), so Atlas
+// can hide the map's own name wherever it has a dot and write it in orange instead.
+// false (or no WebGL): image tiles, where the map's names can't be hidden.
+export const ATLAS_VECTOR_MAP = true;
 // true: if satellite tiles fail, switch to the CARTO dark map below.
 // false: stay on the satellite map and show the error (with its HTTP status) on the map.
 export const ATLAS_CARTO_FALLBACK = false;
