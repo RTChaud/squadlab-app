@@ -60,7 +60,7 @@ Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in 
 `node tools/build-city-mapping.mjs <cities.json> <extract.json> [more extracts…]`
 with the GeoNames city list from https://github.com/lutangar/cities.json. It keeps every existing entry and adds the new IDs, matching each city by name within its country (England, Scotland, Wales and Northern Ireland within that part of the UK); a name found several times far apart is left out unless the script's HINTS table names the region. Entries can also be added by hand: `"<FM city id>": { "city", "country", "latitude", "longitude" }`.
 
-Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences), CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO; free for personal use). Only tile coordinates are requested from CARTO; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
+Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences), CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO), requested with the free CARTO Basemaps key set in `js/config.js` (`CARTO_BASEMAPS_KEY`, restricted to this site's domain in the CARTO dashboard). Only tile coordinates are requested from CARTO; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
 
 ## Lineups
 
@@ -96,6 +96,7 @@ data/individual_training.json  individual training focuses (id, label, applies_t
 css/styles.css
 icons/logo.png
 js/app.js              shell, import flow, view dispatch
+js/config.js           hand-edited settings: CARTO_BASEMAPS_KEY (Atlas map tiles)
 js/router.js           hash routes
 js/store.js            active career, snapshot history and timeline checks, career switching, backup/restore/reset
 js/data/db.js          IndexedDB (snapshots, snapshotIndex, settings, metrics; upgrades keep data)

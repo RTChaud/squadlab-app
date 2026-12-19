@@ -7,7 +7,8 @@
 // the other pages.
 //
 // Map: Leaflet + Leaflet.markercluster (vendor/leaflet, built from the official
-// sources), CARTO "Dark Matter" tiles (© OpenStreetMap contributors, © CARTO).
+// sources), CARTO "Dark Matter" tiles (© OpenStreetMap contributors, © CARTO),
+// requested with the Basemaps key in js/config.js.
 // Only tile coordinates go to the tile server; no player data leaves the device.
 // One marker per birthplace; a place with several players shows their number
 // and opens the city list; clusters show the number of players they hold.
@@ -31,11 +32,14 @@ import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { linkWithFrom } from '../../router.js';
+import { CARTO_BASEMAPS_KEY } from '../../config.js';
 
 const PREF = 'atlas';
 const HERE = '/atlas';
 const WORLD = [[-56, -168], [74, 190]];
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+// CARTO raster tiles with the Basemaps key (set in js/config.js). The keyed URL
+// differs from the old keyless one, so watermarked tiles cached before can't be reused.
+const TILE_URL = `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_BASEMAPS_KEY)}`;
 const TILE_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>';
 
 // Kept for the session (Back from a profile restores all of it).
