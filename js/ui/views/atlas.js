@@ -212,6 +212,7 @@ export async function AtlasView() {
 
   // City names: shown only where they don't collide with another marker or name;
   // places with more players get their name first.
+  const LABEL_POSITIONS = ['below', 'above', 'right', 'left'];
   let labelFrame = 0;
   function placeLabels() {
     cancelAnimationFrame(labelFrame);
@@ -224,11 +225,17 @@ export async function AtlasView() {
       const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       const pad = (r, p) => ({ left: r.left - p, right: r.right + p, top: r.top - p, bottom: r.bottom + p });
       const kept = [];
+      // Below the marker first; if that's taken, above, right, then left.
       for (const x of labels) {
         x.label.style.visibility = '';
-        const r = pad(x.label.getBoundingClientRect(), 2);
-        const clash = dots.some((d) => d.el !== x.el && hit(r, d.r)) || kept.some((k) => hit(r, k));
-        if (clash) x.label.style.visibility = 'hidden'; else kept.push(r);
+        let placed = false;
+        for (const pos of LABEL_POSITIONS) {
+          x.label.dataset.pos = pos;
+          const r = pad(x.label.getBoundingClientRect(), 2);
+          if (dots.some((d) => d.el !== x.el && hit(r, d.r)) || kept.some((k) => hit(r, k))) continue;
+          kept.push(r); placed = true; break;
+        }
+        if (!placed) { x.label.dataset.pos = LABEL_POSITIONS[0]; x.label.style.visibility = 'hidden'; }
       }
     });
   }

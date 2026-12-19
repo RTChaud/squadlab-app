@@ -2592,6 +2592,9 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
   color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.1;
   text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px rgba(0, 0, 0, 0.9);
 }
+.atlas-mk-label[data-pos="above"] { top: auto; bottom: calc(100% + 3px); }
+.atlas-mk-label[data-pos="right"] { top: 50%; left: calc(100% + 5px); transform: translateY(-50%); }
+.atlas-mk-label[data-pos="left"] { top: 50%; left: auto; right: calc(100% + 5px); transform: translateY(-50%); }
 .atlas .leaflet-marker-icon:focus-visible span { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* One player: a small card above the bottom edge. */
