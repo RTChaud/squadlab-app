@@ -1,7 +1,23 @@
 // App configuration that may need editing by hand.
 
-// CARTO Basemaps API key for the Atlas map tiles (Dark Matter).
+// ---- Atlas map ----------------------------------------------------------------------------------
+
+// MapTiler API key for the Atlas satellite map (Satellite Hybrid: imagery with
+// place names, borders and main roads). Free plan, no billing:
+// https://cloud.maptiler.com/account/keys/ — restrict it to this site's domain there.
+// Paste the key between the quotes. While it is empty (or if satellite tiles
+// can't be loaded), Atlas uses the CARTO dark map below instead.
+export const MAPTILER_API_KEY = '';
+
+// MapTiler map used for the satellite view ("hybrid" = Satellite Hybrid).
+export const MAPTILER_MAP_ID = 'hybrid';
+
+// CARTO Basemaps API key for the fallback dark map (Dark Matter).
 // Free key, restricted to this site's domain in the CARTO Basemaps dashboard:
 // https://carto.com/basemaps/apikey/ — replace the value between the quotes to change it.
 // Without a key, CARTO draws an "API KEY REQUIRED" watermark on the tiles.
 export const CARTO_BASEMAPS_KEY = 'cb1_5soh_1_981cfce0d0e7d5f2c57aa61f';
+
+// Closest Atlas zoom (standard Leaflet scale: 0 = whole world, 11 ≈ a city).
+// Applies to pinch, double tap, cluster taps and every automatic movement.
+export const ATLAS_MAX_ZOOM = 11;

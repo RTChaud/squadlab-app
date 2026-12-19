@@ -52,11 +52,20 @@ export function indexMapping(json) {
   return { byId, byName };
 }
 
+// One place per city name at one point: FM sometimes has several IDs for the same
+// city (e.g. London), which must not show as separate markers that never split.
+const placeKey = (city, country, lat, lng) => `${normPlace(city)}|${normPlace(country)}|${lat.toFixed(3)},${lng.toFixed(3)}`;
+
 /**
  * The player's birthplace on the map, or null when it can't be placed.
  * { key (same place → same key), lat, lng, city, country }
  */
 export function birthplaceOf(p, mapping) {
+  const loc = resolve(p, mapping);
+  return loc ? { ...loc, key: placeKey(loc.city, loc.country, loc.lat, loc.lng) } : null;
+}
+
+function resolve(p, mapping) {
   const id = Number.isInteger(p?.birth_city_id) && p.birth_city_id >= 0 ? p.birth_city_id : null;
   const city = text(p?.birth_city);
   const country = text(p?.birth_country);

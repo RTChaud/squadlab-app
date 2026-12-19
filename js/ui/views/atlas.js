@@ -32,18 +32,32 @@ import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { linkWithFrom } from '../../router.js';
-import { CARTO_BASEMAPS_KEY } from '../../config.js';
+import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM } from '../../config.js';
 
 const PREF = 'atlas';
 const HERE = '/atlas';
 const WORLD = [[-56, -168], [74, 190]];
-// CARTO raster tiles with the Basemaps key (set in js/config.js). The keyed URL
-// differs from the old keyless one, so watermarked tiles cached before can't be reused.
-const TILE_URL = `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_BASEMAPS_KEY)}`;
-const TILE_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>';
+// Base maps. Satellite: MapTiler Satellite Hybrid (imagery + place names, borders,
+// main roads), 256 px raster tiles, @2x on Retina screens. Fallback: CARTO Dark
+// Matter, used when no MapTiler key is set or the satellite tiles fail to load.
+// Keys live in js/config.js. Only tile coordinates (and the key) are requested.
+const MAX_ZOOM = Math.max(1, Math.min(18, Number(ATLAS_MAX_ZOOM) || 11));
+const SATELLITE = MAPTILER_API_KEY ? {
+  url: `https://api.maptiler.com/maps/${encodeURIComponent(MAPTILER_MAP_ID)}/256/{z}/{x}/{y}{r}.jpg?key=${encodeURIComponent(MAPTILER_API_KEY)}`,
+  attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
+  options: { crossOrigin: true },
+} : null;
+const DARK = {
+  url: `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_BASEMAPS_KEY)}`,
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
+  options: { subdomains: 'abcd' },
+};
+const BLANK_TILE = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+// Satellite counts as failed when its first tiles all error (bad key, quota, outage).
+const FAIL_AFTER = 6;
 
 // Kept for the session (Back from a profile restores all of it).
-const session = { center: null, zoom: null, openLoc: null, sheetFull: false, sheetScroll: 0, cardKey: null };
+const session = { center: null, zoom: null, openKeys: null, sheetFull: false, sheetScroll: 0, cardKey: null, satelliteFailed: false };
 
 // ---- Leaflet (loaded on first visit) -------------------------------------------------------
 let leafletLoading = null;
@@ -160,7 +174,7 @@ export async function AtlasView() {
     syncDot();
     draw();
     // A list or card whose players are gone closes; an open list updates.
-    if (session.openLoc) { if (byLoc.has(session.openLoc)) openCity(session.openLoc, { keepScroll: true, pan: false }); else closeSheet(); }
+    if (session.openKeys) { const keys = session.openKeys.filter((k) => byLoc.has(k)); if (keys.length) openList(keys, { keepScroll: true }); else closeSheet(); }
     if (session.cardKey && !shown.some((r) => r.key === session.cardKey)) closeCard();
   }
 
@@ -182,7 +196,7 @@ export async function AtlasView() {
     if (!map) return;
     const markers = [...byLoc].map(([key, rows]) => {
       const m = L.marker([rows[0].loc.lat, rows[0].loc.lng], { icon: markerIcon(rows.length), count: rows.length, locKey: key, keyboard: true, title: `${rows[0].loc.city || ''}: ${rows.length} player${rows.length > 1 ? 's' : ''}` });
-      m.on('click', () => (rows.length > 1 ? openCity(key, { pan: true }) : openCard(rows[0])));
+      m.on('click', () => (rows.length > 1 ? openList([key], { pan: true }) : openCard(rows[0])));
       return m;
     });
     cluster.clearLayers();
@@ -211,44 +225,63 @@ export async function AtlasView() {
 
   // ---- City list (several players born in the same place) ----
   function closeSheet() {
-    session.openLoc = null; session.sheetScroll = 0; session.sheetFull = false;
+    session.openKeys = null; session.sheetScroll = 0; session.sheetFull = false;
     sheetHost.replaceChildren();
     root.classList.remove('sheet-open', 'sheet-full');
   }
-  function openCity(key, { keepScroll = false, pan = false } = {}) {
-    const rows = byLoc.get(key);
-    if (!rows) return;
+  const byRank = (a, b) => (b.pa ?? -1) - (a.pa ?? -1) || (b.ca ?? -1) - (a.ca ?? -1) || a.name.main.localeCompare(b.name.main, 'en-GB');
+  const playerRow = (r) => h('li', {},
+    h(r.pid ? 'a' : 'div', { class: 'atlas-row', href: r.pid ? linkWithFrom(`/player/${encodeURIComponent(r.pid)}`, HERE) : null },
+      h('span', { class: 'atlas-row-main' },
+        h('span', { class: 'atlas-row-name' }, r.name.main),
+        h('span', { class: 'atlas-row-club' }, r.club || '—')),
+      h('span', { class: 'atlas-row-num atlas-row-age', 'aria-label': `Age ${r.age ?? 'unknown'}` }, r.age ?? '—'),
+      h('span', { class: 'atlas-row-num atlas-row-ca', 'aria-label': `CA ${r.ca ?? 'unknown'}` }, r.ca ?? '—'),
+      h('span', { class: 'atlas-row-num atlas-row-pa', 'aria-label': `PA ${r.pa ?? 'unknown'}` }, r.pa ?? '—')));
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  /**
+   * The players of one birthplace, or of a cluster that can't be zoomed into any
+   * more (several places: grouped by birthplace, biggest group first).
+   */
+  function openList(keys, { keepScroll = false, pan = false } = {}) {
+    const groups = keys.map((k) => byLoc.get(k)).filter(Boolean)
+      .map((rows) => ({ loc: rows[0].loc, rows: [...rows].sort(byRank) }))
+      .sort((a, b) => b.rows.length - a.rows.length || (a.loc.city || '').localeCompare(b.loc.city || '', 'en-GB'));
+    if (!groups.length) return;
     closeCard();
-    if (session.openLoc !== key) { session.sheetScroll = 0; }
-    session.openLoc = key;
-    const sorted = [...rows].sort((a, b) => (b.pa ?? -1) - (a.pa ?? -1) || (b.ca ?? -1) - (a.ca ?? -1) || a.name.main.localeCompare(b.name.main, 'en-GB'));
-    const loc = rows[0].loc;
-    const list = h('ul', { class: 'atlas-list', role: 'list' }, sorted.map((r) => h('li', {},
-      h(r.pid ? 'a' : 'div', { class: 'atlas-row', href: r.pid ? linkWithFrom(`/player/${encodeURIComponent(r.pid)}`, HERE) : null },
-        h('span', { class: 'atlas-row-main' },
-          h('span', { class: 'atlas-row-name' }, r.name.main),
-          h('span', { class: 'atlas-row-club' }, r.club || '—')),
-        h('span', { class: 'atlas-row-num atlas-row-age', 'aria-label': `Age ${r.age ?? 'unknown'}` }, r.age ?? '—'),
-        h('span', { class: 'atlas-row-num atlas-row-ca', 'aria-label': `CA ${r.ca ?? 'unknown'}` }, r.ca ?? '—'),
-        h('span', { class: 'atlas-row-num atlas-row-pa', 'aria-label': `PA ${r.pa ?? 'unknown'}` }, r.pa ?? '—')))));
+    const id = groups.map((g) => g.loc.key).sort().join('|');
+    if ((session.openKeys || []).slice().sort().join('|') !== id) session.sheetScroll = 0;
+    session.openKeys = groups.map((g) => g.loc.key);
+    const total = groups.reduce((n, g) => n + g.rows.length, 0);
+    const one = groups.length === 1 ? groups[0].loc : null;
+    const placeLabel = (loc) => [loc.city || 'Unknown place', loc.country].filter(Boolean).join(', ');
+    const list = one
+      ? h('ul', { class: 'atlas-list', role: 'list' }, groups[0].rows.map(playerRow))
+      : h('div', { class: 'atlas-groups' }, groups.map((g) => h('section', { class: 'atlas-group', 'aria-label': placeLabel(g.loc) },
+        h('h3', { class: 'atlas-group-head' }, h('span', {}, placeLabel(g.loc)), h('span', { class: 'atlas-group-n' }, String(g.rows.length))),
+        h('ul', { class: 'atlas-list', role: 'list' }, g.rows.map(playerRow)))));
     const scroller = h('div', { class: 'atlas-sheet-body' },
       h('div', { class: 'atlas-list-head', 'aria-hidden': 'true' }, h('span', {}), h('span', {}, 'Age'), h('span', {}, 'CA'), h('span', {}, 'PA')),
       list);
     scroller.addEventListener('scroll', () => { session.sheetScroll = scroller.scrollTop; }, { passive: true });
+    const title = one ? (one.city || 'Unknown place') : plural(total, 'player');
+    const sub = one ? `${one.country || ''}${one.country ? ' · ' : ''}${plural(total, 'player')}` : plural(groups.length, 'birthplace');
     const grab = h('div', { class: 'atlas-sheet-top' },
       h('div', { class: 'sheet-grabber', 'aria-hidden': 'true' }),
       h('div', { class: 'atlas-sheet-head' },
-        h('div', {},
-          h('h2', { class: 'atlas-sheet-title' }, loc.city || 'Unknown place'),
-          h('p', { class: 'atlas-sheet-sub' }, `${loc.country || ''}${loc.country ? ' · ' : ''}${rows.length} player${rows.length > 1 ? 's' : ''}`)),
+        h('div', {}, h('h2', { class: 'atlas-sheet-title' }, title), h('p', { class: 'atlas-sheet-sub' }, sub)),
         h('button', { type: 'button', class: 'icon-btn atlas-sheet-close', 'aria-label': 'Close', onclick: closeSheet }, icon('close'))));
-    const sheet = h('section', { class: 'atlas-sheet', role: 'dialog', 'aria-label': `${loc.city || 'Place'}, ${rows.length} players` }, grab, scroller);
+    const sheet = h('section', { class: 'atlas-sheet', role: 'dialog', 'aria-label': `${title}, ${sub}` }, grab, scroller);
     sheetHost.replaceChildren(sheet);
     root.classList.add('sheet-open');
     root.classList.toggle('sheet-full', session.sheetFull);
     dragToResize(grab, sheet);
     if (keepScroll) requestAnimationFrame(() => { scroller.scrollTop = session.sheetScroll; });
-    if (pan && map) keepVisible([loc.lat, loc.lng]);
+    if (pan && map) {
+      const lat = groups.reduce((s, g) => s + g.loc.lat, 0) / groups.length, lng = groups.reduce((s, g) => s + g.loc.lng, 0) / groups.length;
+      keepVisible([lat, lng]);
+    }
   }
 
   /** Drag the top of the sheet: up → full height, down → half, further down → close. */
@@ -355,6 +388,40 @@ export async function AtlasView() {
     render();
   }
 
+  // ---- Base map: satellite, falling back to the dark map ----
+  function addBaseMap() {
+    const useSatellite = SATELLITE && !session.satelliteFailed;
+    const base = useSatellite ? SATELLITE : DARK;
+    root.classList.toggle('atlas-satellite', !!useSatellite);
+    const layer = L.tileLayer(base.url, {
+      attribution: base.attribution, maxZoom: MAX_ZOOM, maxNativeZoom: MAX_ZOOM, detectRetina: false, errorTileUrl: BLANK_TILE,
+      ...base.options,
+    }).addTo(map);
+    if (!useSatellite) return;
+    // MapTiler's free plan asks for its logo on the map.
+    const logo = L.control({ position: 'bottomleft' });
+    logo.onAdd = () => h('a', { class: 'atlas-maptiler-logo', href: 'https://www.maptiler.com/', target: '_blank', rel: 'noopener', 'aria-label': 'MapTiler' },
+      h('img', { src: 'https://api.maptiler.com/resources/logo.svg', alt: 'MapTiler', width: 67, height: 20, onerror: (e) => { e.target.replaceWith('MapTiler'); } }));
+    logo.addTo(map);
+    let loaded = 0, failed = 0;
+    const fallBack = () => {
+      if (loaded || !failed || session.satelliteFailed) return;
+      session.satelliteFailed = true; // for this session; a reload tries again
+      // Outside the tile layer's own event, so it can be removed cleanly.
+      setTimeout(() => {
+        if (map.hasLayer(layer)) map.removeLayer(layer); // also drops its attribution
+        layer.off();
+        logo.remove();
+        addBaseMap();
+      }, 0);
+    };
+    // A failed tile shows the blank placeholder, which also reports 'tileload'.
+    layer.on('tileload', (e) => { if (e.tile.src !== BLANK_TILE) loaded++; });
+    // Fall back once the first tiles are done with none loaded, or after several failures.
+    layer.on('tileerror', () => { failed++; if (failed >= FAIL_AFTER) fallBack(); });
+    layer.on('load', fallBack);
+  }
+
   // ---- Map setup (after the view is in the page) ----
   async function start() {
     try { L = await loadLeaflet(); } catch {
@@ -365,29 +432,35 @@ export async function AtlasView() {
     if (!mapEl.isConnected) return;
     map = L.map(mapEl, {
       zoomControl: false, attributionControl: true, worldCopyJump: true,
-      minZoom: 0, maxZoom: 13, zoomSnap: 0.25, zoomDelta: 1, wheelPxPerZoomLevel: 90,
+      minZoom: 0, maxZoom: MAX_ZOOM, zoomSnap: 0.25, zoomDelta: 1, wheelPxPerZoomLevel: 90,
       tap: false, maxBounds: [[-85, -400], [85, 400]], maxBoundsViscosity: 0.8,
     });
     map.attributionControl.setPrefix(false);
-    L.tileLayer(TILE_URL, {
-      attribution: TILE_ATTRIBUTION, subdomains: 'abcd', maxZoom: 19, detectRetina: false,
-      // A missing tile stays dark rather than broken.
-      errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
-    }).addTo(map);
+    addBaseMap();
     cluster = L.markerClusterGroup({
-      showCoverageOnHover: false, spiderfyOnMaxZoom: true, zoomToBoundsOnClick: true, chunkedLoading: true,
+      // Cluster taps are handled below: zoom in while possible, else list its players.
+      showCoverageOnHover: false, spiderfyOnMaxZoom: false, zoomToBoundsOnClick: false, chunkedLoading: true,
       maxClusterRadius: (z) => (z < 4 ? 46 : z < 7 ? 38 : 28),
       // The number shown is players, not places.
       iconCreateFunction: (c) => markerIcon(c.getAllChildMarkers().reduce((s, m) => s + (m.options.count || 1), 0)),
     });
     map.addLayer(cluster);
+    cluster.on('clusterclick', (e) => {
+      const c = e.layer;
+      const target = Math.min(MAX_ZOOM, map.getBoundsZoom(c.getBounds().pad(0.15)));
+      if (map.getZoom() < MAX_ZOOM - 0.01 && target > map.getZoom() + 0.01) {
+        map.flyToBounds(c.getBounds().pad(0.15), { maxZoom: MAX_ZOOM, duration: 0.45 });
+      } else {
+        openList([...new Set(c.getAllChildMarkers().map((m) => m.options.locKey))], { pan: true });
+      }
+    });
     mapEl._atlas = { map, cluster }; // for tests
     if (session.center && Number.isFinite(session.zoom)) map.setView(session.center, session.zoom, { animate: false });
     else map.fitBounds(WORLD, { animate: false });
     map.on('moveend', () => { session.center = map.getCenter(); session.zoom = map.getZoom(); });
     map.on('click', () => closeCard());
     draw();
-    if (session.openLoc) openCity(session.openLoc, { keepScroll: true });
+    if (session.openKeys) openList(session.openKeys, { keepScroll: true });
     else if (session.cardKey) { const r = shown.find((x) => x.key === session.cardKey); if (r) openCard(r); }
     // Rotation, the toolbar showing / hiding and the sheet resizing change the map's size.
     // Keep the centre where it was (pan: true), so Back and rotation don't shift the view.

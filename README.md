@@ -52,7 +52,7 @@ To test locally, run `python3 -m http.server` in the folder and open `http://loc
 ## Atlas
 A dark world map of where the players were born (birthplace, never nationality or club). Players come from the latest snapshot: the ticked squads and shortlists (all by default) plus any ticked tags, each player once; **Advanced filters** is the same Filters sheet as Squad / Shortlists / Tags, applied on top. Atlas keeps its own selection (setting `atlas`), separate from the other pages.
 
-One marker per birthplace (a number when several players were born there; tapping it opens the list of those players, sorted PA → CA → name). Nearby places group into clusters showing how many players they hold; tapping a cluster zooms in. One player: a small card that opens the profile. Back from a profile returns to the same view, list (with its scroll) or card.
+One marker per birthplace (a number when several players were born there; tapping it opens the list of those players, sorted PA → CA → name). Nearby places group into clusters showing how many players they hold; tapping a cluster zooms in, up to the maximum zoom (`ATLAS_MAX_ZOOM`, 11); a cluster still there at the maximum opens the list of its players, grouped by birthplace. One player: a small card that opens the profile. Back from a profile returns to the same view, list (with its scroll) or card.
 
 Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in the extract (older extracts have none, so Atlas is empty for them). Coordinates are resolved on the device from `data/fm-city-mapping.json`: by city ID, else by an unambiguous city + country, or from `birth_latitude` / `birth_longitude` if an extract ever carries them. Players whose place can't be resolved are simply not shown.
 
@@ -60,7 +60,7 @@ Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in 
 `node tools/build-city-mapping.mjs <cities.json> <extract.json> [more extracts…]`
 with the GeoNames city list from https://github.com/lutangar/cities.json. It keeps every existing entry and adds the new IDs, matching each city by name within its country (England, Scotland, Wales and Northern Ireland within that part of the UK); a name found several times far apart is left out unless the script's HINTS table names the region. Entries can also be added by hand: `"<FM city id>": { "city", "country", "latitude", "longitude" }`.
 
-Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences), CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO), requested with the free CARTO Basemaps key set in `js/config.js` (`CARTO_BASEMAPS_KEY`, restricted to this site's domain in the CARTO dashboard). Only tile coordinates are requested from CARTO; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
+Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built from the official sources with their licences). Base map: MapTiler Satellite Hybrid raster tiles (free plan, © MapTiler © OpenStreetMap contributors, MapTiler logo shown) when `MAPTILER_API_KEY` is set in `js/config.js` (create it at cloud.maptiler.com and restrict it to this site's domain); otherwise, or if satellite tiles fail to load, CARTO Dark Matter tiles (© OpenStreetMap contributors, © CARTO) with the free key `CARTO_BASEMAPS_KEY`. Only tile coordinates are requested; player data never leaves the device. Coordinates: GeoNames (CC BY 4.0).
 
 ## Lineups
 
@@ -96,7 +96,7 @@ data/individual_training.json  individual training focuses (id, label, applies_t
 css/styles.css
 icons/logo.png
 js/app.js              shell, import flow, view dispatch
-js/config.js           hand-edited settings: CARTO_BASEMAPS_KEY (Atlas map tiles)
+js/config.js           hand-edited settings: MAPTILER_API_KEY, CARTO_BASEMAPS_KEY (Atlas map tiles), ATLAS_MAX_ZOOM
 js/router.js           hash routes
 js/store.js            active career, snapshot history and timeline checks, career switching, backup/restore/reset
 js/data/db.js          IndexedDB (snapshots, snapshotIndex, settings, metrics; upgrades keep data)
