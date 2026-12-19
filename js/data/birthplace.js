@@ -88,3 +88,40 @@ function resolve(p, mapping) {
   }
   return null;
 }
+
+/** Great-circle distance in km (Haversine, mean Earth radius). */
+export function distanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371.0088, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+// Managed clubs whose name doesn't contain their town: FM club uid → FM city id
+// (a city of data/fm-city-mapping.json).
+const CLUB_CITY_IDS = { 865: 245 }; // Olympique Lyonnais → Lyon
+
+/**
+ * Where the managed club is: { lat, lng, city, country } or null.
+ * From the table above, else from a mapped city whose name starts a word of the
+ * club's name ("Olympique Lyonnais" → Lyon, "Manchester United" → Manchester);
+ * the longest such name wins, and nothing is returned when that is ambiguous.
+ */
+export function clubPlace(club, mapping) {
+  if (!club || !mapping) return null;
+  const fixed = mapping.byId.get(CLUB_CITY_IDS[club.uid]);
+  if (fixed) return { lat: fixed.lat, lng: fixed.lng, city: fixed.city, country: fixed.country };
+  const name = ` ${normPlace(club.name)}`;
+  if (name.length < 2) return null;
+  let best = [];
+  for (const e of mapping.byId.values()) {
+    const c = normPlace(e.city);
+    if (c.length < 4 || !name.includes(` ${c}`)) continue;
+    if (!best.length || c.length > normPlace(best[0].city).length) best = [e];
+    else if (c.length === normPlace(best[0].city).length) best.push(e);
+  }
+  const places = new Map(best.map((e) => [`${e.lat.toFixed(2)},${e.lng.toFixed(2)}`, e]));
+  if (places.size !== 1) return null;
+  const e = [...places.values()][0];
+  return { lat: e.lat, lng: e.lng, city: e.city, country: e.country };
+}

@@ -56,7 +56,7 @@ const VIEWS = {
   tags: (p) => TagsView(p),
   lineups: () => LineupsView(),
   compare: (p, q) => CompareView({ query: q }),
-  atlas: () => AtlasView(),
+  atlas: (p, q) => AtlasView({ query: q }),
   tactic: () => TacticView(),
   lineup: (p, q) => LineupView({ ...p, query: q }),
   lineupPick: (p) => LineupPickerView(p),
@@ -87,7 +87,7 @@ async function render() {
     return;
   }
 
-  if (lastRoute && REMEMBER_SCROLL.has(lastRoute.name)) scrollMemory.set(lastRoute.full, window.scrollY);
+  if (lastRoute && (REMEMBER_SCROLL.has(lastRoute.name) || lastRoute.name === 'player')) scrollMemory.set(lastRoute.full, window.scrollY);
 
   // The picker returns to the pitch with Back when it was opened from it.
   if (route.name === 'lineupPick' && lastRoute?.name !== 'lineupPick') pickerOpenedFrom(lastRoute ? `#${lastRoute.full}` : null);
@@ -133,7 +133,9 @@ async function render() {
 
   els.view.replaceChildren(vm.body);
   if (route.full !== lastRoute?.full) {
-    const remembered = REMEMBER_SCROLL.has(route.name) ? scrollMemory.get(route.full) : null;
+    // A profile keeps its place only when coming back from a page opened from it (e.g. Atlas).
+    const backFromChild = route.name === 'player' && lastRoute && [lastRoute.query.get('from'), `${lastRoute.query.get('from')}?`].includes(route.full);
+    const remembered = REMEMBER_SCROLL.has(route.name) || backFromChild ? scrollMemory.get(route.full) : null;
     window.scrollTo(0, remembered ?? 0);
   }
   watchRevealTitle(vm.revealTitle || null);

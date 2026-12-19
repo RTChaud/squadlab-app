@@ -30,6 +30,7 @@ import { openContractSheet } from '../components/contractSheet.js';
 import { describePositions } from '../../data/positions.js';
 import { persistentId, profileNameOf } from '../../data/players.js';
 import { resolveNation, loadNations } from '../../data/nations.js';
+import { loadCityMapping, birthplaceOf } from '../../data/birthplace.js?v=2026-12-19g';
 import {
   ATTRIBUTE_GROUPS, HIDDEN_ATTRS, PERSONALITY_ATTRS,
   attrBand, attributeDirection, describeTraits, intOrNull,
@@ -128,10 +129,27 @@ function slotChips(p, backHere) {
 }
 
 /**
+ * Where the player was born: opens Atlas on them when the place is on the map,
+ * plain text when it isn't, nothing when it's unknown.
+ */
+function birthplaceEl(p, mapping, backHere) {
+  const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const loc = birthplaceOf(p, mapping);
+  const label = [text(p.birth_city) || loc?.city, text(p.birth_country) || loc?.country].filter(Boolean).join(', ');
+  if (!label) return null;
+  if (!loc) return h('span', { class: 'ph-birth' }, label);
+  return h('a', {
+    class: 'ph-birth ph-birth-link',
+    href: linkWithFrom('/atlas', backHere).replace('?from=', `?player=${encodeURIComponent(persistentId(p))}&from=`),
+    'aria-label': `Born in ${label}. Show on the Atlas map`,
+  }, icon('location', 'ph-birth-icon'), h('span', {}, label));
+}
+
+/**
  * The compact player card: name (full width), age · flags · positions,
  * CA / PA / squad slot, then club, squad, foot and height. Missing values are left out.
  */
-function header(p, model, chg, { current, backHere, planned }) {
+function header(p, model, chg, { current, backHere, planned, mapping }) {
   const name = displayName(p);
   const ca = caOf(p);
   const pa = paOf(p);
@@ -140,6 +158,7 @@ function header(p, model, chg, { current, backHere, planned }) {
   const paChg = chg.active ? describeChange(pa, paOf(chg.base), 'neutral') : null;
   const nat = nationalityValue(p, model.careerId);
   const posEl = positionsLine(p);
+  const birth = birthplaceEl(p, mapping, backHere);
 
   const { clubText, squadText: imported } = clubAndSquad(p, model);
   const squadText = imported || (planned ? `${TEAM_SLOTS.find((t) => t.key === planned.squad)?.label || 'Planned'} (planned)` : null);
@@ -162,7 +181,7 @@ function header(p, model, chg, { current, backHere, planned }) {
   return h('div', { class: 'profile-head ph-card' },
     h('h2', { class: 'profile-name' }, name.main),
     name.full ? h('p', { class: 'profile-fullname' }, name.full) : null,
-    age !== null || nat ? h('div', { class: 'ph-meta' }, ...join([age !== null ? h('span', {}, `Age ${age}`) : null, nat ? nat.btn : null])) : null,
+    age !== null || nat || birth ? h('div', { class: 'ph-meta' }, ...join([age !== null ? h('span', {}, `Age ${age}`) : null, nat ? nat.btn : null, birth])) : null,
     nat ? nat.namesEl : null,
     posEl ? h('div', { class: 'ph-meta ph-posline' }, posEl) : null,
     statsEl.length ? h('div', { class: 'ph-stats' }, statsEl) : null,
@@ -468,7 +487,7 @@ export async function changeContext(pid, p, model) {
 
 export async function PlayerView({ pid, query }) {
   const back = backTarget(query, '#/');
-  const [res, cat, history] = await Promise.all([getPlayerProfile(pid), loadRoleCatalogue(), getPlayerHistory(pid), loadNations()]);
+  const [res, cat, history, mapping] = await Promise.all([getPlayerProfile(pid), loadRoleCatalogue(), getPlayerHistory(pid), loadCityMapping(), loadNations()]);
   if (!res || !res.player) {
     return {
       title: 'Player', back,
@@ -484,7 +503,7 @@ export async function PlayerView({ pid, query }) {
   const key = playerKeyOf(p);
   const chg = { active: false }; // changes are shown on the Attributes screen
   const planned = plannedArrivalFor(key);
-  const headEl = header(p, model, chg, { current, backHere, planned });
+  const headEl = header(p, model, chg, { current, backHere, planned, mapping });
   // In a lineup: open on that slot's position and roles (until changed by hand).
   await selectLineupDefault(key, lineupAssignments(key)[0]);
   const manualId = isManualRecord(p) ? p[MANUAL] : null;
