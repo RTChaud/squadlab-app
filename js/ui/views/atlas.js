@@ -181,9 +181,11 @@ export async function AtlasView() {
 
   // ---- Markers ----
   const size = (n) => (n <= 1 ? 16 : Math.min(46, Math.round(26 + 7 * Math.log10(n))));
-  const markerIcon = (n) => L.divIcon({
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // Birthplace markers carry the city name; clusters (several places) don't.
+  const markerIcon = (n, city = '') => L.divIcon({
     className: `atlas-mk${n > 1 ? ' atlas-mk-n' : ''}`,
-    html: n > 1 ? `<span>${n}</span>` : '<span></span>',
+    html: (n > 1 ? `<span>${n}</span>` : '<span></span>') + (city ? `<b class="atlas-mk-label" aria-hidden="true">${esc(city)}</b>` : ''),
     iconSize: [size(n), size(n)],
   });
 
@@ -196,15 +198,39 @@ export async function AtlasView() {
     }
     if (!map) return;
     const markers = [...byLoc].map(([key, rows]) => {
-      const m = L.marker([rows[0].loc.lat, rows[0].loc.lng], { icon: markerIcon(rows.length), count: rows.length, locKey: key, keyboard: true, title: `${rows[0].loc.city || ''}: ${rows.length} player${rows.length > 1 ? 's' : ''}` });
+      const m = L.marker([rows[0].loc.lat, rows[0].loc.lng], { icon: markerIcon(rows.length, rows[0].loc.city), count: rows.length, locKey: key, keyboard: true, title: `${rows[0].loc.city || ''}: ${rows.length} player${rows.length > 1 ? 's' : ''}` });
       m.on('click', () => (rows.length > 1 ? openList([key], { pan: true }) : openCard(rows[0])));
       return m;
     });
     cluster.clearLayers();
     cluster.addLayers(markers);
+    placeLabels();
     root.classList.toggle('is-empty', !shown.length);
     root.dataset.players = String(shown.length);
     root.dataset.places = String(byLoc.size);
+  }
+
+  // City names: shown only where they don't collide with another marker or name;
+  // places with more players get their name first.
+  let labelFrame = 0;
+  function placeLabels() {
+    cancelAnimationFrame(labelFrame);
+    labelFrame = requestAnimationFrame(() => {
+      if (!map) return;
+      const icons = [...mapEl.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon')];
+      const dots = icons.map((el) => ({ el, r: el.getBoundingClientRect() }));
+      const labels = icons.map((el) => ({ el, label: el.querySelector('.atlas-mk-label'), n: +(el.querySelector('span')?.textContent) || 1 }))
+        .filter((x) => x.label).sort((a, b) => b.n - a.n);
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const pad = (r, p) => ({ left: r.left - p, right: r.right + p, top: r.top - p, bottom: r.bottom + p });
+      const kept = [];
+      for (const x of labels) {
+        x.label.style.visibility = '';
+        const r = pad(x.label.getBoundingClientRect(), 2);
+        const clash = dots.some((d) => d.el !== x.el && hit(r, d.r)) || kept.some((k) => hit(r, k));
+        if (clash) x.label.style.visibility = 'hidden'; else kept.push(r);
+      }
+    });
   }
 
   // ---- Player card (one player) ----
@@ -481,6 +507,8 @@ export async function AtlasView() {
     else map.fitBounds(WORLD, { animate: false });
     map.on('moveend', () => { session.center = map.getCenter(); session.zoom = map.getZoom(); });
     map.on('click', () => closeCard());
+    map.on('moveend zoomend', placeLabels);
+    cluster.on('animationend', placeLabels);
     draw();
     if (session.openKeys) openList(session.openKeys, { keepScroll: true });
     else if (session.cardKey) { const r = shown.find((x) => x.key === session.cardKey); if (r) openCard(r); }
