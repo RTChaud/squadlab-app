@@ -2587,12 +2587,15 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 }
 .atlas-mk-n span { box-shadow: 0 0 0 4px rgba(247, 134, 30, 0.22), 0 2px 10px rgba(0, 0, 0, 0.5); }
 .atlas-mk-label {
-  display: none; position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
-  padding: 3px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none;
-  background: rgba(14, 15, 18, 0.9); border: 1px solid rgba(247, 134, 30, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-  color: #fff; font-size: 12.5px; font-weight: 700; line-height: 1.2;
+  position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; pointer-events: none;
+  color: var(--accent); font-size: 12px; font-weight: 750; letter-spacing: 0.01em; line-height: 1.1;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px rgba(0, 0, 0, 0.95);
 }
-.atlas-mk.is-sel .atlas-mk-label, .atlas-mk-focus .atlas-mk-label { display: block; }
+.atlas-mk-label[data-pos="above"] { top: auto; bottom: calc(100% + 3px); }
+.atlas-mk-label[data-pos="right"] { top: 50%; left: calc(100% + 5px); transform: translateY(-50%); }
+.atlas-mk-label[data-pos="left"] { top: 50%; left: auto; right: calc(100% + 5px); transform: translateY(-50%); }
+.atlas-mk.is-sel .atlas-mk-label, .atlas-mk-focus .atlas-mk-label { font-size: 13px; }
 .atlas .leaflet-marker-icon.is-sel, .atlas .leaflet-marker-icon.atlas-mk-focus { z-index: 1500 !important; }
 .atlas-mk.is-sel span { transform: scale(1.2); box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, 0.7); }
 .atlas .leaflet-marker-icon:focus-visible span { outline: 2px solid #fff; outline-offset: 2px; }

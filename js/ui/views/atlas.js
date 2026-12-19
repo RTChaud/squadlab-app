@@ -34,7 +34,7 @@ import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { linkWithFrom, backTarget } from '../../router.js';
-import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK } from '../../config.js?v=2026-12-19c';
+import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK } from '../../config.js?v=2026-12-19h';
 
 const PREF = 'atlas';
 // The world without Antarctica and the high Arctic: what the map can show and fill the screen with.
@@ -218,7 +218,7 @@ export async function AtlasView({ query } = {}) {
   // A plain dot for one player; a number for more, growing slowly with it (log scale, capped).
   const size = (n) => (n <= 1 ? 16 : Math.round(Math.min(48, 24 + 8.5 * Math.log10(n))));
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  // The birthplace name shows only on the selected marker (the map names places itself).
+  // Birthplace markers carry their name (placed by placeLabels); clusters don't.
   const markerIcon = (n, city = '', sel = false) => L.divIcon({
     className: `atlas-mk${n > 1 ? ' atlas-mk-n' : ''}${n >= 100 ? ' atlas-mk-big' : ''}${sel ? ' is-sel' : ''}`,
     html: `<span>${n > 1 ? n : ''}</span>${city ? `<b class="atlas-mk-label" aria-hidden="true">${esc(city)}</b>` : ''}`,
@@ -232,6 +232,38 @@ export async function AtlasView({ query } = {}) {
     if (prev) prev.setIcon(markerIcon(prev.options.count, prev.options.city, false));
     const m = markerByKey.get(key);
     if (m) m.setIcon(markerIcon(m.options.count, m.options.city, true));
+    placeLabels();
+  }
+
+  // Names: shown where they don't collide with a marker or another name — below the
+  // marker, else above, right or left. The focus player, the tapped place, then the
+  // places with most players get their name first.
+  const LABEL_POSITIONS = ['below', 'above', 'right', 'left'];
+  let labelFrame = 0;
+  function placeLabels() {
+    cancelAnimationFrame(labelFrame);
+    labelFrame = requestAnimationFrame(() => {
+      if (!map) return;
+      const icons = [...mapEl.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon:not(.atlas-crosshair)')];
+      const dots = icons.map((el) => ({ el, r: (el.querySelector('span') || el).getBoundingClientRect() }));
+      const rank = (el) => (el.classList.contains('atlas-mk-focus') ? 1e9 : el.classList.contains('is-sel') ? 1e8 : +(el.querySelector('span')?.textContent) || 1);
+      const labels = icons.map((el) => ({ el, label: el.querySelector('.atlas-mk-label'), n: rank(el) }))
+        .filter((x) => x.label).sort((a, b) => b.n - a.n);
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const pad = (r, p) => ({ left: r.left - p, right: r.right + p, top: r.top - p, bottom: r.bottom + p });
+      const kept = [];
+      for (const x of labels) {
+        x.label.style.visibility = '';
+        let placed = false;
+        for (const pos of LABEL_POSITIONS) {
+          x.label.dataset.pos = pos;
+          const r = pad(x.label.getBoundingClientRect(), 2);
+          if (dots.some((d) => d.el !== x.el && hit(r, d.r)) || kept.some((k) => hit(r, k))) continue;
+          kept.push(r); placed = true; break;
+        }
+        if (!placed) { x.label.dataset.pos = LABEL_POSITIONS[0]; x.label.style.visibility = 'hidden'; }
+      }
+    });
   }
 
   function candidates() {
@@ -275,6 +307,7 @@ export async function AtlasView({ query } = {}) {
     cluster.clearLayers();
     cluster.addLayers(markers);
     drawFocus();
+    placeLabels();
   }
 
   // The focus player: their own marker, above the others, with an orange pulse.
@@ -784,6 +817,8 @@ export async function AtlasView({ query } = {}) {
     else if (focus) map.setView([focus.loc.lat, focus.loc.lng], CITY_ZOOM, { animate: false });
     else worldView(false);
     map.on('moveend', () => { S.center = map.getCenter(); S.zoom = map.getZoom(); });
+    map.on('moveend zoomend', placeLabels);
+    cluster.on('animationend', placeLabels);
     map.on('click', () => { if (suppressClick) { suppressClick = false; return; } closeCard(); });
     map.on('contextmenu', (e) => setRadius(e.latlng.lat, e.latlng.lng)); // right click / two-finger click on a computer
     watchLongPress();
