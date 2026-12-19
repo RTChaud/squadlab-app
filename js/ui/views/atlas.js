@@ -34,7 +34,7 @@ import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { linkWithFrom, backTarget } from '../../router.js';
-import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK } from '../../config.js?v=2026-12-19h';
+import { CARTO_BASEMAPS_KEY, MAPTILER_API_KEY, MAPTILER_MAP_ID, ATLAS_MAX_ZOOM, ATLAS_CARTO_FALLBACK } from '../../config.js?v=2026-12-19i';
 
 const PREF = 'atlas';
 // The world without Antarctica and the high Arctic: what the map can show and fill the screen with.

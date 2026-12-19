@@ -10,9 +10,10 @@
 export const MAPTILER_API_KEY = 'D41faXBRLFL8BOOrTLi8';
 
 // MapTiler map used for the satellite view:
-//   'satellite' = imagery only (Atlas writes the birthplace names, in orange);
-//   'hybrid'    = Satellite Hybrid (imagery with MapTiler's own place names, borders and roads).
-export const MAPTILER_MAP_ID = 'satellite';
+//   'hybrid'    = Satellite Hybrid: imagery with MapTiler's own place names (white), borders and roads;
+//   'satellite' = imagery only.
+// Either way Atlas writes the birthplace names in orange.
+export const MAPTILER_MAP_ID = 'hybrid';
 // true: if satellite tiles fail, switch to the CARTO dark map below.
 // false: stay on the satellite map and show the error (with its HTTP status) on the map.
 export const ATLAS_CARTO_FALLBACK = false;
