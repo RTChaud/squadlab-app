@@ -2783,3 +2783,6 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 /* Vector satellite map: the map itself writes the orange birthplace names. */
 .atlas.gl-labels .atlas-mk-label { display: none; }
 .atlas .maplibregl-canvas { outline: none; }
+
+/* Shortlists: "Exclude my team" */
+.sl-own { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 6px; font-size: 15px; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }

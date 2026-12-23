@@ -1,5 +1,5 @@
 import { h } from '../dom.js';
-import { getModel, getLastShortlist, setLastShortlist } from '../../store.js';
+import { getModel, getLastShortlist, setLastShortlist, getPrefSync, setPrefAndRender } from '../../store.js';
 import { ALL_LIST_ID } from '../../data/snapshot.js';
 import { backTarget } from '../../router.js';
 import { PlayerBrowser } from '../components/playerBrowser.js';
@@ -17,10 +17,16 @@ export async function ShortlistsView({ listId, query }) {
   const from = query?.get('from') || null;
   const back = backTarget(query || new URLSearchParams(), '#/');
 
-  const all = { id: ALL_LIST_ID, name: 'All', players: model.allPlayers };
+  // "Exclude my team" (on by default): leaves out the managed club's players, loaned-out ones included.
+  const hideMine = getPrefSync('shortlistHideOwn', true) !== false;
+  const clubUid = model.club?.uid ?? null;
+  const isMine = (p) => p.is_club_player === true || (clubUid != null && (p.club_uid === clubUid || p.loan_parent_club_uid === clubUid));
+  const keep = (players) => (hideMine ? players.filter((p) => !isMine(p)) : players);
+
+  const all = { id: ALL_LIST_ID, name: 'All', players: keep(model.allPlayers) };
   const imported = [...model.visibleShortlists]
     .sort((a, b) => a.name.localeCompare(b.name, 'en-GB', { sensitivity: 'base', numeric: true }))
-    .map((l) => ({ id: l.id, name: l.name, players: model.resolve(l.playerUids) }));
+    .map((l) => ({ id: l.id, name: l.name, players: keep(model.resolve(l.playerUids)) }));
   const lists = [all, ...imported];
   const byId = (id) => lists.find((l) => l.id === id) || null;
 
@@ -59,6 +65,9 @@ export async function ShortlistsView({ listId, query }) {
       h('div', { class: 'field' },
         h('label', { class: 'field-label', for: 'shortlist-select' }, 'Shortlist'),
         select,
+        h('label', { class: 'sl-own' },
+          h('input', { type: 'checkbox', class: 'fnat-box', id: 'shortlist-hide-own', checked: hideMine, onchange: (e) => setPrefAndRender('shortlistHideOwn', e.target.checked) }),
+          h('span', {}, 'Exclude my team')),
       ),
       browser,
     ),

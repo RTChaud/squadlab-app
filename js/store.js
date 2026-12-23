@@ -185,6 +185,11 @@ export function setPref(key, value) {
   state.prefs.set(key, value);
   return db.setSetting(`pref:${key}`, value);
 }
+/** setPref, then redraw the current page with it. */
+export async function setPrefAndRender(key, value) {
+  await setPref(key, value);
+  emit();
+}
 
 export const init = reload;
 
