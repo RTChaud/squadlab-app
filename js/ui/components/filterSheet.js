@@ -162,6 +162,7 @@ const numOrNull = (v) => (String(v).trim() === '' ? null : Number(v));
  *   clubs(filters) → [{ name }] clubs in the view's pool (optional)
  */
 export function openFilterSheet(o) {
+  let toggleOn = !!o.toggle?.on;
   const f0 = sanitizeFilters(o.filters);
   // Draft keeps raw text for number inputs so mistakes can be explained, not silently fixed.
   const d = {
@@ -599,10 +600,14 @@ export function openFilterSheet(o) {
         h('span', { class: 'fov-label' }, pnl.label));
     });
     const grid = h('div', { class: 'fov', role: 'list' }, tiles);
-    if (!parts.length) return grid;
+    // An extra tick box (e.g. "Exclude my team"): applied with the filters, but not one of them.
+    const toggle = o.toggle ? h('label', { class: 'ftoggle' },
+      h('input', { type: 'checkbox', class: 'fnat-box', id: 'filter-toggle', checked: toggleOn, onchange: (e) => { toggleOn = e.target.checked; updateErrors(); } }),
+      h('span', {}, o.toggle.label)) : null;
+    if (!parts.length) return [toggle, grid].filter(Boolean);
     const shown = parts.length > MAX_PARTS ? [...parts.slice(0, MAX_PARTS - 1), h('span', { class: 'fov-part more' }, `+${parts.length - MAX_PARTS + 1} more`)] : parts;
     const sep = () => h('span', { class: 'fov-sep', 'aria-hidden': 'true' }, ' · ');
-    return [grid, h('div', { class: 'fov-active' },
+    return [toggle, grid, h('div', { class: 'fov-active' },
       h('div', { class: 'fov-active-title' }, 'Active filters'),
       h('div', { class: 'fov-active-list' }, shown.flatMap((x, i) => (i ? [sep(), x] : [x]))))];
   }
@@ -675,13 +680,13 @@ export function openFilterSheet(o) {
 
   function apply(close) {
     if (Object.keys(errors()).length) return updateErrors();
-    o.onApply(draftFilters());
+    o.onApply(draftFilters(), toggleOn);
     close();
   }
 
   function applyLabel() {
     if (!o.count) return 'Apply filters';
-    const n = o.count(draftFilters());
+    const n = o.count(draftFilters(), toggleOn);
     // The count sits on a second line under “Apply filters” (CSS); the dot is for screen readers / copy.
     return ['Apply filters', h('span', { class: 'apply-count' }, h('span', { class: 'apply-dot' }, '\u00a0·\u00a0'), `${n} match${n === 1 ? '' : 'es'}`)];
   }

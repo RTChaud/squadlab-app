@@ -17,16 +17,17 @@ export async function ShortlistsView({ listId, query }) {
   const from = query?.get('from') || null;
   const back = backTarget(query || new URLSearchParams(), '#/');
 
-  // "Exclude my team" (on by default): leaves out the managed club's players, loaned-out ones included.
+  // "Exclude my team" (on by default, set in the Filters sheet): leaves out the managed
+  // club's players, loaned-out ones included.
   const hideMine = getPrefSync('shortlistHideOwn', true) !== false;
   const clubUid = model.club?.uid ?? null;
   const isMine = (p) => p.is_club_player === true || (clubUid != null && (p.club_uid === clubUid || p.loan_parent_club_uid === clubUid));
   const keep = (players) => (hideMine ? players.filter((p) => !isMine(p)) : players);
 
-  const all = { id: ALL_LIST_ID, name: 'All', players: keep(model.allPlayers) };
+  const all = { id: ALL_LIST_ID, name: 'All', players: model.allPlayers };
   const imported = [...model.visibleShortlists]
     .sort((a, b) => a.name.localeCompare(b.name, 'en-GB', { sensitivity: 'base', numeric: true }))
-    .map((l) => ({ id: l.id, name: l.name, players: keep(model.resolve(l.playerUids)) }));
+    .map((l) => ({ id: l.id, name: l.name, players: model.resolve(l.playerUids) }));
   const lists = [all, ...imported];
   const byId = (id) => lists.find((l) => l.id === id) || null;
 
@@ -44,13 +45,14 @@ export async function ShortlistsView({ listId, query }) {
       // replace so Back returns to where Shortlists was opened from, not each list
       location.replace(`#/shortlists/${encodeURIComponent(e.target.value)}${suffix}`);
     },
-  }, lists.map((l) => h('option', { value: l.id, selected: l.id === current.id }, `${l.name} (${l.players.length})`)));
+  }, lists.map((l) => h('option', { value: l.id, selected: l.id === current.id }, `${l.name} (${keep(l.players).length})`)));
 
   const here = `/shortlists/${encodeURIComponent(current.id)}${suffix}`;
   const browser = await PlayerBrowser({
     section: 'shortlists', source: current.id, selectionName: current.name,
     sourceName: current.id === ALL_LIST_ID ? 'all players' : `“${current.name}”`,
     players: current.players,
+    exclude: { label: 'Exclude my team', on: hideMine, test: isMine, set: (on) => setPrefAndRender('shortlistHideOwn', on) },
     // Opened from Tactic: country options come from the players at its position and roles.
     nationPool: from === '/tactic' ? 'tactic' : 'source',
     from: here,
@@ -65,9 +67,6 @@ export async function ShortlistsView({ listId, query }) {
       h('div', { class: 'field' },
         h('label', { class: 'field-label', for: 'shortlist-select' }, 'Shortlist'),
         select,
-        h('label', { class: 'sl-own' },
-          h('input', { type: 'checkbox', class: 'fnat-box', id: 'shortlist-hide-own', checked: hideMine, onchange: (e) => setPrefAndRender('shortlistHideOwn', e.target.checked) }),
-          h('span', {}, 'Exclude my team')),
       ),
       browser,
     ),

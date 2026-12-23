@@ -2784,5 +2784,5 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .atlas.gl-labels .atlas-mk-label { display: none; }
 .atlas .maplibregl-canvas { outline: none; }
 
-/* Shortlists: "Exclude my team" */
-.sl-own { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 6px; font-size: 15px; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Filters sheet: an extra tick box above the tiles (Shortlists: "Exclude my team") */
+.ftoggle { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 0 8px; padding: 0 2px; font-size: 15px; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }

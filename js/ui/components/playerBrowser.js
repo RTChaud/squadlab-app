@@ -106,7 +106,9 @@ export async function PlayerBrowser(o) {
   const older = o.older || new Map();
   const rowCtx = browserRowContext(model, older);
   const lineup = o.lineup || null;
-  const allRows = o.players.map((p) => {
+  // o.exclude: { label, on, test(player), set(on) } — a tick box in the Filters sheet (not a filter).
+  const excl = o.exclude || null;
+  const everyRow = o.players.map((p) => {
     const row = buildRow(p, rowCtx);
     if (older.has(p)) row.note = `Last recorded ${fmt(older.get(p))}`;
     if (lineup) {
@@ -114,8 +116,11 @@ export async function PlayerBrowser(o) {
       row.slots = slot ? [{ tier: lineup.tier || 0, slot, lineupName: lineup.name }] : [];
       row.lineupRank = slot ? SLOT_IDS.indexOf(slot) : SLOT_IDS.length;
     }
+    if (excl) row.excluded = !!excl.test(p);
     return row;
   });
+  const rowsFor = (on) => (excl && on ? everyRow.filter((r) => !r.excluded) : everyRow);
+  const allRows = rowsFor(excl?.on);
 
   // ---- State helpers ---------------------------------------------------------------------
   const current = () => getListSection(o.section);
@@ -173,8 +178,12 @@ export async function PlayerBrowser(o) {
       nations: (filters) => narrowed(filters, 'nations', nationOptions),
       clubs: (filters) => narrowed(filters, 'clubs', clubOptions),
       // Live match count for the draft: the selected squad/list and the current search.
-      count: (filters) => allRows.filter((r) => (!ses.search.trim() || matchesSearch(r, ses.search)) && matchesFilters(r, filters)).length,
-      onApply: (filters) => setConfig({ ...config(), filters }),
+      count: (filters, on) => rowsFor(excl ? on : false).filter((r) => (!ses.search.trim() || matchesSearch(r, ses.search)) && matchesFilters(r, filters)).length,
+      toggle: excl ? { label: excl.label, on: !!excl.on } : null,
+      onApply: (filters, on) => {
+        setConfig({ ...config(), filters });
+        if (excl && on !== !!excl.on) excl.set(on); // redraws the page with it
+      },
     }),
   });
   const viewBtn = h('button', {
