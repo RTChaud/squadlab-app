@@ -3,7 +3,7 @@
 // Population: players of the latest snapshot in the selected squads (First
 // Team, Reserve Team, Youth Team, Out on Loan — the extract's own squad
 // membership, not lineups), once each, narrowed by the shared filters (the
-// Squad filter sheet without its position panel).
+// Squad filter sheet, all eight panels).
 // Eligibility at a position: the player's recorded familiarity there (the
 // extract's `positions` value, 1–20) ≥ the minimum familiarity (default 16).
 // Nothing else counts (no natural/accomplished labels, attributes or lineups).
@@ -26,7 +26,7 @@ import { scoreBand } from '../../data/attributes.js';
 import { loadRoleCatalogue, rolesFor, roleScore, familiarityAt, fmtScore, PHASES, NO_ROLES_TEXT } from '../../data/roles.js';
 import {
   buildRow, matchesFilters, sanitizeFilters, emptyFilters, activeFilterCount, sortRows,
-  nationOptions, clubOptions, NO_CLUB, columnDef, DEFAULT_MIN_FAM,
+  nationOptions, clubOptions, NO_CLUB, columnDef,
 } from '../../data/listView.js';
 import { browserRowContext } from '../components/playerBrowser.js';
 import { FamiliarityPitch } from '../components/familiarityPitch.js';
@@ -42,11 +42,8 @@ const DEFAULT_SORT = { key: 'ca', dir: 'desc' };
 
 // ---- Settings -----------------------------------------------------------------------------------
 
-/** Shared filters without the position criteria (the pitch is the position view). */
-function cleanFilters(raw) {
-  const f = sanitizeFilters(raw || emptyFilters());
-  return { ...f, positions: [], minFam: DEFAULT_MIN_FAM, roles: null };
-}
+/** The shared filters (all eight panels; Position & roles narrows the population like the others). */
+const cleanFilters = (raw) => sanitizeFilters(raw || emptyFilters());
 
 function loadSettings(squadKeys) {
   const raw = getPrefSync(PREF, null) || {};
@@ -164,7 +161,6 @@ export async function DepthView() {
     };
     openFilterSheet({
       filters: s.filters,
-      hide: ['position'],
       tags: listTags(),
       nations: (f) => narrowed(f, 'nations', nationOptions),
       clubs: (f) => narrowed(f, 'clubs', clubOptions),

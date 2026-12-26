@@ -511,9 +511,8 @@ export function openFilterSheet(o) {
 
   const filterIcon = (id) => pictogram(id, 'fov-icon');
 
-  // o.hide: panel ids left out (Squad Depth has its own positions and familiarity).
   const PANELS = [
-    o.hide?.includes('position') ? null : { id: 'position', label: 'Position & roles', errs: (k) => k.startsWith('role:'),
+    { id: 'position', label: 'Position & roles', errs: (k) => k.startsWith('role:'),
       summary: (f) => {
         if (!f.positions.length) return null;
         const parts = [shortList(f.positions.map((c) => POS_LABEL[c]), 3)];
