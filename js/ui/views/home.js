@@ -76,16 +76,16 @@ const ART = {
 
 const TILES = [
   { key: 'squad', href: '#/squad', iconName: 'squad', label: 'Squad' },
-  { key: 'depth', href: '#/depth', iconName: 'depth', label: 'Squad Depth' },
+  { key: 'development', href: '#/development', iconName: 'chart', label: 'Development' },
+  { key: 'compare', href: '#/compare', iconName: 'compare', label: 'Comparison' },
   { key: 'lineups', href: '#/lineups', iconName: 'pitch', label: 'Lineups' },
+  { key: 'depth', href: '#/depth', iconName: 'depth', label: 'Squad Depth' },
   { key: 'tactic', href: '#/tactic', iconName: 'tactic', label: 'Tactic' },
   { key: 'shortlists', href: '#/shortlists', iconName: 'list', label: 'Shortlists' },
-  { key: 'tags', href: '#/tags', iconName: 'tag', label: 'Tags' },
-  { key: 'compare', href: '#/compare', iconName: 'compare', label: 'Comparison' },
-  { key: 'development', href: '#/development', iconName: 'chart', label: 'Development' },
-  { key: 'snapshots', href: '#/snapshots', iconName: 'snapshots', label: 'Snapshots' },
-  { key: 'atlas', href: '#/atlas', iconName: 'globe', label: 'Atlas' },
   { key: 'recruitment', href: '#/recruitment', iconName: 'binoculars', label: 'Recruitment' },
+  { key: 'tags', href: '#/tags', iconName: 'tag', label: 'Tags' },
+  { key: 'atlas', href: '#/atlas', iconName: 'globe', label: 'Atlas' },
+  { key: 'snapshots', href: '#/snapshots', iconName: 'snapshots', label: 'Snapshots' },
   { key: 'data', id: 'data-tile', onclick: () => openDataMenu(), iconName: 'data', label: 'Data' },
 ];
 

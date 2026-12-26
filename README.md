@@ -12,7 +12,7 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-Twelve tiles (3 × 4): Squad · Squad Depth · Lineups, Tactic · Shortlists · Tags, Comparison · Development · Snapshots, Atlas · Recruitment · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
+Twelve tiles (3 × 4): Squad · Development · Comparison, Lineups · Squad Depth · Tactic, Shortlists · Recruitment · Tags, Atlas · Snapshots · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
 
 **My Club** (tap the club banner): a dashboard for the active career, driven by one squad selector (All club players, First Team, Reserves, Youth, Out on loan; club players only, one per player ID). It shows:
 - **Header:** crest, club, in-game date and *Manager since* with time in charge, from the earliest in-game date recorded for the career. This date is stored per career (`careerMeta:<careerId>`), only moves earlier, survives snapshot deletion and is part of app backups.
