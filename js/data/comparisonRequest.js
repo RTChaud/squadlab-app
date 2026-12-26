@@ -74,7 +74,7 @@ const CLAUSE_APPLIES = {
   relegation: () => ({ applies_to_manager_club: null, condition: "If the player's club is relegated" }),
 };
 
-function releaseClauses(p, club, own) {
+export function releaseClauses(p, club, own) {
   if (own) return [];
   const out = [];
   for (const t of CLAUSE_TYPES) {

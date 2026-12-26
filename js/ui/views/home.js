@@ -70,6 +70,7 @@ const ART = {
   snapshots: '<g fill="none"><rect x="6" y="14" width="52" height="38" rx="4" transform="rotate(-10 32 33)"/><rect x="26" y="34" width="52" height="38" rx="4" transform="rotate(4 52 53)"/><rect x="46" y="58" width="52" height="38" rx="4" transform="rotate(-6 72 77)"/><circle cx="18" cy="24" r="3" transform="rotate(-10 32 33)"/><path d="M66 66 H86" transform="rotate(-6 72 77)"/></g>',
   atlas: '<g fill="none"><circle cx="50" cy="50" r="46"/><path d="M4 50 H96 M50 4 C70 24 70 76 50 96 C30 76 30 24 50 4 M12 28 H88 M12 72 H88"/></g><g class="fill"><circle cx="30" cy="34" r="2.4"/><circle cx="62" cy="40" r="2.4"/><circle cx="44" cy="62" r="2.4"/><circle cx="74" cy="66" r="2.4"/></g>',
   depth: '<g fill="none"><rect x="9" y="-8" width="82" height="116" rx="2"/><path d="M9 50 H91"/><circle cx="50" cy="50" r="10"/></g><g class="fill"><circle cx="30" cy="20" r="3"/><circle cx="36" cy="16" r="3" opacity=".55"/><circle cx="42" cy="12" r="3" opacity=".3"/><circle cx="70" cy="30" r="3"/><circle cx="76" cy="26" r="3" opacity=".55"/><circle cx="28" cy="74" r="3"/><circle cx="34" cy="70" r="3" opacity=".55"/><circle cx="66" cy="84" r="3"/><circle cx="72" cy="80" r="3" opacity=".55"/><circle cx="78" cy="76" r="3" opacity=".3"/></g>',
+  recruitment: '<g fill="none"><circle cx="28" cy="64" r="18"/><circle cx="72" cy="64" r="18"/><path d="M14 54 L24 22 H38 L44 48 M86 54 L76 22 H62 L56 48 M44 52 H56 M42 30 H58"/><circle cx="28" cy="64" r="9" stroke-dasharray="2 3"/><circle cx="72" cy="64" r="9" stroke-dasharray="2 3"/></g>',
   data: '<g fill="none"><ellipse cx="20" cy="16" rx="13" ry="5"/><path d="M7 16 V30 C7 33 13 35 20 35 C27 35 33 33 33 30 V16"/><ellipse cx="82" cy="80" rx="13" ry="5"/><path d="M69 80 V94 C69 97 75 99 82 99 C89 99 95 97 95 94 V80"/><path d="M33 26 L58 30 L78 18 M58 30 L64 56 L69 82 M64 56 L30 74 L12 96 M30 74 L20 35" stroke-dasharray="2 3"/></g><g class="fill"><circle cx="58" cy="30" r="2.4"/><circle cx="78" cy="18" r="2.4"/><circle cx="64" cy="56" r="2.4"/><circle cx="30" cy="74" r="2.4"/><circle cx="12" cy="96" r="2.4"/></g>',
 };
 
@@ -84,6 +85,7 @@ const TILES = [
   { key: 'development', href: '#/development', iconName: 'chart', label: 'Development' },
   { key: 'snapshots', href: '#/snapshots', iconName: 'snapshots', label: 'Snapshots' },
   { key: 'atlas', href: '#/atlas', iconName: 'globe', label: 'Atlas' },
+  { key: 'recruitment', href: '#/recruitment', iconName: 'binoculars', label: 'Recruitment' },
   { key: 'data', id: 'data-tile', onclick: () => openDataMenu(), iconName: 'data', label: 'Data' },
 ];
 

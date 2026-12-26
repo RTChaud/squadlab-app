@@ -110,7 +110,7 @@ const gapEl = (lead, side) => h('span', { class: `cmp-gap cmp-gap-${side}`, 'ari
 const leadClass = (lead) => (lead ? ` lead-${lead.side} lead-s${lead.gap >= 4 ? 3 : lead.gap >= 2 ? 2 : 1}` : '');
 
 /** `acc.net` collects the signed leads (left positive) for the group's summary. */
-function row(def, block, L, R, acc) {
+export function compareRow(def, block, L, R, acc) {
   const get = (res) => (res ? intOrNull(res.player[block]?.[def.key]) : null);
   const l = get(L), r = get(R);
   const lead = L && R ? leadOf(def.key, l, r) : null;
@@ -124,8 +124,10 @@ function row(def, block, L, R, acc) {
     valueCell(l, def, L), mid, valueCell(r, def, R));
 }
 
+const row = compareRow;
+
 /** Net of the group's leads, e.g. +3 and +2 left with +4 right → +1 left. */
-function summaryRow(acc, title, L, R) {
+export function compareSummaryRow(acc, title, L, R) {
   const lead = acc.net === 0 ? null : { side: acc.net > 0 ? 'left' : 'right', gap: Math.abs(acc.net) };
   const said = lead ? `Net advantage in ${title}: ${(lead.side === 'left' ? L : R).name} by ${lead.gap}` : `Net advantage in ${title}: level`;
   return h('ul', { class: 'cmp-list cmp-sum-list' },
@@ -159,7 +161,7 @@ function allTable(L, R, present) {
     const open = g.key === 'goalkeeping' ? anyGK : !(g.key === 'technical' && allGK);
     const acc = { net: 0 };
     const list = h('ul', { class: 'cmp-list' }, g.attrs.map((a) => row(a, 'attributes', L, R, acc)));
-    return group(g.key, g.label, open, [list, both ? summaryRow(acc, g.label, L, R) : null]);
+    return group(g.key, g.label, open, [list, both ? compareSummaryRow(acc, g.label, L, R) : null]);
   });
   const acc = { net: 0 };
   const hiddenTitle = 'Hidden attributes & personality';
@@ -168,7 +170,7 @@ function allTable(L, R, present) {
     h('ul', { class: 'cmp-list' }, HIDDEN_ATTRS.map((a) => row(a, 'attributes', L, R, acc))),
     h('p', { class: 'sub-head' }, 'Personality values'),
     h('ul', { class: 'cmp-list' }, PERSONALITY_ATTRS.map((a) => row(a, 'personality', L, R, acc))),
-    both ? summaryRow(acc, hiddenTitle, L, R) : null,
+    both ? compareSummaryRow(acc, hiddenTitle, L, R) : null,
   ]));
   return groups;
 }
@@ -178,7 +180,7 @@ function selectedTable(keys, L, R) {
   const acc = { net: 0 };
   const title = 'Selected attributes';
   const list = h('ul', { class: 'cmp-list' }, keys.map((k) => row(SELECTABLE[k], SELECTABLE[k].source, L, R, acc)));
-  return [group('selected', title, true, [list, L && R ? summaryRow(acc, title, L, R) : null])];
+  return [group('selected', title, true, [list, L && R ? compareSummaryRow(acc, title, L, R) : null])];
 }
 
 const fmt1 = (v) => v.toFixed(1);
@@ -284,10 +286,10 @@ function phaseBody(role, phase, L, R) {
   // Table: only this role's key attributes.
   const acc = { net: 0 };
   const title = `${phase.label}: ${role.name}`;
-  const rows = keys.map((a) => row({ key: a.key, label: a.label }, a.block, L, R, acc));
+  const rows = keys.map((a) => compareRow({ key: a.key, label: a.label }, a.block, L, R, acc));
   const table = group(`role-table:${phase.id}`, 'Key attributes', true, [
     h('ul', { class: 'cmp-list' }, rows),
-    L && R ? summaryRow(acc, title, L, R) : null,
+    L && R ? compareSummaryRow(acc, title, L, R) : null,
   ]);
   return [summary, radarBox, h('section', { class: 'cmp-table', 'aria-label': `${title} attributes` }, table)];
 }

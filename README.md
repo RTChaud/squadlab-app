@@ -12,7 +12,7 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-Eleven tiles: Squad · Squad Depth · Lineups, Tactic · Shortlists · Tags, Comparison · Development · Snapshots, Atlas · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
+Twelve tiles (3 × 4): Squad · Squad Depth · Lineups, Tactic · Shortlists · Tags, Comparison · Development · Snapshots, Atlas · Recruitment · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
 
 **My Club** (tap the club banner): a dashboard for the active career, driven by one squad selector (All club players, First Team, Reserves, Youth, Out on loan; club players only, one per player ID). It shows:
 - **Header:** crest, club, in-game date and *Manager since* with time in charge, from the earliest in-game date recorded for the career. This date is stored per career (`careerMeta:<careerId>`), only moves earlier, survives snapshot deletion and is part of app backups.
@@ -64,6 +64,20 @@ How many players of a chosen population can play each position, on the familiari
 - **Eligible at a position**: recorded familiarity there (the extract's `positions` value) ≥ **Minimum familiarity** (1–20). Nothing else counts. A player can count at several positions, never twice at one.
 - **Reset filters** (beside Filters) returns to the defaults. Squad Depth's settings are its own (setting `depth`).
 - **A position** (`#/depth/<pos>`): exactly the players counted on its tile — Name, XI (lineup slots, coloured by lineup), Age, CA, PA, sorted by CA (high → low) then name; every column sorts both ways, missing values last. **In possession** / **Out of possession** pickers (no role at first; roles of that position and phase) add an IP and/or OOP column with the shared role score (one decimal, never combined, unavailable shown as —). Under each picker, in italics, the roles set in Lineups for that position's slots (e.g. RCB … · LCB … at D (C)). The × on a row removes the player from that position: he no longer counts or shows there (other positions unchanged); **Removed players** at the top lists them, to add back one by one or all at once (setting `depthRemoved`). Roles, sort and scroll are kept while you visit a profile and come back; another position starts afresh.
+
+## Recruitment
+
+`#/recruitment` compares shortlisted players with the First XI, Backup XI and Future XI holder of each of the 11 Lineups slots (GK, RB, RCB, LCB, LB, RDM, LDM, RW, CAM, LW, ST), using the In / Out of Possession roles saved in Lineups. One engine (`js/data/recruitment.js`) feeds every tab and export.
+
+- **Candidates**: players of the selected imported shortlists (all by default; FM's hidden Default shortlist excluded) in the latest snapshot, once each by persistent player id, without the managed club's players (squads and owned players out on loan). Then search, the shared filter sheet, and the recruitment filters: minimum familiarity at the slot (default 16, inclusive), remaining potential, minimum IP / OOP score, minimum IP / OOP improvement (decimals, e.g. +0.5), minimum CA / PA difference, and quick filters.
+- **Scores**: the shared role score for both players with the same position and roles; IP and OOP never combined, no familiarity / CA / PA adjustment. Differences are candidate − incumbent on unrounded values; anything missing stays unavailable (never 0) and sorts last. Role scores are cached per snapshot (role × player).
+- **Overview**: lineup selector, 4-2-3-1 pitch (holder, IP | OOP, number of both-phase upgrades — strictly higher in both phases; unavailable when a role or score is; eligible count at a vacant slot), filters and a sortable summary. A slot opens Targets.
+- **Targets**: slot, benchmark, temporary IP / OOP roles (Reset to Lineup roles; Lineups is never changed), the three holders (tap one to make it the benchmark), and candidates in Ability / Roles / Financial mode, default order ΔIP ↓, ΔOOP ↓, value ↑, name. Each row: Compare (opens Comparison with benchmark A, candidate B, the slot's position and roles) and details (club, positions, familiarity, traits, contract and release clauses with conditions, deltas against all three holders, hidden / personality, key attribute comparison).
+- **Opportunities**: all slots with the saved roles: First / Backup XI upgrades, Future XI upgrades (≤ 21, higher PA), immediate + long-term, high-potential prospects, contract opportunities, affordable upgrades (value below £20m) and vacant positions; thresholds configurable. One row per player, slot and benchmark, categories as badges.
+- **Retraining**: candidates at most 15 familiar with the slot's position (Versatility minimum optional), scored on their attributes for its roles; goalkeeper ↔ outfield excluded unless ticked. No retraining time or probability is implied.
+- **Copy for ChatGPT**: Recruitment Overview, Filtered Targets (top 5 / 10 / 20 / all, current order) and, from a candidate's details, an Individual Assessment, each with the optional follow-up question.
+
+Saved settings: `recruitment` (shortlists, filters, recruitment filters, thresholds). Tab, slot, benchmark, temporary roles, mode, sorting and scroll are kept for the session.
 
 ## Atlas
 A satellite map of where the players were born (birthplace, never nationality or club). Players come from the latest snapshot: the ticked squads and shortlists (all by default) plus any ticked tags, each player once; **Advanced filters** is the same Filters sheet as Squad / Shortlists / Tags, applied on top. Atlas keeps its own selection (setting `atlas`), separate from the other pages.
