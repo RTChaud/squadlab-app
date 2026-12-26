@@ -12,6 +12,7 @@ import { ShortlistsView } from './ui/views/shortlists.js';
 import { TagsView } from './ui/views/tags.js';
 import { LineupsView } from './ui/views/lineups.js';
 import { CompareView } from './ui/views/compare.js';
+import { DepthView, DepthPositionView } from './ui/views/depth.js';
 import { AtlasView } from './ui/views/atlas.js';
 import { TacticView } from './ui/views/tactic.js';
 import { LineupView } from './ui/views/lineup.js';
@@ -57,6 +58,8 @@ const VIEWS = {
   lineups: () => LineupsView(),
   compare: (p, q) => CompareView({ query: q }),
   atlas: (p, q) => AtlasView({ query: q }),
+  depth: () => DepthView(),
+  depthPosition: (p) => DepthPositionView(p),
   tactic: () => TacticView(),
   lineup: (p, q) => LineupView({ ...p, query: q }),
   lineupPick: (p) => LineupPickerView(p),
@@ -72,7 +75,7 @@ const VIEWS = {
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
 const scrollMemory = new Map();
-const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club']);
+const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition']);
 
 let renderToken = 0;
 let lastRoute = null;

@@ -2786,3 +2786,36 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 
 /* Filters sheet: an extra tick box above the tiles (Shortlists: "Exclude my team") */
 .ftoggle { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 0 8px; padding: 0 2px; font-size: 15px; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ---- Squad Depth ---- */
+.depth { gap: 12px; }
+/* Pitch tiles: position above, number of eligible players centred below; colour = that number. */
+.pitch-depth .pitch-row { gap: 6px; }
+.ptile-depth {
+  flex-direction: column; justify-content: center; align-items: center; gap: 0;
+  min-height: 46px; padding: 4px 4px 5px; border-width: 1px; text-align: center; line-height: 1.15;
+  -webkit-tap-highlight-color: transparent;
+}
+.ptile-depth .ptile-code { font-size: 12px; font-weight: 650; }
+.ptile-depth .ptile-val { font-size: 19px; font-weight: 800; line-height: 1.1; }
+.ptile-depth:active { filter: brightness(1.12); }
+.ptile-depth.dd0 { background: #c9443b; border-color: #e0675e; color: #fff; }        /* 0 red */
+.ptile-depth.dd1 { background: #f08a24; border-color: #f6a656; color: #1d1206; }     /* 1 orange */
+.ptile-depth.dd2 { background: #ecc446; border-color: #f4d775; color: #1f1a05; }     /* 2 yellow */
+.ptile-depth.dd3 { background: #86d595; border-color: #a9e4b3; color: #0d2414; }     /* 3 light green */
+.ptile-depth.dd4 { background: #1f8f4e; border-color: #35ad67; color: #fff; }        /* 4+ dark green */
+@media (max-width: 360px) { .ptile-depth .ptile-code { font-size: 11px; } .ptile-depth { min-height: 44px; } }
+.depth-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.depth-summary-text { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+.depth-reset { margin: 0; flex: none; }
+.depth-reset:disabled { opacity: 0.4; }
+.depth-controls { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; }
+.depth-field { margin: 0; min-width: 0; }
+.depth-squads-btn { display: flex; align-items: center; width: 100%; text-align: left; cursor: pointer; }
+.depth-squads-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.depth-filters-btn { width: 100%; justify-content: center; }
+.fnat-n { margin-left: auto; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Position screen */
+.depth-pos { gap: 10px; }
+.depth-count { margin: 2px 0 0; font-size: 15px; font-weight: 650; color: var(--text-2); }
+.depth-empty { padding: 28px 12px; }

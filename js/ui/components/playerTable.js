@@ -102,6 +102,7 @@ function cell(row, col, ctx) {
     }
     case 'foot': return h('div', { class: `tc text${row.foot ? '' : ' dash'}` }, row.foot || DASH);
     default: {
+      if (col.render) return col.render(row);
       if (col.ct) return contractCell(row, col);
       if (col.dev) {
         const c = devChange(row, col, ctx.dev);
@@ -126,7 +127,8 @@ function cell(row, col, ctx) {
  *   scrollX, onScrollX(x)
  */
 export function PlayerTable(o) {
-  const cols = o.columns.map(columnDef);
+  // Column ids, or ready-made column objects with render(row) (e.g. Squad Depth's role scores).
+  const cols = o.columns.map((c) => (typeof c === 'string' ? columnDef(c) : c));
   // Default columns fit an iPhone with a compact Name; once extra columns make
   // the table scroll anyway, Name gets more room so long names stay readable.
   const othersRem = cols.reduce((sum, c) => sum + (c.width ?? 0), 0);

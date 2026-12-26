@@ -14,6 +14,8 @@ const ROUTES = [
   { pattern: /^\/lineups\/?$/, name: 'lineups' },
   { pattern: /^\/compare\/?$/, name: 'compare' },
   { pattern: /^\/atlas\/?$/, name: 'atlas' },
+  { pattern: /^\/depth\/?$/, name: 'depth' },
+  { pattern: /^\/depth\/(stc|aml|amc|amr|ml|mc|mr|wbl|dm|wbr|dl|dc|dr|gk)\/?$/, name: 'depthPosition', keys: ['pos'] },
   { pattern: /^\/tactic\/?$/, name: 'tactic' },
   { pattern: /^\/lineups\/([^/]+)\/pick\/([A-Z]+)\/?$/, name: 'lineupPick', keys: ['id', 'slot'] },
   { pattern: /^\/lineups\/([^/]+)\/?$/, name: 'lineup', keys: ['id'] },

@@ -12,7 +12,7 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-Nine tiles: Squad · Lineups · Tactic, Shortlists · Tags · Comparison, Development · Snapshots · Atlas. The database icon at the top right opens Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
+Eleven tiles: Squad · Squad Depth · Lineups, Tactic · Shortlists · Tags, Comparison · Development · Snapshots, Atlas · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
 
 **My Club** (tap the club banner): a dashboard for the active career, driven by one squad selector (All club players, First Team, Reserves, Youth, Out on loan; club players only, one per player ID). It shows:
 - **Header:** crest, club, in-game date and *Manager since* with time in charge, from the earliest in-game date recorded for the career. This date is stored per career (`careerMeta:<careerId>`), only moves earlier, survives snapshot deletion and is part of app backups.
@@ -37,7 +37,7 @@ Salaries are monthly, from the weekly wage of a contract with your club. A playe
 - **Snapshots**: the career's snapshots by in-game season (July–June), newest first, with club player counts, Latest and Pinned markers and the stored snapshot data size (an estimate). View a snapshot read-only, compare two dates (joined, left, biggest CA gains, by club membership and player identity), pin milestones, and delete snapshots one at a time or several together. The latest snapshot cannot be deleted, pinned snapshots must be unpinned first, and tags and lineups are never touched.
 
 ## Data
-The **Data** icon (top right of Home) opens:
+The **Data** tile on Home opens:
 - **Add FM snapshot**: adds a later in-game date (the file's game_date) to the active career, after showing the destination career and the incoming date. The same date offers to replace only that snapshot. An earlier date is refused here. Players are matched by FM unique_id, with uid as a fallback only when unambiguous, so tags, lineups and history stay linked even when the exporter's career_id differs. A different career_id never creates, switches or overwrites a career.
 - **Restore older snapshot**: adds an earlier in-game date to the active career; the newest snapshot stays selected.
 - **Start new career**: starts a separate career from a snapshot; existing careers stay on this device. **Switch career** appears when there is more than one.
@@ -48,6 +48,15 @@ The **Data** icon (top right of Home) opens:
 One career is active at a time, and backups cover the active career. Restoring a backup replaces every career on the device. If your browser data is cleared, the export is your only copy, so keep backups in iCloud Drive.
 
 To test locally, run `python3 -m http.server` in the folder and open `http://localhost:8000/`. ES modules won't load if you open the file directly with `file://`.
+
+## Squad Depth
+
+How many players of a chosen population can play each position, on the familiarity pitch (ST (C) at the top, GK at the bottom). Each tile shows the position and, centred below it, the number of eligible players, coloured by that number: 0 red, 1 orange, 2 yellow, 3 light green, 4 or more dark green (the same scale for every position).
+
+- **Population**: the latest snapshot's players in the selected **Squads** (First Team, Reserve Team, Youth Team, Out on Loan — the extract's squad membership, not lineups; any combination, Select all), once each, narrowed by the Squad **Filters** (without the position panel). Defaults: First Team only, minimum familiarity 16, no other filters.
+- **Eligible at a position**: recorded familiarity there (the extract's `positions` value) ≥ **Minimum familiarity** (1–20). Nothing else counts. A player can count at several positions, never twice at one.
+- The summary under the pitch gives the unique players and the active filters (counted from the defaults); **Reset filters** returns to the defaults. Squad Depth's settings are its own (setting `depth`).
+- **A position** (`#/depth/<pos>`): exactly the players counted on its tile — Name, XI (lineup slots, coloured by lineup), Age, CA, PA, sorted by CA (high → low) then name; every column sorts both ways, missing values last. **In possession** / **Out of possession** pickers (no role at first; roles of that position and phase) add an IP and/or OOP column with the shared role score (one decimal, never combined, unavailable shown as —). Roles, sort and scroll are kept while you visit a profile and come back; another position starts afresh.
 
 ## Atlas
 A satellite map of where the players were born (birthplace, never nationality or club). Players come from the latest snapshot: the ticked squads and shortlists (all by default) plus any ticked tags, each player once; **Advanced filters** is the same Filters sheet as Squad / Shortlists / Tags, applied on top. Atlas keeps its own selection (setting `atlas`), separate from the other pages.

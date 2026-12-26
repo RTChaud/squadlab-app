@@ -56,12 +56,12 @@ export function wireFileInput() {
 
 // While a file is read or written, the Data button is disabled (if shown).
 async function busy(fn) {
-  const btn = document.getElementById('data-btn');
+  const btn = document.getElementById('data-tile');
   document.documentElement.classList.add('data-busy');
   if (btn) btn.disabled = true;
   try { return await fn(); } finally {
     document.documentElement.classList.remove('data-busy');
-    const b = document.getElementById('data-btn');
+    const b = document.getElementById('data-tile');
     if (b) b.disabled = false;
   }
 }

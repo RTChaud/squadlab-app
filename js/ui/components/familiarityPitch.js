@@ -10,6 +10,9 @@
 // player's value on the left, right player's on the right, each in its colour.
 // With `counts` (My Club), each tile shows a number of players instead of a
 // familiarity, and tapping it calls onSelect(code).
+// With `depth` (Squad Depth), each tile shows the position with its number of
+// eligible players centred underneath, coloured by that number (0 red, 1
+// orange, 2 yellow, 3 light green, 4+ dark green); tapping calls onSelect(code).
 
 import { h, DASH } from '../dom.js';
 import { formatPositions, famBand } from '../../data/positions.js';
@@ -52,6 +55,14 @@ export function FamiliarityPitch(p, o = {}) {
   };
   const tile = (code) => {
     if (!code) return h('span', { class: 'ptile ptile-blank' });
+    if (o.depth) {
+      const n = o.depth[code] ?? 0;
+      const label = formatPositions([code]);
+      return h('button', {
+        type: 'button', class: `ptile ptile-btn ptile-depth dd${Math.min(n, 4)}`, 'data-pos': code,
+        'aria-label': `${label}: ${n} player${n === 1 ? '' : 's'}`, onclick: () => o.onSelect?.(code),
+      }, h('span', { class: 'ptile-code' }, label), h('span', { class: 'ptile-val' }, String(n)));
+    }
     if (o.counts) {
       const n = o.counts[code] ?? 0;
       const label = formatPositions([code]);
@@ -86,7 +97,7 @@ export function FamiliarityPitch(p, o = {}) {
     tiles.set(code, btn);
     return btn;
   };
-  const el = h('div', { class: `pitch${o.onSelect ? ' pitch-select' : ''}` }, PITCH.map((row) => h('div', { class: 'pitch-row' }, row.map(tile))));
+  const el = h('div', { class: `pitch${o.onSelect ? ' pitch-select' : ''}${o.depth ? ' pitch-depth' : ''}` }, PITCH.map((row) => h('div', { class: 'pitch-row' }, row.map(tile))));
   el.setSelected = (code) => {
     for (const [c, b] of tiles) { const on = c === code; b.classList.toggle('ptile-sel', on); b.setAttribute('aria-pressed', String(on)); }
   };
