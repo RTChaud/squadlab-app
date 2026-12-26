@@ -2819,3 +2819,21 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .depth-pos { gap: 10px; }
 .depth-count { margin: 2px 0 0; font-size: 15px; font-weight: 650; color: var(--text-2); }
 .depth-empty { padding: 28px 12px; }
+
+/* Squad Depth: lineup roles, removing players */
+.depth-summary { justify-content: flex-end; min-height: 0; margin-top: -4px; }
+.depth-lineup-roles { margin: 6px 2px 0; font-size: 12.5px; font-style: italic; line-height: 1.35; color: var(--text-2); }
+.depth-removed-btn { width: 100%; justify-content: center; }
+.depth-removed-btn:disabled { opacity: 0.45; }
+.depth-rm-cell { justify-content: center; }
+.depth-rm { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+.depth-rm svg { width: 14px; height: 14px; }
+.depth-rm:active { color: #ef8f86; border-color: #ef8f86; }
+.depth-removed-list { list-style: none; margin: 0; padding: 0; }
+.depth-removed-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--border); }
+.depth-removed-row:last-child { border-bottom: 0; }
+.depth-removed-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 15.5px; font-weight: 650; }
+.depth-removed-sub { font-size: 13px; font-weight: 500; color: var(--muted); }
+.depth-add-back { flex: none; min-height: 36px; padding: 0 14px; font-size: 14px; }
+.depth-filter-row { display: flex; align-items: center; gap: 12px; }
+.depth-filter-row .depth-filters-btn { flex: 1; }

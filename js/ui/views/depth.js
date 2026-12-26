@@ -13,17 +13,20 @@
 //                    In / Out of possession role scores (the shared roleScore)
 //
 // Settings (squads, minimum familiarity, filters) are Squad Depth's own
-// (setting "depth"), independent of Squad and Shortlists. The position screen
+// (setting "depth"), independent of Squad and Shortlists. Players removed from a
+// position (setting "depthRemoved": { pos: [player key] }) don't count or show
+// there until added back. The position screen
 // keeps its roles, sort and scroll while you visit a profile and come back;
 // opening another position starts it afresh.
 
 import { h, icon, DASH } from '../dom.js';
-import { getModel, getPrefSync, setPref, listTags } from '../../store.js';
+import { getModel, getPrefSync, setPref, listTags, getSlotRoles } from '../../store.js';
 import { resolveTeams } from '../../data/snapshot.js';
 import { formatPositions } from '../../data/positions.js';
 import { loadNations } from '../../data/nations.js';
 import { scoreBand } from '../../data/attributes.js';
-import { loadRoleCatalogue, rolesFor, roleScore, familiarityAt, fmtScore, PHASES, NO_ROLES_TEXT } from '../../data/roles.js';
+import { loadRoleCatalogue, rolesFor, roleScore, familiarityAt, fmtScore, resolveSavedRole, PHASES, NO_ROLES_TEXT } from '../../data/roles.js';
+import { SLOTS } from '../../data/lineups.js';
 import {
   buildRow, matchesFilters, sanitizeFilters, emptyFilters, activeFilterCount, sortRows,
   nationOptions, clubOptions, NO_CLUB, columnDef,
@@ -89,9 +92,20 @@ function pool(c, squads) {
   return [...keys].map((k) => c.rows.get(k));
 }
 
+// ---- Players removed from a position ------------------------------------------------------------
+const REMOVED = 'depthRemoved';
+const removedAt = (pos) => { const r = getPrefSync(REMOVED, null); return new Set(Array.isArray(r?.[pos]) ? r[pos] : []); };
+function setRemoved(pos, keys) {
+  const r = { ...(getPrefSync(REMOVED, null) || {}) };
+  if (keys.size) r[pos] = [...keys]; else delete r[pos];
+  return setPref(REMOVED, r);
+}
+
 /** Familiarity at a position, as recorded (1–20), or null. */
 export const famAt = (row, code) => familiarityAt(row.p, code);
-const eligible = (rows, code, min) => rows.filter((r) => { const v = famAt(r, code); return v !== null && v >= min; });
+const eligibleAll = (rows, code, min) => rows.filter((r) => { const v = famAt(r, code); return v !== null && v >= min; });
+/** Eligible at a position, without the players removed from it. */
+const eligible = (rows, code, min) => { const out = removedAt(code); return eligibleAll(rows, code, min).filter((r) => !out.has(r.key)); };
 
 /** The filtered population and the count per position. */
 function compute(model, s) {
@@ -170,7 +184,7 @@ export async function DepthView() {
   }
 
   function draw() {
-    const { c, rows, counts } = compute(model, s);
+    const { c, counts } = compute(model, s);
     const n = depthFilterCount(s);
     const shared = activeFilterCount(s.filters);
     const famSelect = h('select', { class: 'select depth-fam-select', id: 'depth-min-fam', 'aria-label': 'Minimum familiarity',
@@ -178,10 +192,6 @@ export async function DepthView() {
     Array.from({ length: 20 }, (_, i) => 20 - i).map((v) => h('option', { value: v, selected: v === s.minFam }, String(v))));
     body.replaceChildren(
       FamiliarityPitch(null, { depth: counts, onSelect: (code) => { location.hash = `#/depth/${code}`; } }),
-      h('div', { class: 'depth-summary' },
-        h('p', { class: 'depth-summary-text', id: 'depth-summary', 'aria-live': 'polite' },
-          `${rows.length} player${rows.length === 1 ? '' : 's'} · ${n ? `${n} filter${n === 1 ? '' : 's'} active` : 'No filters active'}`),
-        h('button', { type: 'button', class: 'chip-clear depth-reset', id: 'depth-reset', disabled: !n, onclick: () => save(defaults()) }, 'Reset filters')),
       h('div', { class: 'depth-controls' },
         h('div', { class: 'field depth-field' },
           h('span', { class: 'field-label' }, 'Squads'),
@@ -190,9 +200,11 @@ export async function DepthView() {
         h('div', { class: 'field depth-field depth-field-fam' },
           h('label', { class: 'field-label', for: 'depth-min-fam' }, 'Minimum familiarity'),
           famSelect)),
-      h('button', { type: 'button', class: 'tool-btn depth-filters-btn', id: 'depth-filters', 'aria-haspopup': 'dialog',
-        'aria-label': shared ? `Filters, ${shared} active` : 'Filters', onclick: () => openFilters(c) },
-      icon('settings'), 'Filters', shared ? h('span', { class: 'count-badge' }, String(shared)) : null));
+      h('div', { class: 'depth-filter-row' },
+        h('button', { type: 'button', class: 'tool-btn depth-filters-btn', id: 'depth-filters', 'aria-haspopup': 'dialog',
+          'aria-label': shared ? `Filters, ${shared} active` : 'Filters', onclick: () => openFilters(c) },
+        icon('settings'), 'Filters', shared ? h('span', { class: 'count-badge' }, String(shared)) : null),
+        h('button', { type: 'button', class: 'chip-clear depth-reset', id: 'depth-reset', disabled: !n, onclick: () => save(defaults()) }, 'Reset filters')));
   }
   draw();
   return { title: 'Squad Depth', back: '#/', pageClass: 'page-depth', body };
@@ -213,7 +225,7 @@ export async function DepthPositionView({ pos }) {
   const squadKeys = squadRows(model).teams.map((t) => t.key);
   const s = loadSettings(squadKeys);
   const { rows } = compute(model, s);
-  const players = eligible(rows, pos, s.minFam);
+  let players = eligible(rows, pos, s.minFam);
   if (posState?.pos !== pos) posState = freshState(pos);
   const st = posState;
   const from = `/depth/${pos}`;
@@ -251,6 +263,44 @@ export async function DepthPositionView({ pos }) {
     }).map((x) => x.r);
   }
 
+  // The roles set for this position's lineup slots (e.g. RCB and LCB at D (C)), shared by the three XIs.
+  const slots = SLOTS.filter((x) => x.fam === pos);
+  function lineupRoles(phase) {
+    if (!slots.length || !cat || cat.error) return null;
+    const saved = getSlotRoles();
+    const parts = slots.map((x) => {
+      const r = resolveSavedRole(cat, pos, phase, saved[x.id]?.[phase]).role;
+      return `${x.id} ${r ? r.name : 'not set'}`;
+    });
+    return h('p', { class: 'depth-lineup-roles', 'data-phase': phase }, parts.join(' · '));
+  }
+
+  function openRemoved() {
+    const out = removedAt(pos);
+    const c = squadRows(model);
+    const content = h('div', { class: 'depth-removed' });
+    let sheet = null;
+    const render = () => {
+      const list = [...removedAt(pos)].map((k) => c.rows.get(k)).filter(Boolean)
+        .sort((a, b) => (b.ca ?? -1) - (a.ca ?? -1) || a.name.main.localeCompare(b.name.main, 'en-GB'));
+      const gone = removedAt(pos).size - list.length; // no longer in the club's squads
+      content.replaceChildren(list.length || gone
+        ? h('ul', { class: 'depth-removed-list', role: 'list' }, list.map((r) => h('li', { class: 'depth-removed-row', dataset: { key: r.key } },
+          h('span', { class: 'depth-removed-name' }, r.name.main, h('span', { class: 'depth-removed-sub' }, [r.team?.label, r.ca !== null ? `CA ${r.ca}` : null].filter(Boolean).join(' · '))),
+          h('button', { type: 'button', class: 'btn btn-secondary btn-sm depth-add-back', onclick: async () => {
+            const keys = removedAt(pos); keys.delete(r.key); await setRemoved(pos, keys); render(); refresh();
+          } }, 'Add back'))))
+        : h('p', { class: 'muted' }, 'No removed players'));
+      sheet?.setActions(actions());
+    };
+    const actions = () => (removedAt(pos).size ? [{ label: 'Add all back', kind: 'secondary', onClick: async (close) => { await setRemoved(pos, new Set()); refresh(); close(); } }] : []);
+    render();
+    sheet = openSheet({ title: `Removed from ${label}`, content, actions: actions() });
+    sheet.el.classList.add('depth-removed-sheet');
+    return out;
+  }
+  const refresh = () => { players = eligible(rows, pos, s.minFam); draw(); };
+
   function rolePicker(phase) {
     const ph = PHASES.find((p) => p.id === phase);
     const list = cat && !cat.error ? rolesFor(cat, pos, phase) : [];
@@ -273,18 +323,25 @@ export async function DepthPositionView({ pos }) {
       h('div', { class: `role-pick${role ? '' : ' role-pick-none'}` },
         h('span', { class: 'role-pick-name' }, role ? role.name : 'No role'),
         h('span', { class: 'role-pick-chev', 'aria-hidden': 'true' }),
-        select));
+        select),
+      lineupRoles(phase));
   }
 
   function draw() {
     const ip = roleOf('in_possession'), oop = roleOf('out_of_possession');
     const cols = ['name', 'xi', 'age', 'ca', 'pa',
       ip ? scoreColumn('in_possession', 'IP', ip) : null,
-      oop ? scoreColumn('out_of_possession', 'OOP', oop) : null].filter(Boolean);
+      oop ? scoreColumn('out_of_possession', 'OOP', oop) : null,
+      { id: 'rm', label: `Remove from ${label}`, head: '', width: 2.2, static: true, render: (row) => h('div', { class: 'tc depth-rm-cell' },
+        h('button', { type: 'button', class: 'depth-rm', 'aria-label': `Remove ${row.name.main} from ${label}`, title: `Remove from ${label}`,
+          onclick: async (e) => { e.stopPropagation(); const keys = removedAt(pos); keys.add(row.key); await setRemoved(pos, keys); refresh(); } }, icon('close'))) },
+    ].filter(Boolean);
     const n = players.length;
+    const nOut = removedAt(pos).size;
     const table = n ? PlayerTable({
       rows: sorted(cols), columns: cols, sort: st.sort, from,
       onSort: (id) => {
+        if (id === 'rm') return;
         const def = typeof id === 'string' ? (cols.find((c) => typeof c === 'object' && c.id === id) || columnDef(id)) : id;
         st.sort = st.sort.key === id ? { key: id, dir: st.sort.dir === 'asc' ? 'desc' : 'asc' } : { key: id, dir: def?.dir || 'desc' };
         draw();
@@ -292,6 +349,8 @@ export async function DepthPositionView({ pos }) {
       scrollX: st.scrollX, onScrollX: (x) => { st.scrollX = x; },
     }) : null;
     body.replaceChildren(
+      h('button', { type: 'button', class: 'tool-btn depth-removed-btn', id: 'depth-removed', disabled: !nOut, 'aria-haspopup': 'dialog', onclick: openRemoved },
+        `Removed players (${nOut})`),
       h('div', { class: 'tac-cols depth-roles' }, rolePicker('in_possession'), rolePicker('out_of_possession')),
       h('p', { class: 'depth-count', id: 'depth-count' }, `${n} player${n === 1 ? '' : 's'}`),
       n ? h('div', { class: 'btable' }, table)

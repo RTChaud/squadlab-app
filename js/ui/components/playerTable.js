@@ -141,7 +141,7 @@ export function PlayerTable(o) {
 
   const headRow = h('div', { class: 'trow thead-row', role: 'row', style: gridStyle }, cols.map((c) => {
     const active = o.sort.key === c.id;
-    if (!o.onSort) { // fixed order (a lineup): plain headings
+    if (!o.onSort || c.static) { // fixed order (a lineup), or a column that doesn't sort: plain heading
       return h('div', { role: 'columnheader', class: `th th-static${c.num ? ' num' : ''}${c.id === 'name' ? ' name-cell' : ''}${o.auto?.has(c.id) ? ' th-auto' : ''}`, title: c.label },
         h('span', { class: 'th-text' }, c.head));
     }
