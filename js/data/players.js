@@ -102,7 +102,11 @@ export function matchIncomingPlayers(data, known) {
 // rebuilt at any time and is not part of the backup.
 
 /** Bump when buildMetrics changes; stored metrics with another version are rebuilt. */
-export const METRICS_VERSION = 4;
+export const METRICS_VERSION = 5;
+
+/** Pitch positions with a familiarity value in the extract's `positions` block (sw is not drawn). */
+export const PITCH_FAM_CODES = ['gk', 'dl', 'dc', 'dr', 'wbl', 'dm', 'wbr', 'ml', 'mc', 'mr', 'aml', 'amc', 'amr', 'stc'];
+const famValue = (v) => (Number.isInteger(v) && v >= 1 && v <= 20 ? v : null);
 
 const TEAM_SLOT_KEYS = { 0: 'first', 1: 'reserve', 2: 'youth' };
 
@@ -162,6 +166,8 @@ export function buildMetrics(record) {
       age: intOrNull(p.age),
       salary: clubMonthlySalary(p, data),
       attrs,
+      // v5: recorded positional familiarity (1–20) per pitch position, null when missing.
+      pos: Object.fromEntries(PITCH_FAM_CODES.map((c) => [c, famValue(p.positions?.[c])])),
     });
   }
   return { id: record.id, careerId: record.careerId, gameDate: record.gameDate, v: METRICS_VERSION, players };

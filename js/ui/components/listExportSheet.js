@@ -15,15 +15,25 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** @param data  the export data (see buildListPrompt) */
 export function openListExportSheet(data) {
   const { players, columns } = exportSummary(data);
+  openTextExportSheet({ count: `${plural(players, 'player')} · ${plural(columns, 'column')}`, countData: `${players}:${columns}`,
+    build: (q) => buildListPrompt(data, q), fileName: exportFileName(data) });
+}
+
+/**
+ * The same sheet for any prompt (e.g. Development Centre): count line, optional
+ * follow-up question, Copy for ChatGPT, Download .txt.
+ * @param o { count: text, countData, build(question) → prompt, fileName }
+ */
+export function openTextExportSheet(o) {
   const question = h('textarea', {
     class: 'picker-search lx-question', id: 'lx-question', rows: '3',
     autocapitalize: 'sentences', spellcheck: 'true',
   });
-  const text = () => buildListPrompt(data, question.value);
+  const text = () => o.build(question.value);
 
   const download = async () => {
     try {
-      const outcome = await saveFile(new Blob([text()], { type: 'text/plain;charset=utf-8' }), exportFileName(data));
+      const outcome = await saveFile(new Blob([text()], { type: 'text/plain;charset=utf-8' }), o.fileName);
       if (outcome !== 'cancelled') toast(outcome === 'shared' ? 'Text file ready' : 'Text file downloaded');
     } catch (e) {
       toast(`Couldn’t save the file: ${e?.message || e}`, 'error');
@@ -33,7 +43,7 @@ export function openListExportSheet(data) {
   openSheet({
     title: 'Copy for ChatGPT',
     content: [
-      h('p', { class: 'ai-basis lx-count', 'data-export-count': `${players}:${columns}` }, `${plural(players, 'player')} · ${plural(columns, 'column')}`),
+      h('p', { class: 'ai-basis lx-count', 'data-export-count': o.countData }, o.count),
       h('label', { class: 'field-label lx-label', for: 'lx-question' }, 'My follow-up question'),
       question,
     ],
