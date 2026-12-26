@@ -8,7 +8,9 @@ Personal Football Manager companion. Static site with no build step or backend, 
 3. Go to Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)` → Save.
 4. Open `https://USERNAME.github.io/squadlab/`. On iPhone, use Share → Add to Home Screen.
 
-Imported extracts are stored only in this browser's IndexedDB. They are never uploaded. The one exception is **AI Analysis**, on Comparison and on the player page: tapping it sends that comparison, or that player with his positions, roles, lineup places and the relevant club players, to the SquadLab Worker, which forwards it to the AI provider. On the player page, the club's own players get a Development Report and anyone else a Recruitment Report. The Worker asks for its access code once per device; the code stays in that browser and isn't part of app backups. **Copy for ChatGPT** sends nothing: it only puts the comparison or player on your clipboard.
+Imported extracts are stored only in this browser's IndexedDB. They are never uploaded.
+
+**Copy for ChatGPT** is the only AI option. Every export (Squad, Shortlists, Tags, Lineups, Development, Recruitment, Comparison, the player page's Analysis) opens the same sheet: optional follow-up question, **Copy & Open ChatGPT** (copies the whole prompt, then opens the dedicated SquadLab conversation set in `js/config.js` as `CHATGPT_CONVERSATION_URL`; if the window can't be opened an Open ChatGPT link appears, and if copying fails nothing opens), Download .txt and Close. Nothing is sent anywhere by the app.
 
 ## Home
 
@@ -156,23 +158,20 @@ js/data/training.js    individual training: loads and validates data/individual_
 js/data/listView.js    Squad/Shortlists columns, filters (incl. Tactic → filters), sorting, change columns, role attribute columns (View), built-in and saved views
 js/data/money.js       GBP formatting (two decimals, display rounded up: next £1,000 below £1m, next £100,000 from £1m), weekly → monthly salary, typed amounts
 js/data/contract.js    Contract data shared by the Contract sheet, table columns and filters: expiry, salary, value, clauses (FM26 codes 0, 27, 1 and 55 read only in the tested FM26 format)
-js/data/comparisonRequest.js  AI Analysis: builds the structured comparison (players, position/roles, fees, benchmarks) sent to the Worker
-js/data/aiClient.js    AI Analysis: Worker URL, the /compare call, response checks, report wording
-js/data/chatPrompt.js  Copy for ChatGPT: the comparison or player (and its report) as one plain-text prompt, built locally
+js/data/comparisonRequest.js  Comparison's Copy for ChatGPT: the structured comparison (players, position/roles, fees, benchmarks)
+js/data/chatPrompt.js  Copy for ChatGPT: the comparison or player as one plain-text prompt, built locally
 js/data/birthplace.js  Atlas: a player's birthplace coordinates (extract coordinates, city ID, then unambiguous city + country)
 js/data/manual.js      Manual players: placeholder records, manual values in FM gaps, name matching, linking and removal (stored per career)
 js/data/listExport.js  Copy for ChatGPT on Squad / Shortlists / Tags: the filtered, sorted table (displayed columns, definitions, context) as one prompt; column values and definitions come from listView.js
-js/data/playerRequest.js  AI Analysis on the player page: Development / Recruitment Report data (positions, roles, lineup jobs and slot roles, history, club alternatives)
+js/data/playerRequest.js  Copy for ChatGPT on the player page: Development / Recruitment Report data (positions, roles, lineup jobs and slot roles, history, club alternatives)
 js/ui/dom.js           DOM helper + icons
 js/ui/dataMenu.js      Data menu and import/export/reset flows
 js/ui/components/      playerList.js, feedback.js, sheet.js, backupExport.js, devChart.js, metricPicker.js, tagSheet.js, promptSheet.js, radarChart.js, radarSection.js,
                        playerBrowser.js, playerTable.js, filterSheet.js, viewSheet.js, attributePicker.js, familiarityPitch.js,
                        attributeInfoSheet.js, playerPicker.js, radarAttributePicker.js, roleExplorer.js, contractSheet.js, trainingSection.js,
-                       aiAnalysis.js (AI Analysis + Copy for ChatGPT buttons, report sheet), playerReport.js (Development / Recruitment Report views),
-                       listExportSheet.js (header Copy for ChatGPT button and sheet on the player lists),
+                       listExportSheet.js (the Copy for ChatGPT sheet used everywhere, header button on the player lists, Copy & Open ChatGPT),
                        manualPlayerSheet.js (Add / Edit player form, header + button), matchReview.js (Same player? review after imports)
 js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players), atlas.js (birthplace map, sources and filters, city list, player card)
 vendor/leaflet/        Leaflet + markercluster (built from the official v1.9.4 / v1.5.3 sources) with their CSS, images and licences
 tools/build-city-mapping.mjs  development tool: (re)builds data/fm-city-mapping.json from extracts + GeoNames
-worker/worker.js       Cloudflare Worker (paste into the dashboard's Edit code): POST /compare with access code, rate limit, fixed analyst instructions, report checks
 ```

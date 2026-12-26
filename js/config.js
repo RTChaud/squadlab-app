@@ -31,3 +31,9 @@ export const CARTO_BASEMAPS_KEY = 'cb1_5soh_1_981cfce0d0e7d5f2c57aa61f';
 // Closest Atlas zoom (standard Leaflet scale: 0 = whole world, 11 ≈ a city).
 // Applies to pinch, double tap, cluster taps and every automatic movement.
 export const ATLAS_MAX_ZOOM = 11;
+
+// ---- ChatGPT ------------------------------------------------------------------------------------
+
+// The dedicated SquadLab conversation that "Copy & Open ChatGPT" opens after
+// copying the prompt. Replace the URL here to use another conversation.
+export const CHATGPT_CONVERSATION_URL = 'https://chatgpt.com/c/6ae3d8ff-62dc-83ed-afd4-efdd6ea75563';

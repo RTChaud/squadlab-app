@@ -15,8 +15,8 @@ import { toast } from '../components/feedback.js';
 import { TEAM_SLOTS } from '../../data/snapshot.js';
 import { ATTR_BY_KEY } from '../../data/attributes.js';
 import { POS_LABEL } from '../components/filterSheet.js';
-import { openAiReport, copyForChat } from '../components/aiAnalysis.js';
-import { openSheet } from '../components/sheet.js';
+import { openTextExportSheet } from '../components/listExportSheet.js';
+import { buildPlayerChatPrompt } from '../../data/chatPrompt.js';
 import { pictogram } from '../components/pictograms.js';
 import { buildPlayerRequest } from '../../data/playerRequest.js';
 import { loadRoleCatalogue } from '../../data/roles.js';
@@ -348,7 +348,7 @@ function actionRow(p, { here, backHere, model, current, cat, history }) {
     }, count ? h('span', { class: 'count-badge' }, String(count)) : null),
     tile('button', 'analysis', 'Analysis', {
       type: 'button', 'aria-haspopup': 'dialog',
-      onclick: () => openAnalysisMenu(analysisRequest(p, model, current, cat, history)),
+      onclick: () => openChatExport(analysisRequest(p, model, current, cat, history)),
     }),
     link('attributes', 'Attributes', 'attributes'),
     tile('button', 'compare', 'Compare', {
@@ -379,23 +379,16 @@ function analysisRequest(p, model, current, cat, history) {
     teamLabelOf: (squad, m) => resolveTeams(m).find((t) => t.squad && t.squad.id === squad.id)?.label || null,
   });
   return {
-    kind: 'player', payload: req.payload, signature: req.signature,
+    payload: req.payload, name: req.name,
     basisText: `${req.name} · ${req.type === 'development' ? 'Development Report' : 'Recruitment Report'}`,
   };
 }
 
-/** Analysis: AI Analysis or Copy for ChatGPT, each running its usual flow. */
-function openAnalysisMenu(req) {
-  const item = (label, mark, run) => h('button', {
-    type: 'button', class: 'an-item', disabled: !req,
-    onclick: () => { s.close(); run(req); },
-  }, h('span', { class: 'an-mark', 'aria-hidden': 'true' }, mark), label);
-  const s = openSheet({
-    title: 'Analysis',
-    content: h('div', { class: 'an-menu' },
-      item('AI Analysis', '✦', openAiReport),
-      item('Copy for ChatGPT', '⧉', copyForChat)),
-  });
+/** Analysis: the player's Copy for ChatGPT sheet. */
+function openChatExport(req) {
+  if (!req) return;
+  openTextExportSheet({ count: req.basisText, countData: '1', build: (q) => buildPlayerChatPrompt(req.payload, q),
+    fileName: `SquadLab-${String(req.name || 'Player').replace(/[^\w-]+/g, '_')}.txt` });
 }
 
 // ---- Manual players -------------------------------------------------------------------

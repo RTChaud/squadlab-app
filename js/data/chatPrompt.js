@@ -1,13 +1,38 @@
-// Copy for ChatGPT: one self-contained, human-readable prompt built from the same
-// comparison payload SquadLab sends to the Worker (buildComparisonRequest), plus
-// the SquadLab report for exactly that comparison when there is one.
-// Pure and local: no network, no store.
+// Copy for ChatGPT on Comparison and the player page: one self-contained,
+// human-readable prompt built from the structured comparison
+// (buildComparisonRequest) or player data (buildPlayerRequest), ending with the
+// optional follow-up question. Pure and local: no network, no store.
 
 import { formatGameDate } from './snapshot.js';
-import { shortNames, verdictKind, plainReportText } from './aiClient.js';
 
 const PHASE_LABEL = { in_possession: 'In Possession', out_of_possession: 'Out of Possession' };
-const VERDICT_LABEL = { recruitment: 'Recruitment Verdict', mixed: 'Recruitment Verdict', squad: 'Squad Verdict' };
+
+const NAME_PARTICLES = new Set(['de', 'da', 'do', 'dos', 'das', 'di', 'del', 'della', 'van', 'von', 'der', 'den', 'le', 'la', 'du', 'ten', 'ter', 'el', 'al', 'bin', 'ben']);
+
+/** Surname for sentences: last word plus particles ("De Ketelaere"); a single name stays whole. */
+export function surnameOf(full) {
+  const t = String(full || '').trim().split(/\s+/);
+  if (t.length < 2) return t[0] || '';
+  let i = t.length - 1;
+  while (i > 0 && NAME_PARTICLES.has(t[i - 1].toLowerCase())) i--;
+  return t.slice(i).join(' ');
+}
+
+/** { A, B } short names; full names when the surnames are the same. */
+export function shortNames(payload) {
+  const [a, b] = payload.players;
+  const sa = surnameOf(a.name), sb = surnameOf(b.name);
+  return sa.toLowerCase() === sb.toLowerCase() ? { A: a.name, B: b.name } : { A: sa, B: sb };
+}
+
+/** 'squad' (both at the club), 'mixed' (one target) or 'recruitment' (two targets). */
+export function verdictKind(payload) {
+  const own = payload.players.filter((p) => p.at_manager_club).length;
+  return own === 2 ? 'squad' : own === 1 ? 'mixed' : 'recruitment';
+}
+
+/** The follow-up section that ends every prompt (blank when there's no question). */
+const followUp = (question) => `MY FOLLOW-UP QUESTION\n${String(question || '').trim()}`;
 
 /** A score (1–20), or why it's missing: unavailable when a key attribute has no recorded value. */
 const scoreOrIncomplete = (f) => (f?.score_unavailable ? `unavailable (no value for ${(f.missing_key_attributes || []).join(', ')})` : score(f?.role_score_1_to_20));
@@ -89,41 +114,12 @@ function benchmarkSection(payload) {
   return out.join('\n');
 }
 
-/** The SquadLab report as it reads on screen, as plain text. */
-export function reportText(report, payload) {
-  const names = shortNames(payload);
-  const full = { A: payload.players[0].name, B: payload.players[1].name };
-  const say = (s) => plainReportText(s, names);
-  const v = report.recruitment_verdict, b = report.better_today;
-  const c = payload.comparison;
-  const out = [];
-  out.push(`${VERDICT_LABEL[verdictKind(payload)]}: ${v.choice === 'undecided' ? 'Too close to call' : full[v.choice]}`);
-  out.push(say(v.headline));
-  out.push(say(v.explanation));
-  out.push('');
-  out.push(`Better Today: ${b.choice === 'level' ? 'Level' : full[b.choice]}`);
-  out.push(say(b.explanation));
-  for (const x of b.by_phase || []) {
-    if (!PHASE_LABEL[x.phase]) continue;
-    const role = c.roles?.[x.phase];
-    const sa = payload.players[0].role_fit?.[x.phase]?.role_score_1_to_20, sb = payload.players[1].role_fit?.[x.phase]?.role_score_1_to_20;
-    out.push(`${PHASE_LABEL[x.phase]}${role ? ` (${role.name})` : ''}: ${x.choice === 'level' ? 'Level' : names[x.choice]} (${names.A} ${score(sa)}, ${names.B} ${score(sb)}). ${say(x.explanation)}`);
-  }
-  out.push('');
-  out.push('Evidence:');
-  report.evidence.forEach((e, i) => out.push(`${i + 1}. ${say(e)}`));
-  if (report.would_change) { out.push(''); out.push(`What Would Change It: ${say(report.would_change)}`); }
-  if (c.mode === 'position' && c.position) { out.push(''); out.push(`Based On: General positional comparison at ${c.position.name} (${c.position.code}).`); }
-  else if (c.mode === 'general' && report.basis) { out.push(''); out.push(`Based On: ${say(report.basis)}`); }
-  return out.join('\n');
-}
-
 /**
  * @param {object} payload  buildComparisonRequest(...).payload
- * @param {object|null} report  SquadLab's report for this exact comparison, or null
+ * @param {string} question  optional follow-up question
  * @returns {string} the prompt to paste into ChatGPT
  */
-export function buildChatPrompt(payload, report = null) {
+export function buildChatPrompt(payload, question = '') {
   const names = shortNames(payload);
   const kind = verdictKind(payload);
   const [A, B] = payload.players;
@@ -132,7 +128,7 @@ export function buildChatPrompt(payload, report = null) {
   const verdict = kind === 'squad' ? 'a squad verdict (who to start or favour)' : kind === 'mixed' ? 'a recruitment verdict (whether the target improves my squad enough to justify the fee)' : 'a recruitment verdict (who to sign)';
 
   const parts = [];
-  parts.push(`I'm comparing two Football Manager players for my club using the SquadLab data below. If I've added a specific question under "My follow-up question" at the end, answer it using this data. If that section is blank, give me ${verdict}, then tell me who is better today.${report ? ' A SquadLab report is included: check its reasoning against the player data.' : ''}
+  parts.push(`I'm comparing two Football Manager players for my club using the SquadLab data below. If I've added a specific question under "My follow-up question" at the end, answer it using this data. If that section is blank, give me ${verdict}, then tell me who is better today.
 
 Assess each selected role separately using positional familiarity, the key attributes and the supplied SquadLab scores. Explain what drives the gap and give the other player's strongest relevant counterargument. Weigh asking price, age and PA alongside immediate fit. A cheaper player with more upside can be the better signing even if the other player is stronger today. Use the actual figures, treat PA as a ceiling, and only say what would change the verdict if the data supports it.
 
@@ -149,34 +145,11 @@ How to read the data: attributes, positional familiarity and hidden attributes r
   const bm = benchmarkSection(payload);
   if (bm) parts.push(bm);
   if (payload.budget?.display) parts.push(`BUDGET\nTransfer budget: ${payload.budget.display}`);
-  if (report) parts.push(`EXISTING SQUADLAB ANALYSIS\n(SquadLab's AI report for exactly these players, data, position and roles. It is separate from the data above: check its conclusions against those figures.)\n\n${reportText(report, payload)}`);
-  parts.push('MY FOLLOW-UP QUESTION\n');
+  parts.push(followUp(question));
   return parts.join('\n\n');
 }
 
 // ---- Player page: Development / Recruitment Report ------------------------------------------
-
-const VERDICT_TEXT = { immediate_upgrade: 'Immediate upgrade', depth: 'Adds depth', development: 'Development signing', pass: 'Pass' };
-
-/** £60.5m / £369k: how fees and ceilings read in the reports. */
-export function shortMoney(amount) {
-  if (typeof amount !== 'number' || !Number.isFinite(amount)) return null;
-  const a = Math.abs(amount);
-  if (a >= 1e6) return `£${String(Math.round(a / 1e5) / 10)}m`;
-  if (a >= 1e3) return `£${Math.round(a / 1e3)}k`;
-  return `£${Math.round(a)}`;
-}
-
-/** Price advice as words. */
-export function adviceText(price, payload) {
-  const ask = payload.player.asking_price;
-  if (price.advice === 'pay_asking_price') return ask.status === 'available' ? `Pay the asking price (${shortMoney(ask.amount)})` : 'Pay the asking price';
-  if (price.advice === 'buy_below_ceiling') return price.ceiling ? `Only buy below ${shortMoney(price.ceiling)}` : 'Only buy below a lower fee';
-  if (price.advice === 'fee_unknown') return 'Asking price unknown';
-  return 'Pass at this price';
-}
-
-export const verdictText = (v) => VERDICT_TEXT[v] || v;
 
 /** "score 14.25; key attributes …" for one role fit. */
 const fitText = (f) => `score ${scoreOrIncomplete(f)}; key attributes ${list(f.key_attributes)}`;
@@ -260,58 +233,11 @@ function squadFitSection(payload) {
   return out.join('\n');
 }
 
-/** The Development or Recruitment Report as it reads on screen. */
-export function playerReportText(report, payload) {
-  const out = [];
-  if (report.report_type === 'development') {
-    const bp = report.best_position;
-    out.push(`Development Report: ${report.takeaway}`);
-    out.push('');
-    out.push(`Best Position: ${bp.position}${bp.needs_retraining ? ' (would need retraining)' : ''}. ${bp.explanation}`);
-    for (const ph of PHASES_TXT) if (bp[ph]) out.push(`${PHASE_LABEL[ph]}: ${bp[ph].role}. ${bp[ph].explanation}`);
-    if (bp.alternative) out.push(`Alternative: ${bp.alternative}`);
-    out.push('');
-    out.push(`Fit in My Lineups: ${report.lineup_fit}`);
-    if (report.suggested_slot) out.push(`Suggested slot (recommendation; he has no lineup place): ${report.suggested_slot.lineup} ${report.suggested_slot.slot}. ${report.suggested_slot.explanation}`);
-    for (const ph of PHASES_TXT) {
-      const x = report.suggested_roles?.[ph];
-      if (x) out.push(`Suggested ${PHASE_LABEL[ph]} role (a suggestion; not set for ${x.lineup} ${x.slot}): ${x.role}. ${x.explanation}`);
-    }
-    out.push('');
-    out.push('Development Priorities:');
-    report.priorities.forEach((x, i) => {
-      const h = x.history ? ` (${x.history.from} → ${x.history.to} between ${dateText(x.history.from_date)} and ${dateText(x.history.to_date)})` : '';
-      out.push(`${i + 1}. ${x.attribute}, currently ${x.current}${h}. ${x.why}`);
-    });
-    if (report.outlook) { out.push(''); out.push(`Outlook: ${report.outlook}`); }
-  } else {
-    const bf = report.best_fit;
-    out.push(`Recruitment Report: ${verdictText(report.verdict)}`);
-    out.push(report.headline);
-    out.push(report.explanation);
-    out.push('');
-    out.push(`Best Fit: ${bf.slot ? `${bf.slot} (${bf.position})` : bf.position}. ${bf.explanation}`);
-    if (bf.in_possession) out.push(`In Possession: ${bf.in_possession}`);
-    if (bf.out_of_possession) out.push(`Out of Possession: ${bf.out_of_possession}`);
-    if (report.competition.length) {
-      out.push('');
-      out.push('Competition:');
-      for (const c of report.competition) out.push(`- ${c.name}: ${c.comparison}`);
-    }
-    out.push('');
-    out.push(`Price: ${adviceText(report.price, payload)}. ${report.price.explanation}`);
-    out.push('');
-    out.push('Evidence:');
-    report.evidence.forEach((e, i) => out.push(`${i + 1}. ${e}`));
-  }
-  return out.join('\n');
-}
-
 /**
  * @param {object} payload  buildPlayerRequest(...).payload
- * @param {object|null} report  SquadLab's report for exactly this player and context, or null
+ * @param {string} question  optional follow-up question
  */
-export function buildPlayerChatPrompt(payload, report = null) {
+export function buildPlayerChatPrompt(payload, question = '') {
   const dev = payload.report_type === 'development';
   const p = payload.player;
   const club = payload.manager_club;
@@ -319,7 +245,7 @@ export function buildPlayerChatPrompt(payload, report = null) {
   const ask = dev
     ? `give me a development report: his best natural fit (position and roles in and out of possession, from his familiarity and attributes, flagging any position that would need retraining); the job I've given him, led by his First XI place if he has one, then Backup XI, then Future XI, with the roles saved for that slot, kept distinct from his best natural fit (if he holds more than one slot at that level, name them and explain any difference that matters; if a phase isn't set, label any role you propose as a suggestion; if he has no place, say so, assess him from his profile and, if the evidence supports it, suggest one specific slot, labelled as a recommendation); and two or three development priorities for that job, considering both phases, ranked by what improving each would help him do there, with his current value and the specific action it affects. A low number alone is not a reason, and an attribute outside the role score can still come first if his job needs it. If a priority depends on a tactical instruction that isn't in the data, make it conditional. Lead with one concrete takeaway.`
     : `give me a recruitment report: his best fit in the tactic I actually use, judging him slot by slot on each slot's saved roles and his familiarity in both phases (slots at the same position can have different jobs; where a role isn't set, say that part is general positional fit), leading with his best slot and its roles and comparing him by name with that slot's starter, backup and future option and the other club players listed; a verdict (immediate upgrade, depth, development signing or pass) naming who he'd compete with or displace; and price advice. The asking price is the assumed transfer fee: say pay it, only buy below a ceiling (give a number only when the data supports it, and explain it) or pass. If the fee is unknown, still give the footballing verdict and say what would make the deal worthwhile. An empty lineup place alone doesn't prove a squad gap, so check the club players who can already play there.`;
-  parts.push(`I manage ${club || 'a club'} in Football Manager. ${dev ? `${p.name} is one of my players.` : `${p.name} is an external player I'm considering.`} Using the SquadLab data below, if I've added a specific question under "My follow-up question" at the end, answer it using this data. If that section is blank, ${ask}${report ? ' A SquadLab report is included: check its reasoning against the data.' : ''}
+  parts.push(`I manage ${club || 'a club'} in Football Manager. ${dev ? `${p.name} is one of my players.` : `${p.name} is an external player I'm considering.`} Using the SquadLab data below, if I've added a specific question under "My follow-up question" at the end, answer it using this data. If that section is blank, ${ask}
 
 Ground every claim in the figures, treat SquadLab role scores as evidence and explain the attributes behind them, and only add caveats that matter to the decision.
 
@@ -338,7 +264,6 @@ How to read the data: attributes, positional familiarity and hidden attributes r
   if (payload.budget?.display) parts.push(`BUDGET\nTransfer budget: ${payload.budget.display}`);
   const defs = definitionsSection(payload);
   if (defs) parts.push(defs);
-  if (report) parts.push(`EXISTING SQUADLAB ANALYSIS\n(SquadLab's AI report for exactly this player, data and squad context. It is separate from the data above: check its conclusions against those figures.)\n\n${playerReportText(report, payload)}`);
-  parts.push('MY FOLLOW-UP QUESTION\n');
+  parts.push(followUp(question));
   return parts.join('\n\n');
 }

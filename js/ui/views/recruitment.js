@@ -157,7 +157,7 @@ export async function RecruitmentView() {
   const targetCtx = () => contextFor(S.slot, S.override[S.slot]);
 
   const body = h('div', { class: 'stack rec' });
-  const exportBtn = h('button', { type: 'button', class: 'icon-btn header-action lx-btn', id: 'rec-export', 'aria-label': 'Copy for ChatGPT', title: 'Copy for ChatGPT', 'aria-haspopup': 'dialog', onclick: () => openExportChooser() }, icon('share', 'lx-icon'));
+  const exportBtn = h('button', { type: 'button', class: 'icon-btn header-action lx-btn', id: 'rec-export', 'aria-label': 'Copy for ChatGPT', title: 'Copy for ChatGPT', 'aria-haspopup': 'dialog', onclick: () => (S.tab === 'targets' || S.tab === 'retraining' ? exportTargets(10) : exportOverview()) }, icon('share', 'lx-icon'));
   const catOk = cat && !cat.error;
 
   // ---- Shared controls ----
@@ -661,8 +661,16 @@ export async function RecruitmentView() {
     const ov = S.override[S.slot] || {};
     const sortText = sort ? `${(c?.label) || sort.key}, ${sort.dir === 'asc' ? 'ascending' : 'descending'}, then the default order` : `${ctx.roles.ip ? 'IP difference ↓, ' : ''}${ctx.roles.oop ? 'OOP difference ↓, ' : ''}${!ctx.roles.ip && !ctx.roles.oop ? 'CA ↓, ' : ''}transfer value ↑, name ↑`;
     const data = { ...exportBase(), ctx, bench: S.bench, items: sorted, limit, search: S.search.trim(), sortText, overridden: { ip: 'in_possession' in ov, oop: 'out_of_possession' in ov } };
-    const n = limit ? Math.min(limit, sorted.length) : sorted.length;
-    openTextExportSheet({ count: `${plural(n, 'candidate')} · ${S.slot} · vs ${BENCH_BY_ID[S.bench].label}`, countData: String(n), build: (q) => buildTargetsPrompt(data, q).text, fileName: `SquadLab-Recruitment-${S.slot}-${model.gameDate}.txt` });
+    const countText = () => { const n = data.limit ? Math.min(data.limit, sorted.length) : sorted.length; return [`${plural(n, 'candidate')} · ${S.slot} · vs ${BENCH_BY_ID[S.bench].label}`, String(n)]; };
+    const extra = (setCount) => {
+      const seg = h('div', { class: 'seg seg-fill rec-export-n', role: 'radiogroup', 'aria-label': 'Candidates' });
+      const render = () => seg.replaceChildren(...[5, 10, 20, 0].map((n) => h('button', { type: 'button', role: 'radio', class: `seg-btn${data.limit === n ? ' on' : ''}`, 'aria-checked': String(data.limit === n), dataset: { n },
+        onclick: () => { data.limit = n; render(); setCount(...countText()); } }, n ? `Top ${n}` : 'All')));
+      render();
+      return seg;
+    };
+    const [ct, cd] = countText();
+    openTextExportSheet({ count: ct, countData: cd, extra, build: (q) => buildTargetsPrompt(data, q).text, fileName: `SquadLab-Recruitment-${S.slot}-${model.gameDate}.txt` });
   }
   function exportAssessment(ev, ctx, retr) {
     const club = managerClub(model);
@@ -674,23 +682,6 @@ export async function RecruitmentView() {
       blocks: { candidate: block(ev.row, 'Candidate'), holders: Object.fromEntries(BENCHES.map((b) => [b.id, block(ctx.holder(b.id)?.row || null, `${b.label} holder`)])) } };
     openTextExportSheet({ count: `${ev.row.name.main} · ${ctx.slot} · vs ${BENCH_BY_ID[ev.bench].label}`, countData: '1', build: (q) => buildAssessmentPrompt(data, q).text, fileName: `SquadLab-Recruitment-${ev.row.name.main.replace(/[^\w-]+/g, '_')}-${ctx.slot}.txt` });
   }
-  function openExportChooser() {
-    let limit = 10;
-    const seg = h('div', { class: 'seg seg-fill rec-export-n', role: 'radiogroup', 'aria-label': 'Candidates' });
-    const renderSeg = () => seg.replaceChildren(...[5, 10, 20, 0].map((n) => h('button', { type: 'button', role: 'radio', class: `seg-btn${limit === n ? ' on' : ''}`, 'aria-checked': String(limit === n), dataset: { n },
-      onclick: () => { limit = n; renderSeg(); } }, n ? `Top ${n}` : 'All')));
-    renderSeg();
-    openSheet({
-      title: 'Copy for ChatGPT',
-      content: [h('p', { class: 'fsec-title' }, `Filtered targets · ${S.slot} vs ${BENCH_BY_ID[S.bench].label}`), seg],
-      actions: [
-        { label: 'Filtered Recruitment Targets', onClick: (close) => { close(); exportTargets(limit); } },
-        { label: 'Recruitment Overview', kind: 'secondary', onClick: (close) => { close(); exportOverview(); } },
-        { label: 'Close', kind: 'text', onClick: (close) => close() },
-      ],
-    });
-  }
-
   // ---- Draw ----
   function draw({ keepFocus = false } = {}) {
     if (!REC_SLOTS.includes(S.slot)) S.slot = 'GK';

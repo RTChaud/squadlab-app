@@ -41,7 +41,8 @@ import {
 import { formatPositions } from '../../data/positions.js';
 import { linkWithFrom, backTarget } from '../../router.js';
 import { buildComparisonRequest } from '../../data/comparisonRequest.js';
-import { AiAnalysisButton, CopyForChatButton } from '../components/aiAnalysis.js';
+import { openTextExportSheet } from '../components/listExportSheet.js';
+import { buildChatPrompt } from '../../data/chatPrompt.js';
 
 const SIDES = ['left', 'right'];
 const openState = new Map(); // group key → open (session), so re-renders keep what you opened
@@ -381,7 +382,16 @@ export async function CompareView({ query = new URLSearchParams() } = {}) {
       basisText: [`${L.name} vs ${R.name}`, pos ? pos.short : null, roles.length ? roles.join(' / ') : null].filter(Boolean).join(' · '),
     };
   };
-  const aiBtn = h('div', { class: 'ai-actions' }, AiAnalysisButton({ getRequest }), CopyForChatButton({ getRequest }));
+  const fileSafe = (n) => String(n || '').replace(/[^\w-]+/g, '_');
+  const openChat = () => {
+    const req = getRequest();
+    if (!req) return;
+    openTextExportSheet({ count: req.basisText, countData: '2', build: (q) => buildChatPrompt(req.payload, q),
+      fileName: `SquadLab-Comparison-${fileSafe(L.name)}-vs-${fileSafe(R.name)}.txt` });
+  };
+  const aiBtn = h('div', { class: 'ai-actions' }, h('button', {
+    type: 'button', class: 'btn btn-secondary btn-block ai-copy-btn', disabled: !getRequest(), 'aria-haspopup': 'dialog', onclick: openChat,
+  }, 'Copy for ChatGPT'));
 
   const page = (...kids) => ({
     title: 'Comparison',
