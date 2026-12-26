@@ -87,16 +87,18 @@ const emptyRole = (position = null) => ({ position, in_possession: null, out_of_
 /**
  * Number field with − and + buttons (hold to repeat). An empty or invalid field
  * starts from `start`; values stay within min–max. Typing still works.
- * @param {object} o  value (string), min, max, start, label, placeholder, disabled, onInput(string)
+ * @param {object} o  value (string), min, max, start, label, placeholder, disabled, onInput(string),
+ *   id, signed (also accepts a typed minus sign; the − button goes below zero)
  */
-function stepper(o) {
+export function stepper(o) {
   const input = h('input', {
-    type: 'text', inputmode: 'numeric', pattern: '[0-9]*', class: 'finput fstep-val', value: o.value,
+    type: 'text', inputmode: 'numeric', pattern: o.signed ? null : '[0-9]*', class: 'finput fstep-val', value: o.value, id: o.id || null,
+    autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done',
     placeholder: o.placeholder || '', disabled: !!o.disabled, 'aria-label': o.label,
     oninput: (e) => o.onInput(e.target.value.trim()),
   });
   const step = (dir) => {
-    const n = Number(input.value);
+    const n = Number(input.value.trim().replace('−', '-'));
     const next = input.value.trim() === '' || !Number.isInteger(n) ? o.start : Math.min(o.max, Math.max(o.min, n + dir));
     if (String(next) === input.value) return;
     input.value = String(next);

@@ -2914,3 +2914,7 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .lx-open { text-decoration: none; }
 .lx-sheet .rec-export-n { margin-bottom: 4px; }
 .sheet-backdrop.kb-open .lx-sheet .sheet-actions { position: sticky; bottom: 0; z-index: 1; margin-top: 12px; padding: 10px 0 12px; background: var(--surface); }
+/* Development Change sheet: Minimum – Maximum steppers (no inline label; the section title names them). */
+.devc-range { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+/* Development Overview: a slightly tighter gap so the table fits a 375pt iPhone. */
+.devc-ov-table .ptable { --tgap: 4px; }

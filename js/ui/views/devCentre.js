@@ -28,7 +28,7 @@ import {
 } from '../../data/devCentre.js';
 import { buildDevPrompt } from '../../data/devExport.js';
 import { browserRowContext } from '../components/playerBrowser.js';
-import { openFilterSheet } from '../components/filterSheet.js';
+import { openFilterSheet, stepper } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
 import { PlayerTable } from '../components/playerTable.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
@@ -255,10 +255,15 @@ export async function DevCentreView() {
 
   function openDevFilters() {
     const d = { ...s.dev };
-    const numInput = (id, label, key) => h('div', { class: 'field devc-num' },
-      h('label', { class: 'field-label', for: id }, label),
-      h('input', { type: 'number', inputmode: 'numeric', class: 'input', id, value: d[key] ?? '', step: '1',
-        oninput: (e) => { const v = e.target.value.trim(); d[key] = v === '' || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)); } }));
+    // The Filters menu's − value + fields; empty = no limit, 0 is a value.
+    const range = (key, label, minKey, maxKey) => {
+      const input = (k, which) => stepper({
+        value: d[k] === null ? '' : String(d[k]), min: -200, max: 200, start: 0, placeholder: which === 'minimum' ? 'Min' : 'Max', label: `${label} ${which}`,
+        signed: true, id: `devc-${key}${which === 'minimum' ? 'min' : 'max'}`,
+        onInput: (v) => { d[k] = v === '' || !/^[-−]?\d+$/.test(v) ? null : Number(v.replace('−', '-')); },
+      });
+      return h('div', { class: 'frange devc-range', dataset: { range: key } }, input(minKey, 'minimum'), h('span', { class: 'muted' }, '–'), input(maxKey, 'maximum'));
+    };
     const status = h('div', { class: 'tchips devc-status', role: 'radiogroup' });
     const renderStatus = () => status.replaceChildren(...STATUSES.map((x) => h('button', { type: 'button', role: 'radio', class: `tchip${d.status === x.id ? ' on' : ''}`, 'aria-checked': String(d.status === x.id), dataset: { status: x.id }, onclick: () => { d.status = x.id; renderStatus(); } }, x.label)));
     renderStatus();
@@ -266,8 +271,8 @@ export async function DevCentreView() {
     openSheet({
       title: 'Development filters',
       content: [
-        h('p', { class: 'fsec-title' }, 'CA change'), h('div', { class: 'devc-num-row' }, numInput('devc-camin', 'Minimum', 'caMin'), numInput('devc-camax', 'Maximum', 'caMax')),
-        h('p', { class: 'fsec-title' }, 'Remaining potential (PA − CA)'), h('div', { class: 'devc-num-row' }, numInput('devc-remmin', 'Minimum', 'remMin'), numInput('devc-remmax', 'Maximum', 'remMax')),
+        h('p', { class: 'fsec-title' }, 'CA change'), range('ca', 'CA change', 'caMin', 'caMax'),
+        h('p', { class: 'fsec-title' }, 'Remaining potential (PA − CA)'), range('rem', 'Remaining potential', 'remMin', 'remMax'),
         h('p', { class: 'fsec-title' }, 'Development status'), status,
         h('p', { class: 'fsec-title' }, 'Comparison coverage'), full,
       ],
@@ -294,7 +299,7 @@ export async function DevCentreView() {
     return h('div', { class: 'btable' }, t);
   };
   const byNameTie = (a, b) => a.sortName.localeCompare(b.sortName, 'en-GB', { sensitivity: 'base' }) || String(a.pid).localeCompare(String(b.pid));
-  const BASE_VALUE = { name: (r) => r.sortName, xi: (r) => (r.slotRank === Infinity ? null : r.slotRank), age: (r) => r.age, ca: (r) => r.ca, pa: (r) => r.pa };
+  const BASE_VALUE = { name: (r) => r.sortName, age: (r) => r.age, ca: (r) => r.ca, pa: (r) => r.pa };
   function sorted(tab, rows, cols) {
     const sort = S.sorts[tab];
     const c = cols.find((x) => typeof x === 'object' && x.id === sort.key);
@@ -310,12 +315,13 @@ export async function DevCentreView() {
     const ok = rows.filter((r) => r.cmp.caChange !== null);
     const n = (st) => rows.filter((r) => r.cmp.status === st).length;
     const avg = ok.length ? ok.reduce((sum, r) => sum + r.cmp.caChange, 0) / ok.length : null;
-    const cols = ['name', 'xi', 'age',
-      col('caStart', 'Start', 'Starting CA', 3, (r) => h('div', { class: `tc num${r.cmp.caStart === null ? ' dash' : ''}` }, r.cmp.caStart ?? DASH, shortMark(r)), (r) => r.cmp.caStart),
-      col('caEnd', 'CA', 'Ending CA', 2.4, (r) => numCell(r.cmp.caEnd), (r) => r.cmp.caEnd),
-      col('caChange', 'ΔCA', 'CA change', 2.8, (r) => deltaCell(r.cmp.caChange, { label: 'CA change' }), (r) => r.cmp.caChange),
-      col('pa', 'PA', 'PA', 2.4, (r) => numCell(r.cmp.pa, 'pa'), (r) => r.cmp.pa),
-      col('rem', 'Rem.', 'Remaining potential (PA − CA)', 2.6, (r) => numCell(r.cmp.remaining, 'muted-num'), (r) => r.cmp.remaining)];
+    // Sized to fit a 375pt iPhone without scrolling (Name takes the rest).
+    const cols = ['name', { ...columnDef('age'), width: 1.9 },
+      col('caStart', 'Start', 'Starting CA', 2.8, (r) => h('div', { class: `tc num${r.cmp.caStart === null ? ' dash' : ''}` }, r.cmp.caStart ?? DASH, shortMark(r)), (r) => r.cmp.caStart),
+      col('caEnd', 'CA', 'Ending CA', 2, (r) => numCell(r.cmp.caEnd), (r) => r.cmp.caEnd),
+      col('caChange', 'ΔCA', 'CA change', 2.4, (r) => deltaCell(r.cmp.caChange, { label: 'CA change' }), (r) => r.cmp.caChange),
+      col('pa', 'PA', 'PA', 2, (r) => numCell(r.cmp.pa, 'pa'), (r) => r.cmp.pa),
+      col('rem', 'Rem.', 'Remaining potential (PA − CA)', 2.1, (r) => numCell(r.cmp.remaining, 'muted-num'), (r) => r.cmp.remaining)];
     const summary = h('p', { class: 'devc-summary', id: 'devc-summary' },
       h('span', {}, plural(rows.length, 'player')), ' · ',
       h('span', { class: 'd-good' }, `${n('improved')} improved`), ' · ',
@@ -326,7 +332,7 @@ export async function DevCentreView() {
     const shown = sorted('overview', rows, cols);
     last.items = shown;
     return [summary,
-      rows.length ? tableFor('overview', shown, cols) : emptyRows(),
+      rows.length ? (() => { const t = tableFor('overview', shown, cols); t.classList.add('devc-ov-table'); return t; })() : emptyRows(),
       shorter ? h('p', { class: 'devc-note' }, '* shorter comparison: first record after the From date') : null];
   }
 
@@ -347,15 +353,15 @@ export async function DevCentreView() {
     if (!agg) {
       const key = S.attr, dir = attributeDirection(key), name = ATTR_LABEL[key] || key;
       const ch = (r) => (r._a ||= attrChange(r.cmp, key));
-      cols = ['name', 'xi', 'age', 'ca', 'pa',
+      cols = ['name', 'age', 'ca', 'pa',
         col('start', 'Start', `${name} at the start`, 2.6, (r) => h('div', { class: `tc num${ch(r).start === null ? ' dash' : ''}` }, ch(r).start ?? DASH, shortMark(r)), (r) => ch(r).start),
         col('end', 'Now', `${name} at the end`, 2.6, (r) => numCell(ch(r).end), (r) => ch(r).end),
         col('change', 'Δ', `${name} change`, 2.6, (r) => deltaCell(ch(r).change, { direction: dir, label: `${name} change` }), (r) => ch(r).change)];
-      if (!['start', 'end', 'change', 'name', 'xi', 'age', 'ca', 'pa'].includes(S.sorts.attributes.key)) S.sorts.attributes = { key: 'change', dir: 'desc' };
+      if (!['start', 'end', 'change', 'name', 'age', 'ca', 'pa'].includes(S.sorts.attributes.key)) S.sorts.attributes = { key: 'change', dir: 'desc' };
     } else {
       const mixed = mixedDirection(agg.keys);
       const gc = (r) => (r._g ||= groupChange(r.cmp, agg.keys));
-      cols = ['name', 'xi', 'age', 'ca', 'pa',
+      cols = ['name', 'age', 'ca', 'pa',
         col('gained', '+', 'Total points gained', 2.6, (r) => gc(r).gained === null ? numCell(null) : h('div', { class: `tc num ${gc(r).gained === 0 ? 'd-none' : mixed ? 'd-neutral' : 'd-good'}` }, gc(r).gained === 0 ? '0' : `+${gc(r).gained}`), (r) => gc(r).gained),
         col('lost', '−', 'Total points lost', 2.6, (r) => gc(r).lost === null ? numCell(null) : h('div', { class: `tc num ${mixed ? 'd-neutral' : (gc(r).lost < 0 ? 'd-bad' : 'd-none')}` }, gc(r).lost === 0 ? '0' : `−${-gc(r).lost}`), (r) => gc(r).lost),
         col('net', 'Net', 'Net change', 2.6, (r) => deltaCell(gc(r).net, { direction: mixed ? 'neutral' : 'positive', label: 'Net change' }), (r) => gc(r).net),
@@ -363,7 +369,7 @@ export async function DevCentreView() {
         col('n', 'N', 'Comparable attributes', 2.2, (r) => numCell(gc(r).n || null, 'muted-num'), (r) => gc(r).n || null),
         { id: 'more', head: '', label: 'Show the attribute changes', width: 2.2, static: true,
           render: (r) => h('div', { class: 'tc depth-rm-cell' }, h('button', { type: 'button', class: 'devc-more', 'aria-label': `${r.name.main}: attribute changes`, onclick: (e) => { e.stopPropagation(); breakdown(r, agg, gc(r)); } }, icon('chevron'))) }];
-      if (!['gained', 'lost', 'net', 'avg', 'n', 'name', 'xi', 'age', 'ca', 'pa'].includes(S.sorts.attributes.key)) S.sorts.attributes = { key: 'net', dir: 'desc' };
+      if (!['gained', 'lost', 'net', 'avg', 'n', 'name', 'age', 'ca', 'pa'].includes(S.sorts.attributes.key)) S.sorts.attributes = { key: 'net', dir: 'desc' };
     }
     const shown = sorted('attributes', rows, cols);
     last.items = shown;
@@ -413,7 +419,7 @@ export async function DevCentreView() {
     // Eligible at the end date only (a newly learned position still gets its history).
     const eligible = rows.filter((r) => { const v = r.cmp.end.pos?.[pos]; return Number.isInteger(v) && v >= S.roleFam; });
     const ip = roleOf('in_possession'), oop = roleOf('out_of_possession');
-    const cols = ['name', 'xi', 'age', 'ca', 'pa'];
+    const cols = ['name', 'age', 'ca', 'pa'];
     const phaseCols = (role, k, label) => {
       const rc = (r) => ((r[`_${k}`] ||= roleChange(r.cmp, role)));
       return [
