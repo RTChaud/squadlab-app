@@ -120,7 +120,7 @@ export function stepper(o) {
 }
 
 /** Amount field with a £ prefix; typed amounts are tidied to "150,000.00" on blur. */
-function moneyInput(o) {
+export function moneyInput(o) {
   let prev = o.value || '';
   const input = h('input', {
     type: 'text', inputmode: 'decimal', class: 'finput fmoney-val', value: o.value,

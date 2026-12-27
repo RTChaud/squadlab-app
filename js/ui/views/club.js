@@ -11,6 +11,7 @@ import { resolveNation, loadNations } from '../../data/nations.js';
 import { clubIdentity, FALLBACK_CREST } from '../../data/clubIdentity.js';
 import { openSheet } from '../components/sheet.js';
 import { DevChart } from '../components/devChart.js';
+import { StaffOverview } from './clubStaff.js';
 import { FamiliarityPitch } from '../components/familiarityPitch.js';
 import {
   SQUADS, PERIODS, SQUAD_LABEL, clubPlayers, inSquad, squadStats, distribution, DISTRIBUTIONS,
@@ -47,6 +48,7 @@ function readPrefs() {
     period: PERIODS.some((x) => x.id === p.period) ? p.period : 'overall',
     dist: Object.hasOwn(DISTRIBUTIONS, p.dist) ? p.dist : 'age',
     open: Object.fromEntries(SECTIONS.map((k) => [k, typeof p.open?.[k] === 'boolean' ? p.open[k] : true])),
+    tab: p.tab === 'staff' ? 'staff' : 'squad',
   };
 }
 
@@ -370,7 +372,21 @@ export async function ClubView() {
   const save = () => setPref(PREF, { ...prefs, open: { ...prefs.open } });
   const onToggle = (key, isOpen) => { prefs.open[key] = isOpen; save(); };
 
+  // Squad | Staff: the staff overview is its own tab (clubStaff.js).
+  let exportFn = null;
+  const exportBtn = h('button', { type: 'button', class: 'icon-btn header-action lx-btn', id: 'club-export', 'aria-label': 'Copy for ChatGPT', title: 'Copy for ChatGPT', 'aria-haspopup': 'dialog', hidden: true,
+    onclick: () => exportFn?.() }, icon('share', 'lx-icon'));
+  const setExport = (fn) => { exportFn = fn; exportBtn.hidden = !fn; };
+  const tabs = () => h('div', { class: 'seg seg-fill cl-tabs', role: 'tablist', 'aria-label': 'My Club' }, [['squad', 'Squad'], ['staff', 'Staff']].map(([id, label]) => h('button', {
+    type: 'button', role: 'tab', class: `seg-btn${prefs.tab === id ? ' on' : ''}`, 'aria-selected': String(prefs.tab === id), dataset: { tab: id },
+    onclick: () => { prefs.tab = id; save(); draw(); } }, label)));
+
   const draw = () => {
+    if (prefs.tab === 'staff') {
+      body.replaceChildren(header(model, getCareerMeta()), tabs(), StaffOverview({ setExport }));
+      return;
+    }
+    setExport(null);
     const rows = inSquad(all, prefs.squad);
     const counts = Object.fromEntries(SQUADS.map((x) => [x.id, inSquad(all, x.id).length]));
     const select = h('select', { class: 'select', id: 'club-squad', 'aria-label': 'Squad',
@@ -386,6 +402,7 @@ export async function ClubView() {
     };
     body.replaceChildren(
       safe('My Club', () => header(model, getCareerMeta())),
+      tabs(),
       h('div', { class: 'field cl-squad' }, h('label', { class: 'field-label', for: 'club-squad' }, 'Squad'), select),
       safe('Squad statistics', () => headline(rows)),
       safe('Development', () => developmentBlock(metrics, rows, prefs, prefs.squad, (id) => { prefs.period = id; save(); draw(); })),
@@ -398,5 +415,5 @@ export async function ClubView() {
       safe('Snapshot changes', () => changesSection(metrics, prefs, prefs.squad)));
   };
   draw();
-  return { title: 'My Club', back: '#/', body };
+  return { title: 'My Club', back: '#/', body, headerActions: [exportBtn] };
 }

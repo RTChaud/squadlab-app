@@ -124,6 +124,7 @@ function cell(row, col, ctx) {
  * @param {object} o
  *   rows (already filtered + sorted), columns [ids], auto (Set of role-derived column ids), sort { key, dir },
  *   onSort(colId), from (route to return to), dev (change context),
+ *   href(row) (link for a row; default the player profile), label (table name for screen readers),
  *   scrollX, onScrollX(x)
  */
 export function PlayerTable(o) {
@@ -137,7 +138,7 @@ export function PlayerTable(o) {
   const template = cols.map((c) => (c.id === 'name' ? `minmax(${nameRem}rem, 1fr)` : `${c.width}rem`)).join(' ');
   const minWidth = `calc(${fixedRem}rem + ${cols.length - 1} * var(--tgap) + 2 * var(--tpad))`;
   const gridStyle = `grid-template-columns:${template}; min-width:${minWidth}`;
-  const ctx = { dev: o.dev, href: (row) => linkWithFrom(`/player/${encodeURIComponent(row.pid)}`, o.from) };
+  const ctx = { dev: o.dev, href: o.href || ((row) => linkWithFrom(`/player/${encodeURIComponent(row.pid)}`, o.from)) };
 
   const headRow = h('div', { class: 'trow thead-row', role: 'row', style: gridStyle }, cols.map((c) => {
     const active = o.sort.key === c.id;
@@ -164,7 +165,7 @@ export function PlayerTable(o) {
   }, cols.map((c) => cell(row, c, ctx)))));
 
   const scroller = h('div', { class: 'tscroll' }, body);
-  const table = h('div', { class: 'ptable', role: 'table', 'aria-label': 'Players', 'aria-rowcount': String(o.rows.length + 1) }, head, scroller);
+  const table = h('div', { class: 'ptable', role: 'table', 'aria-label': o.label || 'Players', 'aria-rowcount': String(o.rows.length + 1) }, head, scroller);
 
   // Keep heading and body aligned; remember the position for Back.
   let syncing = false;

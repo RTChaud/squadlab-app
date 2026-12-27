@@ -10,6 +10,7 @@
 
 import { FOOTBALL_ATTRS, HIDDEN_ATTRS, PERSONALITY_ATTRS, intOrNull } from './attributes.js';
 import { monthlyFromWeekly } from './money.js';
+import { buildStaffMetrics } from './staff.js';
 
 const LINKED = Symbol('squadlab.linked');
 const UID_PID = Symbol('squadlab.uidPid');
@@ -102,7 +103,7 @@ export function matchIncomingPlayers(data, known) {
 // rebuilt at any time and is not part of the backup.
 
 /** Bump when buildMetrics changes; stored metrics with another version are rebuilt. */
-export const METRICS_VERSION = 5;
+export const METRICS_VERSION = 6;
 
 /** Pitch positions with a familiarity value in the extract's `positions` block (sw is not drawn). */
 export const PITCH_FAM_CODES = ['gk', 'dl', 'dc', 'dr', 'wbl', 'dm', 'wbr', 'ml', 'mc', 'mr', 'aml', 'amc', 'amr', 'stc'];
@@ -170,7 +171,8 @@ export function buildMetrics(record) {
       pos: Object.fromEntries(PITCH_FAM_CODES.map((c) => [c, famValue(p.positions?.[c])])),
     });
   }
-  return { id: record.id, careerId: record.careerId, gameDate: record.gameDate, v: METRICS_VERSION, players };
+  // v6: staff (null when the snapshot has no staff data).
+  return { id: record.id, careerId: record.careerId, gameDate: record.gameDate, v: METRICS_VERSION, players, staff: buildStaffMetrics(record) };
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   BACKUP_FORMAT, BACKUP_VERSION,
 } from './data/importer.js';
 import { makeSnapshotRecord, buildModel, jsonBytes } from './data/snapshot.js';
+import * as Staff from './data/staff.js';
 import { buildMetrics, keyFor, findInSnapshot, playerHistory, playerKey, persistentId, matchIncomingPlayers, isClubOwned, METRICS_VERSION } from './data/players.js';
 import * as Manual from './data/manual.js';
 import { copySnapshotFormat } from './data/contract.js';
@@ -705,6 +706,28 @@ export function deleteListView(id) {
 
 /** Metrics of every snapshot in the active career (for list development columns). */
 export const getCareerMetrics = () => careerMetrics();
+
+// ---- Staff (read-only, from the snapshots) ---------------------------------------------------
+
+/** Staff of the newest snapshot: { available, rows, duplicates, meta, gameDate }. */
+export function getStaff() {
+  const m = state.baseModel;
+  if (!m || !state.career) return { available: false, rows: [], duplicates: 0, meta: null, gameDate: null };
+  if (state.staffCache?.model !== m) state.staffCache = { model: m, value: Staff.staffOf(m.raw, state.career.careerId) };
+  return state.staffCache.value;
+}
+
+/** Staff of any stored snapshot of the active career (null when the snapshot doesn't exist). */
+export async function getStaffAt(gameDate) {
+  const m = await getSnapshotModel(gameDate);
+  return m ? Staff.staffOf(m.raw, state.career.careerId) : null;
+}
+
+/** One staff member's history across snapshots that have staff data. */
+export async function getStaffHistory(sid) {
+  if (!state.career) return [];
+  return Staff.staffHistory(await careerMetrics(), state.career.careerId, sid);
+}
 
 // ---- Comparison (two selected players, per career) --------------------------------
 

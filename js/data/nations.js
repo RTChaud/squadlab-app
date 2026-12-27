@@ -62,6 +62,13 @@ export function resolveNation(id, careerId) {
 
 export const nationName = (id, careerId) => resolveNation(id, careerId)?.name ?? null;
 
+/** A nation by FM's global database ID (e.g. nation_database_id): { name, flag } or null. */
+export function resolveNationByDb(dbId) {
+  if (!mapping || !Number.isInteger(dbId)) return null;
+  const name = mapping.db.get(dbId) || [...mapping.local.values()].find((e) => e.databaseId === dbId)?.name || null;
+  return name ? { name, flag: flagEmoji(FLAG_CODE_BY_DB_ID[dbId]) } : null;
+}
+
 /** Nations the mapping can name for this career, A–Z: [{ id, name, flag }] (for manual entry). */
 export function nationChoices(careerId) {
   if (!mapping || (mapping.careerId && careerId && mapping.careerId !== careerId)) return [];

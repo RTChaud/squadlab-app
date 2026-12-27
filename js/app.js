@@ -13,7 +13,8 @@ import { TagsView } from './ui/views/tags.js';
 import { LineupsView } from './ui/views/lineups.js';
 import { CompareView } from './ui/views/compare.js';
 import { DepthView, DepthPositionView } from './ui/views/depth.js';
-import { RecruitmentView } from './ui/views/recruitment.js';
+import { StaffView } from './ui/views/staff.js';
+import { StaffProfileView } from './ui/views/staffProfile.js';
 import { AtlasView } from './ui/views/atlas.js';
 import { TacticView } from './ui/views/tactic.js';
 import { LineupView } from './ui/views/lineup.js';
@@ -61,7 +62,8 @@ const VIEWS = {
   atlas: (p, q) => AtlasView({ query: q }),
   depth: () => DepthView(),
   depthPosition: (p) => DepthPositionView(p),
-  recruitment: () => RecruitmentView(),
+  staff: (p, q) => StaffView({ query: q }),
+  staffProfile: (p, q) => StaffProfileView({ ...p, query: q }),
   tactic: () => TacticView(),
   lineup: (p, q) => LineupView({ ...p, query: q }),
   lineupPick: (p) => LineupPickerView(p),
@@ -77,7 +79,7 @@ const VIEWS = {
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
 const scrollMemory = new Map();
-const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'recruitment']);
+const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff']);
 
 let renderToken = 0;
 let lastRoute = null;
@@ -92,7 +94,7 @@ async function render() {
     return;
   }
 
-  if (lastRoute && (REMEMBER_SCROLL.has(lastRoute.name) || lastRoute.name === 'player')) scrollMemory.set(lastRoute.full, window.scrollY);
+  if (lastRoute && (REMEMBER_SCROLL.has(lastRoute.name) || lastRoute.name === 'player' || lastRoute.name === 'staffProfile')) scrollMemory.set(lastRoute.full, window.scrollY);
 
   // The picker returns to the pitch with Back when it was opened from it.
   if (route.name === 'lineupPick' && lastRoute?.name !== 'lineupPick') pickerOpenedFrom(lastRoute ? `#${lastRoute.full}` : null);
@@ -139,7 +141,7 @@ async function render() {
   els.view.replaceChildren(vm.body);
   if (route.full !== lastRoute?.full) {
     // A profile keeps its place only when coming back from a page opened from it (e.g. Atlas).
-    const backFromChild = route.name === 'player' && lastRoute && [lastRoute.query.get('from'), `${lastRoute.query.get('from')}?`].includes(route.full);
+    const backFromChild = (route.name === 'player' || route.name === 'staffProfile') && lastRoute && [lastRoute.query.get('from'), `${lastRoute.query.get('from')}?`].includes(route.full);
     const remembered = REMEMBER_SCROLL.has(route.name) || backFromChild ? scrollMemory.get(route.full) : null;
     window.scrollTo(0, remembered ?? 0);
   }
