@@ -2924,3 +2924,6 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .st-bar-row.current .st-tag { margin-left: 0; }
 .st-table td:first-child, .st-table th:first-child { white-space: normal; min-width: 7.5rem; }
 .st-table td:first-child { overflow-wrap: anywhere; }
+/* Staff Filters: a greyed-out, inactive tile (Preferred jobs). */
+.fov-tile.off { opacity: 0.35; cursor: default; }
+.fov-tile.off:active { background: inherit; }

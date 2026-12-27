@@ -1,5 +1,5 @@
 // Filters for the Staff table, in the same form as the players' Filters sheet:
-// an overview grid of seven groups, each opening its panel ("Back to filters"),
+// an overview grid of eight groups (Preferred jobs greyed out), each opening its panel ("Back to filters"),
 // one draft for everything, and a pinned Apply button with the live match
 // count. Different groups combine with AND; options inside one group match
 // any of them. Numbers use the Filters steppers (− value +); empty = no limit,
@@ -121,17 +121,20 @@ export function openStaffFilterSheet(o) {
   const shortList = (names, n = 2) => (names.length > n ? `${names.slice(0, n).join(', ')} +${names.length - n}` : names.join(', '));
   const nameOf = (list, id, key = 'label') => list.find((x) => x.id === id)?.[key] || id;
   const rangeText = (label, [lo, hi]) => (lo !== null && hi !== null ? `${label} ${lo}–${hi}` : lo !== null ? `${label} ≥ ${lo}` : hi !== null ? `${label} ≤ ${hi}` : null);
+  // Same order as the players' Filters (Position & roles, Player profile, Nationality, Club,
+  // Tags, Lineups, Contract, Attributes); Preferred jobs is shown greyed out (not used).
   const PANELS = [
-    { id: 'team', label: 'Team', icon: 'clubs', summary: (f) => (f.teams.length ? shortList(f.teams.map((t) => nameOf(STAFF_TEAMS, t))) : null),
-      body: () => section(null, chips('teams', o.options.teams)) },
-    { id: 'dept', label: 'Department', icon: 'lineups', summary: (f) => (f.depts.length ? shortList(f.depts.map((t) => nameOf(DEPARTMENTS, t))) : null),
-      body: () => section(null, chips('depts', DEPARTMENTS, (x) => x.label, (x) => x.id, (x) => ({ cls: `st-dept-chip`, aria: `Department ${x.label}` }))) },
     { id: 'job', label: 'Job', icon: 'training', summary: (f) => [f.jobs.length ? shortList(f.jobs.map((j) => nameOf(o.options.jobs, j))) : null, f.secondJobs.length ? `2nd: ${shortList(f.secondJobs.map((j) => nameOf(o.options.secondJobs, j)))}` : null].filter(Boolean).join(' · ') || null,
       body: () => [section('Current job', ...checklist('jobs', o.options.jobs)), section('Secondary job', ...checklist('secondJobs', o.options.secondJobs))] },
     { id: 'profile', label: 'Staff profile', icon: 'ability', summary: (f) => Object.keys(STAFF_RANGES).map((k) => rangeText(STAFF_RANGES[k].label, f[k])).filter(Boolean).join(' · ') || null,
       body: () => section(null, ...Object.keys(STAFF_RANGES).map(rangeRow)) },
     { id: 'nations', label: 'Nationality', icon: 'nations', summary: (f) => (f.nations.length ? shortList(f.nations) : null),
       body: () => section(null, ...checklist('nations', o.options.nations.map((n) => ({ id: n.name, label: n.name, flag: n.flag })), { search: true, flags: true })) },
+    { id: 'team', label: 'Team', icon: 'clubs', summary: (f) => (f.teams.length ? shortList(f.teams.map((t) => nameOf(STAFF_TEAMS, t))) : null),
+      body: () => section(null, chips('teams', o.options.teams)) },
+    { id: 'prefjobs', label: 'Preferred jobs', icon: 'analysis', disabled: true, summary: () => null },
+    { id: 'dept', label: 'Department', icon: 'lineups', summary: (f) => (f.depts.length ? shortList(f.depts.map((t) => nameOf(DEPARTMENTS, t))) : null),
+      body: () => section(null, chips('depts', DEPARTMENTS, (x) => x.label, (x) => x.id, (x) => ({ cls: `st-dept-chip`, aria: `Department ${x.label}` }))) },
     { id: 'contract', label: 'Contract', icon: 'contract', summary: (f) => [f.expiry ? `Expires ≤ ${f.expiry}m` : null, rangeText('Salary', f.salary.map((v) => (v === null ? null : `£${Math.round(v).toLocaleString('en-GB')}`))),
       f.statuses.length ? shortList(f.statuses.map((x) => nameOf(CONTRACT_STATUS, x))) : null].filter(Boolean).join(' · ') || null,
       body: () => contractPanel() },
@@ -145,6 +148,10 @@ export function openStaffFilterSheet(o) {
     const tiles = PANELS.map((p) => {
       const text = p.summary(f);
       if (text) parts.push(...text.split(' · '));
+      if (p.disabled) {
+        return h('button', { type: 'button', class: 'fov-tile off', role: 'listitem', dataset: { panel: p.id }, disabled: true, 'aria-disabled': 'true', 'aria-label': `${p.label}: not available` },
+          pictogram(p.icon, 'fov-icon'), h('span', { class: 'fov-label' }, p.label));
+      }
       return h('button', { type: 'button', class: `fov-tile${text ? ' on' : ''}`, role: 'listitem', dataset: { panel: p.id }, 'aria-label': `${p.label}: ${text || 'any'}`,
         onclick: () => { view = p.id; render(); if (sheet) sheet.el.scrollTop = 0; } },
       Object.assign(pictogram(p.icon, 'fov-icon'), { className: `fov-icon${text ? ' on' : ''}` }), h('span', { class: 'fov-label' }, p.label));
