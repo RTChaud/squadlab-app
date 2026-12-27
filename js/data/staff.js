@@ -141,8 +141,6 @@ export const TACTICAL_PREFS = [
 /** Other named preferences in the extract (club and business matters). */
 export const OTHER_PREFS = [a('business', 'Business'), a('interference', 'Interference'), a('resources', 'Resources'), a('buying_players', 'Buying Players')];
 
-/** Preferred-job rating keys (job_ratings) → the job they rate. */
-export const jobRatingInfo = (key) => jobInfo(String(key).toUpperCase());
 
 /** FM training categories (coach_assignments) and the coaching attributes they relate to. */
 export const TRAINING_CATEGORIES = [
@@ -232,7 +230,6 @@ export function buildStaffRow(s, { careerId, meta, gameDate }) {
     human: s.is_human_manager === true,
     coaching: Array.isArray(s.coach_assignments) ? s.coach_assignments : null,
     knowledge: Array.isArray(s.scouting_knowledge) ? s.scouting_knowledge : null,
-    jobRatings: s.job_ratings && typeof s.job_ratings === 'object' ? s.job_ratings : null,
   };
 }
 
@@ -268,14 +265,6 @@ export function knowledgeOf(r) {
     .sort((x, y) => y.value - x.value);
 }
 
-/** Preferred-job ratings, highest first: [{ key, job, value }]. */
-export function jobRatingsOf(r) {
-  return Object.entries(r.jobRatings || {})
-    .filter(([, v]) => Number.isInteger(v))
-    .map(([key, value]) => ({ key, job: jobRatingInfo(key), value }))
-    .sort((x, y) => y.value - x.value || x.job.title.localeCompare(y.job.title));
-}
-
 // ---- Filters ---------------------------------------------------------------------------------
 
 export const STAFF_RANGES = {
@@ -287,7 +276,7 @@ export const STAFF_RANGES = {
 export const STAFF_EXPIRY = [3, 6, 12, 24];
 
 export const emptyStaffFilters = () => ({
-  teams: [], depts: [], jobs: [], secondJobs: [], nations: [], statuses: [], prefJobs: [],
+  teams: [], depts: [], jobs: [], secondJobs: [], nations: [], statuses: [],
   age: [null, null], ca: [null, null], pa: [null, null], rem: [null, null], salary: [null, null], expiry: null,
   attrs: [], // { key, kind: 'attr'|'pers', min, max }
 });
@@ -300,7 +289,7 @@ const strs = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x ===
 export function sanitizeStaffFilters(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const out = emptyStaffFilters();
-  for (const k of ['teams', 'depts', 'jobs', 'secondJobs', 'nations', 'statuses', 'prefJobs']) out[k] = strs(r[k]);
+  for (const k of ['teams', 'depts', 'jobs', 'secondJobs', 'nations', 'statuses']) out[k] = strs(r[k]);
   for (const k of Object.keys(STAFF_RANGES)) out[k] = pair(r[k], STAFF_RANGES[k].min, STAFF_RANGES[k].max);
   out.salary = pair(r.salary, 0, 1e12);
   out.expiry = STAFF_EXPIRY.includes(r.expiry) ? r.expiry : null;
@@ -311,13 +300,12 @@ export function sanitizeStaffFilters(raw) {
 }
 
 export function staffFilterCount(f) {
-  return ['teams', 'depts', 'jobs', 'secondJobs', 'nations', 'statuses', 'prefJobs'].filter((k) => f[k].length).length
+  return ['teams', 'depts', 'jobs', 'secondJobs', 'nations', 'statuses'].filter((k) => f[k].length).length
     + ['age', 'ca', 'pa', 'rem', 'salary'].filter((k) => f[k][0] !== null || f[k][1] !== null).length
     + (f.expiry ? 1 : 0) + f.attrs.length;
 }
 
 const inRange = (v, [lo, hi]) => (lo === null && hi === null) || (v !== null && (lo === null || v >= lo) && (hi === null || v <= hi));
-const PREF_JOB_MIN = 15; // "Preferred job": a job_ratings value of 15 or more
 
 /** Every filter must match; options inside one filter match any of them. Unknown values never match a limit. */
 export function matchesStaffFilters(r, f, { nationName = () => null } = {}) {
@@ -327,7 +315,6 @@ export function matchesStaffFilters(r, f, { nationName = () => null } = {}) {
   if (f.secondJobs.length && !(r.second && f.secondJobs.includes(r.second.id))) return false;
   if (f.nations.length && !f.nations.includes(nationName(r.nationId) || '')) return false;
   if (f.statuses.length && !f.statuses.includes(contractStatus(r))) return false;
-  if (f.prefJobs.length && !f.prefJobs.every((k) => Number.isInteger(r.jobRatings?.[k]) && r.jobRatings[k] >= PREF_JOB_MIN)) return false;
   for (const k of ['age', 'ca', 'pa', 'rem']) if (!inRange(r[k], f[k])) return false;
   if (!inRange(r.monthly, f.salary)) return false;
   if (f.expiry && !(r.end && r.gameDate && r.end >= r.gameDate && r.end <= addMonths(r.gameDate, f.expiry))) return false;
@@ -337,7 +324,6 @@ export function matchesStaffFilters(r, f, { nationName = () => null } = {}) {
   }
   return true;
 }
-export const PREFERRED_JOB_MIN = PREF_JOB_MIN;
 
 export function matchesStaffSearch(r, q) {
   const tokens = normalizeSearch(q).split(/\s+/).filter(Boolean);

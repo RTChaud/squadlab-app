@@ -13,7 +13,7 @@ import { formatGameDate } from '../../data/snapshot.js';
 import { loadNations, resolveNation } from '../../data/nations.js';
 import {
   STAFF_TEAMS, TEAM_BY_ID, DEPT_BY_ID, CONTRACT_STATUS, sanitizeStaffFilters, emptyStaffFilters, staffFilterCount,
-  matchesStaffFilters, matchesStaffSearch, sortStaff, STAFF_ATTR_BY_KEY, STAFF_PERS_BY_KEY, jobRatingInfo, jobRank,
+  matchesStaffFilters, matchesStaffSearch, sortStaff, STAFF_ATTR_BY_KEY, STAFF_PERS_BY_KEY, jobRank,
 } from '../../data/staff.js';
 import { buildStaffListPrompt } from '../../data/staffExport.js';
 import { PlayerTable } from '../components/playerTable.js';
@@ -78,7 +78,6 @@ export async function StaffView({ query } = {}) {
   const jobOptions = uniq(all.map((r) => r.job), 'id').sort((a, b) => jobRank(a.id) - jobRank(b.id)).map((j) => ({ id: j.id, label: j.title, title: j.title }));
   const secondOptions = uniq(all.filter((r) => r.second).map((r) => r.second), 'id').map((j) => ({ id: j.id, label: j.title, title: j.title }));
   const nationOptions = uniq(all.map((r) => resolveNation(r.nationId, careerId)).filter(Boolean), 'name').sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
-  const prefJobOptions = [...new Set(all.flatMap((r) => Object.keys(r.jobRatings || {})))].map((k) => ({ key: k, title: jobRatingInfo(k).title })).sort((a, b) => a.title.localeCompare(b.title));
   const teamOptions = STAFF_TEAMS.filter((t) => all.some((r) => r.team === t.id)).map((t) => ({ id: t.id, label: t.label }));
 
   const body = h('div', { class: 'stack st-list' });
@@ -117,7 +116,7 @@ export async function StaffView({ query } = {}) {
       filters: s.filters,
       count: (f) => filtered(f).length,
       onApply: (f) => { save({ ...s, filters: f }); draw(); },
-      options: { teams: teamOptions, jobs: jobOptions, secondJobs: secondOptions, nations: nationOptions, prefJobs: prefJobOptions },
+      options: { teams: teamOptions, jobs: jobOptions, secondJobs: secondOptions, nations: nationOptions },
     });
   }
 
@@ -131,7 +130,6 @@ export async function StaffView({ query } = {}) {
     list('secondJobs', 'Secondary job', (j) => secondOptions.find((x) => x.id === j)?.label || j);
     list('nations', 'Nationality', (n) => n);
     list('statuses', 'Contract', (x) => CONTRACT_STATUS.find((c) => c.id === x)?.label || x);
-    list('prefJobs', 'Preferred job', (k) => jobRatingInfo(k).title);
     const range = (k, label, fmt = String) => { const [lo, hi] = f[k]; if (lo !== null || hi !== null) out.push({ text: lo !== null && hi !== null ? `${label} ${fmt(lo)}–${fmt(hi)}` : lo !== null ? `${label} ≥ ${fmt(lo)}` : `${label} ≤ ${fmt(hi)}`, remove: rm({ [k]: [null, null] }) }); };
     range('age', 'Age'); range('ca', 'CA'); range('pa', 'PA'); range('rem', 'Rem.');
     range('salary', 'Salary', (v) => `£${Math.round(v).toLocaleString('en-GB')}`);

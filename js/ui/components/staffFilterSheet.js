@@ -1,5 +1,5 @@
 // Filters for the Staff table, in the same form as the players' Filters sheet:
-// an overview grid of eight groups, each opening its panel ("Back to filters"),
+// an overview grid of seven groups, each opening its panel ("Back to filters"),
 // one draft for everything, and a pinned Apply button with the live match
 // count. Different groups combine with AND; options inside one group match
 // any of them. Numbers use the Filters steppers (− value +); empty = no limit,
@@ -12,7 +12,7 @@ import { tchip, stepper, moneyInput } from './filterSheet.js';
 import { parseMoney, formatMoneyInput } from '../../data/money.js';
 import {
   DEPARTMENTS, STAFF_TEAMS, STAFF_RANGES, STAFF_EXPIRY, CONTRACT_STATUS, STAFF_ATTR_GROUPS, STAFF_PERSONALITY,
-  STAFF_ATTR_BY_KEY, STAFF_PERS_BY_KEY, PREFERRED_JOB_MIN, sanitizeStaffFilters, emptyStaffFilters, normalizeSearch,
+  STAFF_ATTR_BY_KEY, STAFF_PERS_BY_KEY, sanitizeStaffFilters, emptyStaffFilters, normalizeSearch,
 } from '../../data/staff.js';
 
 const toggleIn = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -23,13 +23,13 @@ const RANGE_START = { age: [30, 50], ca: [100, 150], pa: [100, 150], rem: [0, 20
 
 /**
  * @param o  filters, count(filters) → number, onApply(filters),
- *   options: { teams: [{id,label}], jobs: [{id,title}], secondJobs: [{id,title}], nations: [{name, flag}], prefJobs: [{key,title}] }
+ *   options: { teams: [{id,label}], jobs: [{id,title}], secondJobs: [{id,title}], nations: [{name, flag}] }
  */
 export function openStaffFilterSheet(o) {
   const f0 = sanitizeStaffFilters(o.filters);
   const d = {
     teams: [...f0.teams], depts: [...f0.depts], jobs: [...f0.jobs], secondJobs: [...f0.secondJobs], nations: [...f0.nations],
-    statuses: [...f0.statuses], prefJobs: [...f0.prefJobs], expiry: f0.expiry,
+    statuses: [...f0.statuses], expiry: f0.expiry,
     ranges: Object.fromEntries(Object.keys(STAFF_RANGES).map((k) => [k, [strOf(f0[k][0]), strOf(f0[k][1])]])),
     salary: f0.salary.map(formatMoneyInput),
     attrs: f0.attrs.map((c) => ({ ...c, min: strOf(c.min), max: strOf(c.max) })),
@@ -42,7 +42,7 @@ export function openStaffFilterSheet(o) {
 
   function draft() {
     const money = (v) => { const n = parseMoney(v); return Number.isNaN(n) ? null : n; };
-    const out = { ...emptyStaffFilters(), teams: d.teams, depts: d.depts, jobs: d.jobs, secondJobs: d.secondJobs, nations: d.nations, statuses: d.statuses, prefJobs: d.prefJobs, expiry: d.expiry };
+    const out = { ...emptyStaffFilters(), teams: d.teams, depts: d.depts, jobs: d.jobs, secondJobs: d.secondJobs, nations: d.nations, statuses: d.statuses, expiry: d.expiry };
     for (const k of Object.keys(STAFF_RANGES)) out[k] = d.ranges[k].map(intOrNull);
     out.salary = d.salary.map(money);
     out.attrs = d.attrs.map((c) => ({ key: c.key, kind: c.kind, min: intOrNull(c.min), max: intOrNull(c.max) }));
@@ -137,9 +137,6 @@ export function openStaffFilterSheet(o) {
       body: () => contractPanel() },
     { id: 'attrs', label: 'Attributes', icon: 'attrs', summary: (f) => (f.attrs.length ? shortList(f.attrs.map((c) => rangeText((c.kind === 'pers' ? STAFF_PERS_BY_KEY : STAFF_ATTR_BY_KEY)[c.key].label, [c.min, c.max]))) : null),
       body: () => attrsPanel() },
-    { id: 'prefjobs', label: 'Preferred jobs', icon: 'analysis', summary: (f) => (f.prefJobs.length ? shortList(f.prefJobs.map((k) => nameOf(o.options.prefJobs, k, 'title'))) : null),
-      body: () => section(null, h('p', { class: 'fhint' }, `Preferred-job rating of ${PREFERRED_JOB_MIN} or more for every job ticked.`),
-        h('div', { class: 'tchips' }, o.options.prefJobs.map((x) => tchip(x.title, d.prefJobs.includes(x.key), () => { d.prefJobs = toggleIn(d.prefJobs, x.key); render(); })))) },
   ];
 
   function overview() {
@@ -163,7 +160,7 @@ export function openStaffFilterSheet(o) {
       ? h('div', { class: 'fhead' }, h('button', { type: 'button', class: 'fback', onclick: () => { view = 'overview'; render(); } }, h('span', { class: 'fback-chev', 'aria-hidden': 'true' }), 'Back to filters'), h('h2', { class: 'fhead-title' }, pnl.label))
       : h('div', { class: 'fhead' }, h('div', { class: 'fhead-row' }, h('h2', { class: 'fhead-title' }, 'Filters'),
         h('button', { type: 'button', class: 'chip-clear fclear-all', onclick: () => {
-          Object.assign(d, { teams: [], depts: [], jobs: [], secondJobs: [], nations: [], statuses: [], prefJobs: [], expiry: null, salary: ['', ''], attrs: [],
+          Object.assign(d, { teams: [], depts: [], jobs: [], secondJobs: [], nations: [], statuses: [], expiry: null, salary: ['', ''], attrs: [],
             ranges: Object.fromEntries(Object.keys(STAFF_RANGES).map((k) => [k, ['', '']])) });
           render();
         } }, 'Clear all')));

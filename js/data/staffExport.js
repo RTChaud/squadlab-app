@@ -7,7 +7,7 @@ import { formatMoneyDisplay } from './money.js';
 import { mdCell } from './listExport.js';
 import {
   DEPT_BY_ID, TEAM_BY_ID, STAFF_ATTR_GROUPS, STAFF_PERSONALITY, TACTICAL_PREFS, OTHER_PREFS, CONTRACT_STATUS, contractStatus,
-  jobRatingsOf, knowledgeOf, assignmentsOf, categoryInfo, STAFF_ATTR_BY_KEY,
+  knowledgeOf, assignmentsOf, categoryInfo, STAFF_ATTR_BY_KEY,
 } from './staff.js';
 
 const d = (iso) => (iso ? formatGameDate(iso) : 'Unavailable');
@@ -24,7 +24,7 @@ export const STAFF_PRINCIPLES = [
   'Do not infer suitability for a job from CA alone: judge it on the relevant staff attributes.',
   'Staff attributes and personality are on the 1–20 scale (already converted from the game’s internal scale).',
   'Tactical preferences are preferences, not quality: a higher value is not better.',
-  'Preferred-job ratings and scouting knowledge are experimental extractor fields (build-dependent); treat them with caution.',
+  'Scouting knowledge is an experimental extractor field (build-dependent); treat it with caution.',
   '“Unavailable” means the value isn’t recorded — never treat it as zero.',
   'Salaries are the current contracts’ wages (monthly = weekly × 52 ÷ 12).',
 ].join(' ');
@@ -61,8 +61,6 @@ export function buildStaffProfilePrompt(data, question = '') {
   parts.push(`CONTRACT\nStatus: ${CONTRACT_STATUS.find((x) => x.id === contractStatus(r)).label}\nStart: ${d(r.start)}\nExpiry: ${d(r.end)}\nMonthly salary: ${money(r.monthly)}\nAnnual salary: ${money(r.annual)}`);
   parts.push(`STAFF ATTRIBUTES (1–20)\n${attrLines(r)}`);
   parts.push(`PERSONALITY (1–20)\n${persLine(r)}`);
-  const jr = jobRatingsOf(r);
-  parts.push(`PREFERRED JOBS (experimental; FM’s job-preference ratings, not effectiveness scores)\n${jr.length ? jr.map((x) => `${x.job.title} ${x.value}`).join(', ') : 'None recorded'}`);
   const pref = s.preferences || {};
   parts.push(`TACTICAL PREFERENCES (preferences, not quality)\n${TACTICAL_PREFS.filter((p) => Number.isInteger(pref[p.key])).map((p) => `${p.label} ${pref[p.key]}`).join(', ') || 'None recorded'}\nOther preferences: ${OTHER_PREFS.filter((p) => Number.isInteger(pref[p.key])).map((p) => `${p.label} ${pref[p.key]}`).join(', ') || 'None recorded'}`);
   const kn = knowledgeOf(r);

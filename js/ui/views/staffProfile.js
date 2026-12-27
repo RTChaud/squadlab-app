@@ -1,6 +1,6 @@
 // Staff profile (#/staff/<id>), styled like the player profile: header card,
 // changes since a chosen snapshot, attributes (Coaching, Mental and
-// Management, Recruitment, Medical), personality, contract, preferred jobs,
+// Management, Recruitment, Medical), personality, contract,
 // tactical preferences, scouting knowledge, coaching assignments and
 // development over the snapshots that carry staff data. Read-only.
 
@@ -13,7 +13,7 @@ import { describeChange } from '../../data/changes.js';
 import { loadNations, resolveNation, resolveNationByDb } from '../../data/nations.js';
 import {
   DEPT_BY_ID, TEAM_BY_ID, STAFF_ATTR_GROUPS, STAFF_PERSONALITY, TACTICAL_PREFS, OTHER_PREFS, CONTRACT_STATUS, contractStatus,
-  personalityDirection, jobRatingsOf, knowledgeOf, assignmentsOf, categoryInfo, STAFF_ATTR_BY_KEY,
+  personalityDirection, knowledgeOf, assignmentsOf, categoryInfo, STAFF_ATTR_BY_KEY,
 } from '../../data/staff.js';
 import { buildStaffProfilePrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
@@ -127,16 +127,6 @@ export async function StaffProfileView({ sid, query }) {
       ['Annual salary', r.annual === null ? na() : money(r.annual), 'st-annual'],
     ]));
 
-    // Preferred jobs
-    const jr = jobRatingsOf(r);
-    const jobs = h('section', { class: 'psection', dataset: { section: 'jobs' } },
-      h('h3', {}, 'Preferred jobs'),
-      h('p', { class: 'muted small' }, 'The game’s job-preference ratings (experimental). They are neither ability nor effectiveness scores.'),
-      jr.length ? h('ul', { class: 'st-bars' }, jr.map((x) => h('li', { class: `st-bar-row${x.job.id === r.job.id ? ' current' : ''}`, dataset: { job: x.key } },
-        h('span', { class: 'st-bar-k' }, x.job.title, x.job.id === r.job.id ? h('span', { class: 'st-tag' }, 'Current job') : null),
-        h('span', { class: 'st-bar-track', 'aria-hidden': 'true' }, h('span', { class: 'st-bar-fill pref', style: `width:${(x.value / 20) * 100}%` })),
-        h('span', { class: 'st-bar-v' }, String(x.value))))) : h('p', { class: 'muted small' }, 'None recorded.'));
-
     // Tactical preferences (neutral scale)
     const pref = s.preferences && typeof s.preferences === 'object' ? s.preferences : {};
     const prefRows = (list) => list.filter((p) => Number.isInteger(pref[p.key])).map((p) => h('li', { class: 'st-bar-row neutral', dataset: { pref: p.key } },
@@ -193,7 +183,7 @@ export async function StaffProfileView({ sid, query }) {
       });
     }
 
-    body.replaceChildren(head, attrs, pers, contract, jobs, prefsEl, knEl, coachEl, devEl);
+    body.replaceChildren(head, attrs, pers, contract, prefsEl, knEl, coachEl, devEl);
   }
   draw();
 
