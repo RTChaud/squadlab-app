@@ -2927,3 +2927,7 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 /* Staff Filters: a greyed-out, inactive tile (Preferred jobs). */
 .fov-tile.off { opacity: 0.35; cursor: default; }
 .fov-tile.off:active { background: inherit; }
+.st-cols-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.st-cols-head .fhint { margin: 0; }
+.st-cols-head .chip-clear { flex: 0 0 auto; white-space: nowrap; }
+.st-cols-head .chip-clear:disabled { opacity: 0.4; }

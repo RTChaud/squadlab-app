@@ -95,7 +95,9 @@ export async function StaffView({ query } = {}) {
     const content = h('div', { class: 'st-cols' });
     const groups = [...new Set(cols.map((c) => c.group))];
     const render = () => content.replaceChildren(
-      h('p', { class: 'fhint' }, `${plural(draft.length, 'column')} shown. Name always comes first.`),
+      h('div', { class: 'fnat-head st-cols-head' }, h('p', { class: 'fhint' }, `${plural(draft.length, 'column')} shown. Name always comes first.`),
+        h('button', { type: 'button', class: 'chip-clear', id: 'staff-cols-all', disabled: draft.length >= cols.length,
+          onclick: () => { draft = [...draft, ...cols.map((c) => c.id).filter((id) => !draft.includes(id))]; render(); } }, 'Add all')),
       ...groups.map((g) => h('fieldset', { class: 'fsec' }, h('legend', { class: 'fsec-title' }, g),
         h('div', { class: 'tchips' }, cols.filter((c) => c.group === g && c.id !== 'name').map((c) => h('button', {
           type: 'button', class: `tchip${draft.includes(c.id) ? ' on' : ''}`, 'aria-pressed': String(draft.includes(c.id)), dataset: { col: c.id },
