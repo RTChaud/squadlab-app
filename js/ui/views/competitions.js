@@ -7,6 +7,7 @@ import { h, icon } from '../dom.js';
 import * as store from '../../store.js';
 import * as C from '../../data/competitions.js';
 import { clubLogoUrl } from '../../data/clubLogos.js';
+import { knockoutBracket } from './clBracket.js';
 
 const PREF = 'competitions'; // { byCareer: { [careerId]: { comp, clTab } } }
 const session = new Map();   // careerId → { season, round: { [season]: index } } (this visit only)
@@ -65,27 +66,6 @@ const empty = (title, text) => h('div', { class: 'empty cm-empty' }, h('p', { cl
 
 // ---- Champions League ------------------------------------------------------------------
 
-function tieCard(payload, tie, me) {
-  const t = C.tieView(tie);
-  const legHead = t.single ? ['Score'] : t.legs.map((_, i) => (t.legs.length === 2 ? ['1st', '2nd'][i] : `Leg ${i + 1}`));
-  const heads = [...legHead, ...(t.agg || !t.single ? ['Agg'] : []), ...(t.pen ? ['Pens'] : [])];
-  const cols = heads.length;
-  const row = (side) => {
-    const uid = t[side];
-    const won = t.winner === uid;
-    return h('div', { class: `cm-tie-row${won ? ' win' : ''}${uid === me ? ' me' : ''}`, dataset: { uid }, role: 'row' },
-      h('span', { class: 'cm-tie-club', role: 'rowheader' }, crest(payload, uid),
-        h('span', { class: 'cm-name' }, clubName(payload, uid)),
-        won ? h('span', { class: 'cm-win', role: 'img', 'aria-label': 'Winner', title: 'Winner' }, icon('check')) : null),
-      t.legs.map((l) => h('span', { class: 'cm-sc', role: 'cell' }, score(l[side]))),
-      !t.single ? h('span', { class: 'cm-sc cm-agg', role: 'cell' }, t.agg ? String(t.agg[side]) : '–') : null,
-      t.pen ? h('span', { class: 'cm-sc cm-pen', role: 'cell' }, score(t.pen[side])) : null);
-  };
-  return h('div', { class: 'cm-tie', role: 'table', style: `--cols:${cols}`, 'aria-label': `${clubName(payload, t.a)} v ${clubName(payload, t.b)}` },
-    h('div', { class: 'cm-tie-head', role: 'row' }, h('span', { role: 'columnheader' }, ''), heads.map((x) => h('span', { role: 'columnheader' }, x))),
-    row('a'), row('b'));
-}
-
 function knockouts(payload, cl, season, me, ses) {
   const rounds = cl.rounds || [];
   if (!rounds.length) {
@@ -93,30 +73,7 @@ function knockouts(payload, cl, season, me, ses) {
     if (cl.knockout_status === 'unavailable') return empty('Knockout history unavailable');
     return empty('No knockout rounds in this save');
   }
-  ses.round = ses.round || {};
-  let idx = ses.round[season];
-  if (!Number.isInteger(idx) || idx < 0 || idx >= rounds.length) idx = rounds.length - 1;
-  const wrap = h('div', { class: 'cm-ko' });
-  const champ = C.championOf(cl);
-  const draw = () => {
-    const r = rounds[idx];
-    wrap.replaceChildren(...[
-      champ !== null ? h('div', { class: 'cm-champion', id: 'cm-champion' }, icon('trophy', 'cm-champion-icon'), crest(payload, champ, 'lg'),
-        h('span', {}, h('span', { class: 'cm-champion-label' }, 'Champions'), h('b', {}, clubName(payload, champ)))) : null,
-      h('div', { class: 'cm-rounds', role: 'tablist', 'aria-label': 'Round' }, rounds.map((x, i) => h('button', {
-        type: 'button', role: 'tab', class: `cm-round${i === idx ? ' on' : ''}`, 'aria-selected': String(i === idx),
-        onclick: () => { idx = i; ses.round[season] = i; draw(); },
-      }, C.roundLabel(x.name)))),
-      h('h3', { class: 'cm-round-title' }, r.name),
-      r.ties.length ? h('div', { class: 'cm-ties' }, r.ties.map((t) => tieCard(payload, t, me))) : empty('No ties in this round'),
-    ].filter(Boolean));
-    requestAnimationFrame(() => {
-      const on = wrap.querySelector('.cm-round.on'), bar = on?.parentElement;
-      if (on && bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
-    });
-  };
-  draw();
-  return wrap;
+  return knockoutBracket({ payload, cl, season, me }, ses);
 }
 
 function leaguePhase(payload, cl, me) {

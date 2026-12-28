@@ -244,3 +244,129 @@ export function roundLabel(name) {
   if (/play-?offs?/i.test(n)) return 'Play-offs';
   return n;
 }
+
+// ---- Knockout bracket ------------------------------------------------------------------
+//
+// The bracket is rebuilt from club UIDs and winner_uid only: a tie in round
+// r+1 is linked to the tie in round r whose supplied winner is one of its two
+// clubs. JSON order never decides a pairing; a club with no such earlier tie
+// (e.g. a direct Round of 16 qualifier) simply has no incoming line. Nothing
+// is invented: later rounds that are not drawn appear as empty placeholders
+// with no lines and no clubs.
+
+export const KO_SEQUENCE = [
+  { key: 'po', test: /play-?off/i, label: 'Play-offs', ties: 8 },
+  { key: 'r16', test: /(round of|last) 16/i, label: 'Round of 16', ties: 8 },
+  { key: 'qf', test: /quarter/i, label: 'Quarter-finals', ties: 4 },
+  { key: 'sf', test: /semi/i, label: 'Semi-finals', ties: 2 },
+  { key: 'f', test: /^\s*final\s*$/i, label: 'Final', ties: 1 },
+];
+const seqIndex = (name) => KO_SEQUENCE.findIndex((s) => s.test.test(String(name || '')));
+
+/** Default bracket geometry (px). Rows are the two club lines of a card. */
+export const BRACKET_DIMS = { card: 268, gap: 44, winner: 176, pad: 5, row: 34, vgap: 14 }; // pad = 1px border + 4px padding
+
+/**
+ * Pure layout of the knockout stage.
+ * → { columns: [{ key, label, name, kind: 'round'|'placeholder'|'winner', x, w, ties|slots }],
+ *     lines: [{ x1, y1, x2, y2, uid }], width, height, champion, status }
+ * Each placed tie: { tie, view, x, y, h, round, index, feeders: { a: tieRef|null, b } }.
+ */
+export function bracketLayout(cl, dims = BRACKET_DIMS) {
+  const rounds = (cl?.rounds || []).filter((r) => Array.isArray(r?.ties));
+  const { card, gap, winner: winnerW, pad, row, vgap } = dims;
+  const H = pad * 2 + row * 2;
+  const rowMid = { a: pad + row / 2, b: pad + row + row / 2 };
+  const colX = (i) => i * (card + gap);
+
+  // 1. Order each round from the right: feeders follow the next round's order and row order.
+  const order = rounds.map((r) => r.ties.map((t, i) => ({ tie: t, view: tieView(t), index: i })));
+  const feederOf = (ri, uid) => (ri < 0 ? null : order[ri].find((p) => p.view.winner !== null && p.view.winner === uid) || null);
+  for (let ri = rounds.length - 2; ri >= 0; ri--) {
+    const next = order[ri + 1];
+    const placed = [];
+    for (const t of next) for (const side of ['a', 'b']) {
+      const f = feederOf(ri, t.view[side]);
+      if (f && !placed.includes(f)) placed.push(f);
+    }
+    order[ri] = [...placed, ...order[ri].filter((p) => !placed.includes(p))];
+  }
+
+  // 2. Place left → right: a tie sits level with its feeders where it can.
+  const columns = [];
+  const lines = [];
+  order.forEach((ties, ri) => {
+    let bottom = -Infinity;
+    for (const p of ties) {
+      p.round = ri; p.h = H; p.x = colX(ri);
+      p.feeders = { a: feederOf(ri - 1, p.view.a), b: feederOf(ri - 1, p.view.b) };
+      const want = ['a', 'b'].filter((s) => p.feeders[s]).map((s) => p.feeders[s].y + H / 2 - rowMid[s]);
+      const desired = want.length ? want.reduce((n, v) => n + v, 0) / want.length : null;
+      const min = bottom === -Infinity ? 0 : bottom + vgap;
+      p.y = desired === null ? min : Math.max(desired, min);
+      bottom = p.y + H;
+      for (const s of ['a', 'b']) {
+        const f = p.feeders[s];
+        if (f) lines.push({ x1: f.x + card, y1: f.y + H / 2, x2: p.x, y2: p.y + rowMid[s], uid: p.view[s] });
+      }
+    }
+    columns.push({ key: `r${ri}`, label: roundLabel(rounds[ri].name), name: rounds[ri].name, kind: 'round', x: colX(ri), w: card, ties, single: ties.every((p) => p.view.single) && ties.length > 0, pens: ties.some((p) => p.view.pen) });
+  });
+
+  // 3. Placeholders for standard rounds not drawn yet (ongoing seasons only).
+  const champion = championOf(cl);
+  const lastSeq = rounds.length ? seqIndex(rounds[rounds.length - 1].name) : -1;
+  if (champion === null && cl?.knockout_status !== 'complete' && lastSeq >= 0) {
+    for (let k = lastSeq + 1; k < KO_SEQUENCE.length; k++) {
+      const prev = columns[columns.length - 1];
+      const prevCentres = (prev.ties || prev.slots).map((p) => p.y + H / 2);
+      const n = KO_SEQUENCE[k].ties;
+      const per = prevCentres.length / n;
+      const slots = [];
+      let bottom = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const group = prevCentres.slice(Math.floor(i * per), Math.max(Math.floor(i * per) + 1, Math.floor((i + 1) * per)));
+        const c = group.length ? group.reduce((a, v) => a + v, 0) / group.length : (bottom === -Infinity ? H / 2 : bottom + vgap + H / 2);
+        const y = Math.max(c - H / 2, bottom === -Infinity ? 0 : bottom + vgap);
+        slots.push({ x: colX(columns.length), y, h: H });
+        bottom = y + H;
+      }
+      columns.push({ key: `p${k}`, label: KO_SEQUENCE[k].label, name: KO_SEQUENCE[k].label, kind: 'placeholder', x: colX(columns.length), w: card, slots, single: k === KO_SEQUENCE.length - 1 });
+    }
+  }
+
+  // 4. Winner column: the champion of a decided final, or an empty slot while the final is still to come.
+  const last = columns[columns.length - 1];
+  const finalCol = last && (last.kind === 'placeholder' ? last.label === 'Final' : seqIndex(last.name) === KO_SEQUENCE.length - 1);
+  if (last && (champion !== null || (finalCol && cl?.knockout_status !== 'complete'))) {
+    const src = (last.ties || last.slots)[0];
+    const wh = 178;
+    const w = { x: colX(columns.length), y: Math.max(0, src.y + H / 2 - wh / 2), h: wh, uid: champion };
+    columns.push({ key: 'winner', label: 'Winner', name: 'Winner', kind: 'winner', x: w.x, w: winnerW, winnerCard: w });
+    if (champion !== null) lines.push({ x1: src.x + card, y1: src.y + H / 2, x2: w.x, y2: src.y + H / 2, uid: champion });
+  }
+
+  // Shift down if a winner card rose above the top.
+  const top = Math.min(0, ...columns.flatMap((c) => (c.ties || c.slots || [c.winnerCard]).map((p) => p.y)));
+  if (top < 0) {
+    for (const c of columns) for (const p of (c.ties || c.slots || [c.winnerCard])) p.y -= top;
+    for (const l of lines) { l.y1 -= top; l.y2 -= top; }
+  }
+  const lastCol = columns[columns.length - 1];
+  const width = lastCol ? lastCol.x + lastCol.w : 0;
+  const height = Math.max(0, ...columns.flatMap((c) => (c.ties || c.slots || [c.winnerCard]).map((p) => p.y + p.h)));
+  return { columns, lines, width, height, champion, cardH: H, rowMid };
+}
+
+/** Clubs that appear in any knockout tie. */
+export const knockoutClubs = (cl) => new Set((cl?.rounds || []).flatMap((r) => (r.ties || []).flatMap((t) => t.legs.flatMap((l) => [l.home_uid, l.away_uid]))));
+
+/** SVG path for a connector with rounded elbows. */
+export function connectorPath({ x1, y1, x2, y2 }, r = 8) {
+  const mx = Math.round((x1 + x2) / 2);
+  const dy = y2 - y1;
+  if (Math.abs(dy) < 1) return `M${x1} ${y1}H${x2}`;
+  const rr = Math.min(r, Math.abs(dy) / 2, (x2 - x1) / 4);
+  const s = Math.sign(dy);
+  return `M${x1} ${y1}H${mx - rr}Q${mx} ${y1} ${mx} ${y1 + s * rr}V${y2 - s * rr}Q${mx} ${y2} ${mx + rr} ${y2}H${x2}`;
+}
