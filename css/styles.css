@@ -3073,3 +3073,13 @@ body.cm-fs-open { overflow: hidden; }
 .cm-fs .cm-rounds { flex: none; margin: 0; padding: 2px 0 4px; }
 .cm-fs-head { flex: none; }
 .cm-fs .cm-bk-box { flex: 1 1 auto; height: auto !important; min-height: 0; margin-top: 2px; }
+
+/* Competitions → club players */
+a.cm-club-in { color: inherit; text-decoration: none; }
+.cm-table tbody tr { cursor: pointer; }
+.cm-table tbody tr:active > * { background: var(--surface-2, #22252b); }
+.cm-bk-follow-club { display: flex; align-items: center; gap: 6px; min-width: 0; color: inherit; text-decoration: none; }
+.cm-bk-follow-club .cm-name { text-decoration: underline; text-decoration-color: rgba(247, 134, 30, .5); text-underline-offset: 3px; }
+.cc-hero { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.cc-hero-text { min-width: 0; }
+.cc-name { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }

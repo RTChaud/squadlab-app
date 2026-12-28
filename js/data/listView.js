@@ -152,6 +152,7 @@ export const DEFAULT_COLUMNS = {
   shortlists: ['name', 'pos', 'age', 'ca', 'pa'],
   tags: ['name', 'pos', 'age', 'ca', 'pa'],
   lineups: ['xi', 'name', 'pos', 'age', 'ca', 'pa'],
+  clubs: ['name', 'pos', 'age', 'ca', 'pa'], // a club opened from Competitions
 };
 export const SECTIONS = Object.keys(DEFAULT_COLUMNS);
 

@@ -35,6 +35,8 @@ export function crest(payload, uid, size = 'md') {
 }
 
 const clubName = (payload, uid) => C.clubInfo(payload, uid).name;
+/** A club's players (Competitions → club). */
+export const clubHref = (uid) => `#/competitions/club/${uid}`;
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const score = (n) => (n === null || n === undefined ? '–' : String(n));
 
@@ -52,9 +54,10 @@ function table(payload, rows, { me, championUid = null, bands = false, label }) 
       h('tbody', {}, C.tableRows(rows).map((r) => {
         const isMe = r.club_uid === me;
         const champ = championUid !== null && r.club_uid === championUid;
-        return h('tr', { class: [isMe ? 'me' : '', bands ? `band-${C.phaseBand(r.position)}` : ''].filter(Boolean).join(' ') || null, dataset: { uid: r.club_uid } },
+        return h('tr', { class: [isMe ? 'me' : '', bands ? `band-${C.phaseBand(r.position)}` : ''].filter(Boolean).join(' ') || null, dataset: { uid: r.club_uid },
+          onclick: (e) => { if (!e.target.closest('a')) location.hash = clubHref(r.club_uid); } },
           h('td', { class: 'cm-pos' }, String(r.position)),
-          h('th', { class: 'cm-club', scope: 'row' }, h('span', { class: 'cm-club-in' },
+          h('th', { class: 'cm-club', scope: 'row' }, h('a', { class: 'cm-club-in', href: clubHref(r.club_uid) },
             crest(payload, r.club_uid),
             h('span', { class: 'cm-name' }, clubName(payload, r.club_uid)),
             champ ? h('span', { class: 'cm-champ', role: 'img', 'aria-label': 'Champions', title: 'Champions' }, icon('trophy')) : null)),

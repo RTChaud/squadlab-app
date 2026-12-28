@@ -26,6 +26,7 @@ import { DevCentreView } from './ui/views/devCentre.js';
 import { ClubView } from './ui/views/club.js';
 import { SnapshotsView, SnapshotView, SnapshotCompareView } from './ui/views/snapshots.js';
 import { CompetitionsView } from './ui/views/competitions.js';
+import { CompetitionClubView } from './ui/views/competitionClub.js';
 
 const els = {
   header: document.querySelector('.topbar'),
@@ -77,11 +78,12 @@ const VIEWS = {
   snapshotView: (p, q) => SnapshotView({ ...p, query: q }),
   snapshotCompare: (p, q) => SnapshotCompareView({ query: q }),
   competitions: () => CompetitionsView(),
+  competitionClub: (p) => CompetitionClubView(p),
 };
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
 const scrollMemory = new Map();
-const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff']);
+const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub']);
 
 let renderToken = 0;
 let lastRoute = null;

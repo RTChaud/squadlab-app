@@ -6,7 +6,7 @@
 
 import { h, icon } from '../dom.js';
 import * as C from '../../data/competitions.js';
-import { crest } from './competitions.js';
+import { crest, clubHref } from './competitions.js';
 
 const D = C.BRACKET_DIMS;
 const PADX = 12;      // inner left/right padding of the scroll area
@@ -179,8 +179,9 @@ export function knockoutBracket({ payload, cl, season, me }, ses) {
     myBtn?.setAttribute('aria-pressed', String(uid !== null && uid === me));
     myBtn?.classList.toggle('on', uid !== null && uid === me);
     follow.replaceChildren(...(uid === null ? [] : [
-      crest(payload, uid, 'sm'),
-      h('span', { class: 'cm-name' }, name(payload, uid)),
+      h('a', { class: 'cm-bk-follow-club', id: 'cm-follow-club', href: clubHref(uid), 'aria-label': `${name(payload, uid)} players` },
+        crest(payload, uid, 'sm'),
+        h('span', { class: 'cm-name' }, name(payload, uid))),
       h('button', { type: 'button', class: 'cm-bk-clear', id: 'cm-follow-clear', 'aria-label': `Stop following ${name(payload, uid)}`, onclick: () => select(null) }, icon('close')),
     ]));
     follow.hidden = uid === null;
