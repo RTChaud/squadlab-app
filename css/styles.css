@@ -2505,6 +2505,10 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .atlas-filter-btn.active { color: var(--accent); }
 .atlas-dot { position: absolute; top: 9px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); display: none; }
 .atlas-filter-btn.active .atlas-dot { display: block; }
+.atlas-missing-btn { position: relative; color: var(--text-2); }
+.atlas-missing-btn:disabled { opacity: .35; }
+.atlas-missing-n { position: absolute; top: 3px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--surface-2, #2a2d34); border: 1px solid var(--border); color: var(--text-2); font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.atlas-missing-n:empty { display: none; }
 .atlas-fail { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
 .atlas-fail[hidden] { display: none; }
 

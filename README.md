@@ -107,7 +107,7 @@ One marker per birthplace (a number when several players were born there; tappin
 
 **Scouting radius:** a long press on the map (or a right click) sets a centre (draggable crosshair) and an orange circle, 50 km by default (10 · 25 · 50 · 100 · 250 · 500 km chips; the map zooms to fit). The map then shows only the players born within it, still under the Atlas filters, each once; the bar at the bottom ("32 players within 50 km") pulls up into the list with age, CA, PA and distance, sorted by PA, CA, Age or Distance. Distances are Haversine, on the device; the circle is a true radius at any latitude. ✕ clears it.
 
-Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in the extract (older extracts have none, so Atlas is empty for them). Coordinates are resolved on the device from `data/fm-city-mapping.json`: by city ID, else by an unambiguous city + country, or from `birth_latitude` / `birth_longitude` if an extract ever carries them. Players whose place can't be resolved are simply not shown.
+Birthplaces need `birth_city_id` (0 is valid), `birth_city`, `birth_country` in the extract (older extracts have none, so Atlas is empty for them). Coordinates are resolved on the device from `data/fm-city-mapping.json`: by city ID, else by an unambiguous city + country, or from `birth_latitude` / `birth_longitude` if an extract ever carries them. Players whose place can't be resolved are not on the map; the crossed-out pin beside the filter button (with their count) lists them for the current sources and filters, split into *Birthplace not on the map* and *No birthplace*.
 
 **Extending the mapping** (when new extracts bring new birth cities): run
 `node tools/build-city-mapping.mjs <cities.json> <extract.json> [more extracts…]`

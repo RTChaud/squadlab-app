@@ -73,7 +73,7 @@ const CITY_ZOOM = Math.min(MAX_ZOOM, 10);
 // Kept for the session (Back from a profile restores all of it): one for Atlas,
 // one per player-focused Atlas (by its address).
 const blankSession = () => ({
-  center: null, zoom: null, openKeys: null, sheetFull: false, sheetScroll: 0, cardKey: null,
+  center: null, zoom: null, openKeys: null, missingOpen: false, sheetFull: false, sheetScroll: 0, cardKey: null,
   showOthers: false, radius: null, // radius: { lat, lng, km, sort, size: 'collapsed' | 'half' | 'full', scroll }
 });
 const session = blankSession();
@@ -163,29 +163,42 @@ async function gatherSources(model) {
   return { teams, lists, tags };
 }
 
-/** Every placed player once: Map key → { row, groups: Set("t:id" | "l:id" | "g:id") }. */
-function placedPlayers(model, sources, mapping) {
+/**
+ * Every player of the sources once: { row, groups: Set("t:id" | "l:id" | "g:id") }.
+ * Placed players (row.loc) go on the map; the others are listed under "Not on the
+ * map", with row.missing = 'unmapped' (a birthplace the city mapping can't place)
+ * or 'none' (no birthplace in the snapshot) and row.birth = the snapshot's label.
+ */
+function gatherPlayers(model, sources, mapping) {
   const ctx = browserRowContext(model);
   const out = new Map();
   const add = (p, group) => {
     const key = playerKeyOf(p);
     if (!key) return;
     let e = out.get(key);
-    if (e === undefined) {
-      const loc = birthplaceOf(p, mapping);
-      if (!loc) { out.set(key, null); return; } // no birthplace: not on the map
+    if (!e) {
       const row = buildRow(p, ctx);
-      row.loc = loc;
+      const loc = birthplaceOf(p, mapping);
+      if (loc) row.loc = loc;
+      else {
+        const city = typeof p.birth_city === 'string' && p.birth_city.trim() ? p.birth_city.trim() : null;
+        const country = typeof p.birth_country === 'string' && p.birth_country.trim() ? p.birth_country.trim() : null;
+        const hasId = Number.isInteger(p.birth_city_id) && p.birth_city_id >= 0;
+        row.missing = city || country || hasId ? 'unmapped' : 'none';
+        row.birth = [city, country].filter(Boolean).join(', ') || null;
+      }
       e = { row, groups: new Set() };
       out.set(key, e);
     }
-    if (e) e.groups.add(group);
+    e.groups.add(group);
   };
   for (const t of sources.teams) for (const p of t.players) add(p, `t:${t.id}`);
   for (const l of sources.lists) for (const p of l.players) add(p, `l:${l.id}`);
   for (const g of sources.tags) for (const p of g.players) add(p, `g:${g.id}`);
-  return [...out.values()].filter(Boolean);
+  const every = [...out.values()];
+  return { placed: every.filter((e) => e.row.loc), missing: every.filter((e) => !e.row.loc) };
 }
+const placedPlayers = (model, sources, mapping) => gatherPlayers(model, sources, mapping).placed;
 
 /** Players shown for a set of sources and filters (unique by construction). */
 function selectRows(all, s) {
@@ -208,7 +221,7 @@ export async function AtlasView({ query } = {}) {
   const S = focusPid ? (focusSessions.get(here) || focusSessions.set(here, blankSession()).get(here)) : session;
 
   const [mapping, sources, profile] = await Promise.all([loadCityMapping(), gatherSources(model), focusPid ? getPlayerProfile(focusPid) : null, loadNations()]);
-  const all = placedPlayers(model, sources, mapping);
+  const { placed: all, missing } = gatherPlayers(model, sources, mapping);
   // The player Atlas was opened for: drawn on their own, highlighted, whatever the filters.
   let focus = null;
   if (profile?.player) {
@@ -235,7 +248,19 @@ export async function AtlasView({ query } = {}) {
     type: 'button', class: 'icon-btn header-action atlas-filter-btn', 'aria-label': 'Players and filters', 'aria-haspopup': 'dialog',
     onclick: () => openSourcesSheet(),
   }, icon('filter', 'atlas-hdr-icon'), h('span', { class: 'atlas-dot', 'aria-hidden': 'true' }));
-  const syncDot = () => filterBtn.classList.toggle('active', !isDefault(settings));
+  const syncDot = () => { filterBtn.classList.toggle('active', !isDefault(settings)); syncMissing(); };
+  // Players of the selected sources and filters who can't be placed on the map.
+  const missingRows = () => selectRows(missing, settings);
+  const missingBtn = h('button', {
+    type: 'button', class: 'icon-btn header-action atlas-missing-btn', id: 'atlas-missing-btn', 'aria-haspopup': 'dialog',
+    onclick: () => openMissing(),
+  }, icon('pinOff', 'atlas-hdr-icon'), h('span', { class: 'atlas-missing-n', 'aria-hidden': 'true' }));
+  function syncMissing() {
+    const n = missingRows().length;
+    missingBtn.querySelector('.atlas-missing-n').textContent = n ? (n > 99 ? '99+' : String(n)) : '';
+    missingBtn.setAttribute('aria-label', `Players not on the map: ${n}`);
+    missingBtn.disabled = !n;
+  }
 
   let map = null, cluster = null, L = null;
   let shown = []; // rows in the cluster layer (the focus player is drawn apart)
@@ -255,6 +280,7 @@ export async function AtlasView({ query } = {}) {
     draw();
     // A list or card whose players are gone closes; an open list updates.
     if (S.openKeys) { const keys = S.openKeys.filter((k) => byLoc.has(k)); S.openKeys = keys.length ? keys : null; }
+    if (S.missingOpen && !missingRows().length) S.missingOpen = false;
     if (S.cardKey && !isFocus({ key: S.cardKey }) && !shown.some((r) => r.key === S.cardKey)) S.cardKey = null;
     renderBottom({ keepScroll: true });
   }
@@ -371,6 +397,7 @@ export async function AtlasView({ query } = {}) {
 
   // ---- Bottom of the map: the card, a birthplace list, or the radius results ----
   function renderBottom({ keepScroll = false } = {}) {
+    if (S.missingOpen) { openMissing({ keepScroll }); return; }
     if (S.openKeys) { openList(S.openKeys, { keepScroll }); return; }
     if (S.cardKey) {
       const r = isFocus({ key: S.cardKey }) ? focus : shown.find((x) => x.key === S.cardKey);
@@ -441,7 +468,7 @@ export async function AtlasView({ query } = {}) {
   // ---- Player card ----
   function closeCard() { if (!S.cardKey) return; S.cardKey = null; renderBottom({ keepScroll: true }); }
   function openCard(row) {
-    S.cardKey = row.key; S.openKeys = null;
+    S.cardKey = row.key; S.openKeys = null; S.missingOpen = false;
     sheetHost.replaceChildren();
     root.classList.remove('sheet-open', 'sheet-full', 'sheet-low');
     select(isFocus(row) ? null : row.loc.key);
@@ -463,17 +490,56 @@ export async function AtlasView({ query } = {}) {
   }
 
   // ---- Birthplace list (several players born in one place, or a cluster at the closest zoom) ----
-  function closeSheet() { S.openKeys = null; S.sheetScroll = 0; S.sheetFull = false; renderBottom({ keepScroll: true }); }
+  function closeSheet() { S.openKeys = null; S.missingOpen = false; S.sheetScroll = 0; S.sheetFull = false; renderBottom({ keepScroll: true }); }
   const byRank = (a, b) => (b.pa ?? -1) - (a.pa ?? -1) || (b.ca ?? -1) - (a.ca ?? -1) || a.name.main.localeCompare(b.name.main, 'en-GB');
-  const playerRow = (r, d = null) => h('li', {},
+  const playerRow = (r, d = null, sub = null) => h('li', {},
     h(r.pid ? 'a' : 'div', { class: `atlas-row${isFocus(r) ? ' is-focus' : ''}`, href: profileHref(r) },
       h('span', { class: 'atlas-row-main' },
         h('span', { class: 'atlas-row-name' }, r.name.main),
-        h('span', { class: 'atlas-row-club' }, d === null ? (r.club || '—') : [r.club || 'No club', r.positions?.natural].filter(Boolean).join(' · '))),
+        h('span', { class: 'atlas-row-club' }, sub ?? (d === null ? (r.club || '—') : [r.club || 'No club', r.positions?.natural].filter(Boolean).join(' · ')))),
       h('span', { class: 'atlas-row-num atlas-row-age', 'aria-label': `Age ${r.age ?? 'unknown'}` }, r.age ?? '—'),
       h('span', { class: 'atlas-row-num atlas-row-ca', 'aria-label': `CA ${r.ca ?? 'unknown'}` }, r.ca ?? '—'),
       h('span', { class: 'atlas-row-num atlas-row-pa', 'aria-label': `PA ${r.pa ?? 'unknown'}` }, r.pa ?? '—'),
       d === null ? null : h('span', { class: 'atlas-row-num atlas-row-km', 'aria-label': `${kmText(d)} km away` }, kmText(d))));
+
+  /** Players of the current sources and filters who aren't on the map. */
+  function openMissing({ keepScroll = false } = {}) {
+    const rows = missingRows().sort(byRank);
+    if (!rows.length) { S.missingOpen = false; renderBottom(); return; }
+    if (!S.missingOpen) { S.sheetScroll = 0; keepScroll = false; }
+    S.missingOpen = true; S.openKeys = null; S.cardKey = null;
+    cardHost.replaceChildren();
+    select(null);
+    const groups = [
+      { id: 'unmapped', label: 'Birthplace not on the map', rows: rows.filter((r) => r.missing === 'unmapped') },
+      { id: 'none', label: 'No birthplace', rows: rows.filter((r) => r.missing !== 'unmapped') },
+    ].filter((g) => g.rows.length);
+    const list = h('div', { class: 'atlas-groups' }, groups.map((g) => h('section', { class: 'atlas-group', dataset: { missing: g.id }, 'aria-label': g.label },
+      h('h3', { class: 'atlas-group-head' }, h('span', {}, g.label), h('span', { class: 'atlas-group-n' }, String(g.rows.length))),
+      h('ul', { class: 'atlas-list', role: 'list' }, g.rows.map((r) => playerRow(r, null, g.id === 'unmapped' ? [r.birth, r.club].filter(Boolean).join(' · ') || '—' : null))))));
+    const scroller = h('div', { class: 'atlas-sheet-body' }, listHead(false), list);
+    scroller.addEventListener('scroll', () => { S.sheetScroll = scroller.scrollTop; }, { passive: true });
+    const title = 'Not on the map';
+    const sub = plural(rows.length, 'player');
+    const grab = h('div', { class: 'atlas-sheet-top' },
+      h('div', { class: 'sheet-grabber', 'aria-hidden': 'true' }),
+      h('div', { class: 'atlas-sheet-head' },
+        h('div', {}, h('h2', { class: 'atlas-sheet-title' }, title), h('p', { class: 'atlas-sheet-sub' }, sub)),
+        h('button', { type: 'button', class: 'icon-btn atlas-sheet-close', 'aria-label': 'Close', onclick: closeSheet }, icon('close'))));
+    const sheet = h('section', { class: 'atlas-sheet atlas-missing-sheet', role: 'dialog', 'aria-label': `${title}, ${sub}` }, grab, scroller);
+    sheetHost.replaceChildren(sheet);
+    root.classList.add('sheet-open');
+    root.classList.remove('sheet-low');
+    root.classList.toggle('sheet-full', S.sheetFull);
+    dragSheet(grab, sheet, {
+      tap: () => { S.sheetFull = !S.sheetFull; },
+      up: () => { S.sheetFull = true; },
+      down: () => { if (S.sheetFull) S.sheetFull = false; else return 'close'; },
+      apply: () => root.classList.toggle('sheet-full', S.sheetFull),
+      close: closeSheet,
+    });
+    if (keepScroll) requestAnimationFrame(() => { scroller.scrollTop = S.sheetScroll; });
+  }
 
   function openList(keys, { keepScroll = false, pan = false } = {}) {
     const groups = keys.map((k) => byLoc.get(k)).filter(Boolean)
@@ -484,7 +550,7 @@ export async function AtlasView({ query } = {}) {
     cardHost.replaceChildren();
     const id = groups.map((g) => g.loc.key).sort().join('|');
     if ((S.openKeys || []).slice().sort().join('|') !== id) { S.sheetScroll = 0; keepScroll = false; }
-    S.openKeys = groups.map((g) => g.loc.key);
+    S.openKeys = groups.map((g) => g.loc.key); S.missingOpen = false;
     select(groups.length === 1 ? groups[0].loc.key : null);
     const total = groups.reduce((n, g) => n + g.rows.length, 0);
     const one = groups.length === 1 ? groups[0].loc : null;
@@ -566,7 +632,7 @@ export async function AtlasView({ query } = {}) {
 
   function setRadius(lat, lng, km = S.radius?.km || DEFAULT_RADIUS) {
     S.radius = { lat, lng, km, sort: S.radius?.sort || 'pa', size: 'collapsed', scroll: 0 };
-    S.openKeys = null; S.cardKey = null; S.sheetFull = false;
+    S.openKeys = null; S.cardKey = null; S.missingOpen = false; S.sheetFull = false;
     drawRadius(); renderTopLeft(); draw(); renderBottom();
     fitRadius();
     haptic();
@@ -974,7 +1040,7 @@ export async function AtlasView({ query } = {}) {
     title: 'Atlas',
     subtitle: focus ? focus.name.main : formatGameDate(model.gameDate),
     back: focusPid ? backTarget(query, '#/') : '#/',
-    headerActions: [filterBtn],
+    headerActions: [missingBtn, filterBtn],
     pageClass: 'page-atlas',
     body: root,
   };
@@ -1000,4 +1066,4 @@ function haptic() {
 }
 
 /** Test hook: the pure parts. */
-export const _atlas = { select: selectRows, placedPlayers, isDefault };
+export const _atlas = { select: selectRows, placedPlayers, gatherPlayers, isDefault };
