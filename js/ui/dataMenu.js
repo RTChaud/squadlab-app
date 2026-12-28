@@ -56,12 +56,12 @@ export function wireFileInput() {
 
 // While a file is read or written, the Data button is disabled (if shown).
 async function busy(fn) {
-  const btn = document.getElementById('data-tile');
+  const btn = document.getElementById('data-btn');
   document.documentElement.classList.add('data-busy');
   if (btn) btn.disabled = true;
   try { return await fn(); } finally {
     document.documentElement.classList.remove('data-busy');
-    const b = document.getElementById('data-tile');
+    const b = document.getElementById('data-btn');
     if (b) b.disabled = false;
   }
 }
@@ -110,7 +110,13 @@ async function importSnapshotFlow(file, { restore = false } = {}) {
   try {
     switch (prepared.status) {
       case 'duplicate':
-        showNotice('Already imported', [`The ${date} snapshot is already in ${where}.`], 'Nothing was changed.');
+        if (prepared.compAction === 'replace') {
+          await busy(() => store.addCompetitionsOnly(prepared));
+          toast('Competitions updated');
+          goHome();
+          return;
+        }
+        showNotice('Already imported', [`The ${date} snapshot is already in ${where}.`, ...prepared.warnings], 'Nothing was changed.');
         return;
 
       case 'sameDate': {
@@ -218,6 +224,7 @@ async function newCareerFlow(file) {
     await busy(() => store.startNewCareer(prepared));
     toast(`New career started · ${data.club?.name ?? ''} · ${date}`);
     goHome();
+    if (prepared.warnings.length) showNotice('Imported with notes', prepared.warnings, 'The snapshot was imported and saved.');
   } catch (e) { failed(e); }
 }
 
@@ -277,6 +284,7 @@ async function importBackupFlow(file) {
     await busy(() => store.restoreBackup(backup));
     toast(`Restored ${summary.clubName} · ${plural(summary.count, 'snapshot')}`);
     goHome();
+    if (summary.notes?.length) showNotice('Restored with notes', summary.notes, 'Everything else was restored.');
   } catch (e) {
     showError('Restore failed', [String(e?.message || e)], 'Your previous data has been kept.');
   }

@@ -15,13 +15,18 @@
 //   2  snapshot id = career|date, snapshotIndex store, 'career' setting.
 //      Existing v1 data is migrated in place — nothing is cleared.
 //   3  metrics store (filled from existing snapshots on first load).
+//   4  competitions store: one competition payload per career (keyed by
+//      careerId), kept apart from snapshots. Any copy embedded in stored
+//      snapshots is moved there (newest valid copy per career) and removed
+//      from the snapshots.
 
 import { buildMetrics, linkRecordPlayers } from './players.js';
 import { noteSnapshotFormat } from './contract.js';
+import { withoutCompetitions, newestEmbedded, supersedes } from './competitions.js';
 
 const DB_NAME = 'squadlab';
-const DB_VERSION = 3;
-export const ALL_STORES = ['snapshots', 'snapshotIndex', 'settings', 'metrics'];
+const DB_VERSION = 4;
+export const ALL_STORES = ['snapshots', 'snapshotIndex', 'settings', 'metrics', 'competitions'];
 
 let dbPromise = null;
 
@@ -69,6 +74,32 @@ function migrateFromV1(tx) {
   };
 }
 
+const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+/** v4: move competition payloads embedded in snapshots to their own store. */
+function migrateCompetitions(tx) {
+  const snaps = tx.objectStore('snapshots');
+  const index = tx.objectStore('snapshotIndex');
+  const comps = tx.objectStore('competitions');
+  const found = [];
+  snaps.openCursor().onsuccess = (ev) => {
+    const cur = ev.target.result;
+    if (!cur) {
+      for (const rec of newestEmbedded(found).values()) comps.put(rec);
+      return;
+    }
+    const rec = cur.value;
+    if (hasOwn(rec?.data, 'competitions')) {
+      found.push({ careerId: rec.careerId, data: { game_date: rec.data.game_date, club: rec.data.club, competitions: rec.data.competitions } });
+      const clean = { ...rec, data: withoutCompetitions(rec.data) };
+      delete clean.bytes;
+      cur.update(clean);
+      index.put(metaOf(clean)); // size is measured again
+    }
+    cur.continue();
+  };
+}
+
 function openDb() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
@@ -83,7 +114,9 @@ function openDb() {
       if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
       if (!db.objectStoreNames.contains('snapshotIndex')) db.createObjectStore('snapshotIndex', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('metrics')) db.createObjectStore('metrics', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('competitions')) db.createObjectStore('competitions', { keyPath: 'careerId' });
       if (e.oldVersion === 1) migrateFromV1(req.transaction);
+      else if (e.oldVersion >= 2 && e.oldVersion < 4) migrateCompetitions(req.transaction);
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -140,26 +173,61 @@ export const listSnapshotMeta = () =>
 export const getAllSnapshots = () =>
   tx(['snapshots'], 'readonly', (s, out) => collect(out, s.snapshots.getAll())).then((r) => (r || []).map(noted));
 
-/** Add or replace one snapshot (record + index + metrics) atomically. */
-export const putSnapshot = (record) => {
+const assertClean = (record) => {
+  if (hasOwn(record?.data, 'competitions')) throw new Error('Internal: competitions must be removed from a snapshot before it is stored.');
+};
+
+/**
+ * Inside a transaction: store `comp` (a competition record) unless the stored
+ * one for that career is more recent. Sets out.value to 'replaced' | 'kept'.
+ */
+function offerCompetition(store, comp, out) {
+  if (!comp) return;
+  store.get(comp.careerId).onsuccess = (ev) => {
+    if (supersedes(comp, ev.target.result)) { store.put(comp); out.value = 'replaced'; } else out.value = 'kept';
+  };
+}
+
+/**
+ * Add or replace one snapshot (record + index + metrics) atomically, with an
+ * optional competition record decided in the same transaction. Resolves
+ * 'replaced' | 'kept' | undefined (no competition record given).
+ */
+export const putSnapshot = (record, comp = null) => {
+  assertClean(record);
   const metrics = buildMetrics(record);
-  return tx(['snapshots', 'snapshotIndex', 'metrics'], 'readwrite', (s) => {
+  return tx(['snapshots', 'snapshotIndex', 'metrics', 'competitions'], 'readwrite', (s, out) => {
     s.snapshots.put(record);
     s.snapshotIndex.put(metaOf(record));
     s.metrics.put(metrics);
+    offerCompetition(s.competitions, comp, out);
   });
 };
 
 /** Add one snapshot and set some settings in one transaction (e.g. a new career). */
-export const putSnapshotWithSettings = (record, settings) => {
+export const putSnapshotWithSettings = (record, settings, comp = null) => {
+  assertClean(record);
   const metrics = buildMetrics(record);
-  return tx(['snapshots', 'snapshotIndex', 'metrics', 'settings'], 'readwrite', (s) => {
+  return tx(['snapshots', 'snapshotIndex', 'metrics', 'settings', 'competitions'], 'readwrite', (s, out) => {
     s.snapshots.put(record);
     s.snapshotIndex.put(metaOf(record));
     s.metrics.put(metrics);
     for (const st of settings) s.settings.put(st);
+    offerCompetition(s.competitions, comp, out);
   });
 };
+
+// ---- Competitions (one record per career) ------------------------------------------
+
+export const getCompetitions = (careerId) =>
+  tx(['competitions'], 'readonly', (s, out) => collect(out, s.competitions.get(careerId))).then((r) => r || null);
+
+export const listCompetitions = () =>
+  tx(['competitions'], 'readonly', (s, out) => collect(out, s.competitions.getAll())).then((r) => r || []);
+
+/** Offer a competition record on its own (e.g. a same-day reimport). */
+export const offerCompetitions = (comp) =>
+  tx(['competitions'], 'readwrite', (s, out) => offerCompetition(s.competitions, comp, out));
 
 /** Delete snapshots (record + index + metrics) in one transaction. */
 export const deleteSnapshots = (ids) =>
@@ -206,7 +274,8 @@ export const getAllSettings = () =>
  * Replace everything with the given snapshots and settings in ONE transaction.
  * If anything fails, the browser rolls back and the previous data remains.
  */
-export const replaceAll = (snapshots, settings) => {
+export const replaceAll = (snapshots, settings, competitions = []) => {
+  snapshots.forEach(assertClean);
   const metrics = snapshots.map(buildMetrics);
   return tx(ALL_STORES, 'readwrite', (s) => {
     ALL_STORES.forEach((n) => s[n].clear());
@@ -216,7 +285,8 @@ export const replaceAll = (snapshots, settings) => {
       s.metrics.put(metrics[i]);
     });
     for (const st of settings) s.settings.put(st);
+    for (const c of competitions) s.competitions.put(c);
   });
 };
 
-export const clearAll = () => replaceAll([], []);
+export const clearAll = () => replaceAll([], [], []);

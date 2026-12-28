@@ -8,6 +8,7 @@ import {
 } from './data/importer.js';
 import { makeSnapshotRecord, buildModel, jsonBytes } from './data/snapshot.js';
 import * as Staff from './data/staff.js';
+import * as Comp from './data/competitions.js';
 import { buildMetrics, keyFor, findInSnapshot, playerHistory, playerKey, persistentId, matchIncomingPlayers, isClubOwned, METRICS_VERSION } from './data/players.js';
 import * as Manual from './data/manual.js';
 import { copySnapshotFormat } from './data/contract.js';
@@ -32,6 +33,7 @@ const state = {
   changes: Changes.emptyChangePrefs(), // per-player 'Show changes' toggle + baseline
   lists: ListView.emptyListPrefs(),     // Squad/Shortlists table settings + saved views
   compare: { left: null, right: null, mode: 'all', selected: [], rolePos: null, roleByPos: {} }, // Comparison: players (persistent ids), Compare by mode, selected attributes, position / roles
+  competitions: null, // the active career's competition record (one per career, apart from snapshots)
 };
 
 const listeners = new Set();
@@ -72,6 +74,7 @@ async function reload() {
   state.tactic = sanitizeTactic(career ? await db.getSetting(tacticKey(career), null) : null);
   state.pins = sanitizePins(career ? await db.getSetting(pinsKey(career), null) : null);
   state.careerMeta = await syncCareerMeta(career, state.history);
+  state.competitions = career ? await db.getCompetitions(career.careerId) : null;
   state.prefs = new Map((await db.getAllSettings()).filter((x) => x.key.startsWith('pref:')).map((x) => [x.key.slice(5), x.value]));
   await ensureMetrics(metas);
   emit();
@@ -225,11 +228,12 @@ export function careerSummary() {
  *   sameDate — a different snapshot exists for that date (replace on confirm)
  */
 export async function prepareSnapshot(file) {
-  const obj = await readJsonFile(file, 'snapshot');
-  const { data, warnings } = validateSnapshot(obj);
-  const out = { data, warnings, fileName: file.name || '' };
+  const out = await readSnapshotFile(file);
   if (!state.career) return { ...out, status: 'first' };
+  out.compAction = compActionFor(out.comp, state.career.careerId, out.data);
+  if (out.compAction === 'older') out.warnings.push('Competitions were not updated: the stored competitions come from a more recent save.');
 
+  const { data } = out;
   const careerId = state.career.careerId;
   const match = matchIncomingPlayers(data, await careerMetrics());
   Object.assign(out, {
@@ -249,6 +253,55 @@ export async function prepareSnapshot(file) {
   }
   const newest = state.history[0];
   return { ...out, status: newest && data.game_date < newest.gameDate ? 'older' : 'new' };
+}
+
+// ---- Competitions inside a snapshot file ------------------------------------------
+// The root `competitions` object is taken out of the extract before anything
+// else sees it: snapshots, metrics and backups never hold a copy. It is stored
+// once per career (db 'competitions'), replaced whole by an equally recent or
+// newer source, and never rolled back, merged or erased by an older, legacy or
+// invalid file.
+
+/** Read, split and validate a snapshot file. Nothing is written. */
+async function readSnapshotFile(file) {
+  const obj = await readJsonFile(file, 'snapshot');
+  const comp = Comp.readCompetitions(obj);
+  const { data, warnings } = validateSnapshot(Comp.withoutCompetitions(obj));
+  const notes = [...warnings];
+  if (comp.state === 'invalid') {
+    const [first, ...more] = comp.errors;
+    notes.push(`Competitions were not imported: ${first}${more.length ? ` (and ${more.length} more problem${more.length === 1 ? '' : 's'})` : ''} Stored competitions were kept.`);
+  }
+  return { data, warnings: notes, comp, fileName: file.name || '' };
+}
+
+const compRecordFor = (prepared, careerId) =>
+  (prepared.comp?.state === 'valid' ? Comp.competitionRecord(careerId, prepared.comp.payload, prepared.data) : null);
+
+/** 'replace' | 'same' | 'older' | 'none' (no competitions) | 'invalid' */
+function compActionFor(comp, careerId, data) {
+  if (!comp || comp.state === 'absent') return 'none';
+  if (comp.state === 'invalid') return 'invalid';
+  const rec = Comp.competitionRecord(careerId, comp.payload, data);
+  const cur = state.competitions;
+  if (Comp.sameRecord(rec, cur)) return 'same';
+  return Comp.supersedes(rec, cur) ? 'replace' : 'older';
+}
+
+/** The active career's competitions: { careerId, parentGameDate, clubUid, payload } or null. */
+export const getCompetitions = () => (state.competitions && state.competitions.careerId === state.career?.careerId ? state.competitions : null);
+
+/**
+ * Same snapshot already stored (status 'duplicate'), but the file carries a
+ * newer competition source: store only the competitions.
+ */
+export async function addCompetitionsOnly(prepared) {
+  checkPrepared(prepared);
+  const rec = compRecordFor(prepared, state.career.careerId);
+  if (!rec) return 'kept';
+  const res = await db.offerCompetitions(rec);
+  await reload();
+  return res;
 }
 
 function recordFor(prepared) {
@@ -271,9 +324,10 @@ export async function addSnapshot(prepared) {
   if (!state.career) {
     // First snapshot: create the career and its first snapshot together.
     const record = makeSnapshotRecord(data, prepared.fileName);
-    await db.replaceAll([record], [{ key: 'career', value: { careerId: record.careerId, createdAt: record.importedAt } }]);
+    const comp = compRecordFor(prepared, record.careerId);
+    await db.replaceAll([record], [{ key: 'career', value: { careerId: record.careerId, createdAt: record.importedAt } }], comp ? [comp] : []);
     await reload();
-    return { shownIsImported: true };
+    return { shownIsImported: true, competitions: comp ? 'replaced' : undefined };
   }
   checkPrepared(prepared);
   const newest = state.history[0];
@@ -281,9 +335,9 @@ export async function addSnapshot(prepared) {
     throw new ImportError('This snapshot is earlier than your newest one.', [`Use Data → Restore older snapshot to add ${data.game_date} to this career.`]);
   }
   const record = recordFor(prepared);
-  await db.putSnapshot(record);
+  const competitions = await db.putSnapshot(record, compRecordFor(prepared, state.career.careerId));
   await reload();
-  return { shownIsImported: state.model?.id === record.id };
+  return { shownIsImported: state.model?.id === record.id, competitions };
 }
 
 /** Recovery: add an earlier-dated snapshot to the active career. The newest snapshot stays selected. */
@@ -294,9 +348,9 @@ export async function restoreOlderSnapshot(prepared) {
     throw new ImportError('This snapshot is not earlier than your newest one.', ['Use Data → Add FM snapshot instead.']);
   }
   const record = recordFor(prepared);
-  await db.putSnapshot(record);
+  const competitions = await db.putSnapshot(record, compRecordFor(prepared, state.career.careerId));
   await reload();
-  return { shownIsImported: state.model?.id === record.id };
+  return { shownIsImported: state.model?.id === record.id, competitions };
 }
 
 /** Every career stored on this device, newest activity first. */
@@ -323,9 +377,7 @@ export async function listCareers() {
 
 /** Read a snapshot file for Start new career (no timeline checks). */
 export async function prepareNewCareer(file) {
-  const obj = await readJsonFile(file, 'snapshot');
-  const { data, warnings } = validateSnapshot(obj);
-  return { data, warnings, fileName: file.name || '', status: 'newCareer' };
+  return { ...(await readSnapshotFile(file)), status: 'newCareer' };
 }
 
 /**
@@ -338,7 +390,7 @@ export async function startNewCareer(prepared) {
   let careerId = prepared.data.career_id;
   for (let n = 2; used.has(careerId); n++) careerId = `${prepared.data.career_id}~${n}`;
   const record = makeSnapshotRecord(prepared.data, prepared.fileName, { careerId });
-  await db.putSnapshotWithSettings(record, [{ key: 'career', value: { careerId, createdAt: record.importedAt } }]);
+  await db.putSnapshotWithSettings(record, [{ key: 'career', value: { careerId, createdAt: record.importedAt } }], compRecordFor(prepared, careerId));
   await reload();
 }
 
@@ -435,7 +487,9 @@ const slug = (s) => String(s || 'career')
 export async function buildBackup() {
   if (!state.career) throw new Error('There is no data to back up yet.');
   const careerId = state.career.careerId;
-  const snapshots = (await db.getAllSnapshots()).filter((r) => r.careerId === careerId).sort(byDateDesc).reverse();
+  const snapshots = (await db.getAllSnapshots()).filter((r) => r.careerId === careerId).sort(byDateDesc).reverse()
+    .map((r) => ({ ...r, data: Comp.withoutCompetitions(r.data) }));
+  const comp = await db.getCompetitions(careerId);
   const settings = await db.getAllSettings();
   const now = new Date();
   const newest = snapshots[snapshots.length - 1];
@@ -457,6 +511,8 @@ export async function buildBackup() {
     },
     snapshots,
     settings,
+    // One competition payload for the career (never inside the snapshots).
+    competitions: comp ? [comp] : [],
   };
 
   const date = now.toISOString().slice(0, 10);
@@ -475,7 +531,17 @@ export async function prepareBackup(file) {
 export async function restoreBackup(backup) {
   const settings = backup.settings.filter((s) => s.key !== 'career');
   settings.push({ key: 'career', value: { createdAt: null, ...(backup.settings.find((s) => s.key === 'career')?.value || {}), careerId: backup.career.careerId } });
-  await db.replaceAll(backup.snapshots, settings);
+  const careerId = backup.career.careerId;
+  // Competitions: the backup's own record, or a copy embedded in its snapshots
+  // by an earlier version, whichever is newest. Snapshots are stored without it.
+  const listed = (Array.isArray(backup.competitions) ? backup.competitions : [])
+    .filter((c) => c?.careerId === careerId && Comp.competitionProblems(c.payload).length === 0)
+    .map((c) => Comp.competitionRecord(careerId, c.payload, { game_date: c.parentGameDate, club: { uid: c.clubUid } }));
+  let seed = new Map();
+  for (const c of listed) if (Comp.supersedes(c, seed.get(careerId))) seed.set(careerId, c);
+  const best = Comp.newestEmbedded(backup.snapshots.filter((r) => r.careerId === careerId), seed);
+  const snapshots = backup.snapshots.map((r) => (Object.prototype.hasOwnProperty.call(r.data, 'competitions') ? { ...r, data: Comp.withoutCompetitions(r.data), bytes: undefined } : r));
+  await db.replaceAll(snapshots, settings, best.has(careerId) ? [best.get(careerId)] : []);
   await reload();
 }
 

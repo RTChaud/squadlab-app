@@ -25,6 +25,7 @@ import { PlayerScreenView } from './ui/views/playerScreens.js';
 import { DevCentreView } from './ui/views/devCentre.js';
 import { ClubView } from './ui/views/club.js';
 import { SnapshotsView, SnapshotView, SnapshotCompareView } from './ui/views/snapshots.js';
+import { CompetitionsView } from './ui/views/competitions.js';
 
 const els = {
   header: document.querySelector('.topbar'),
@@ -75,6 +76,7 @@ const VIEWS = {
   snapshots: () => SnapshotsView(),
   snapshotView: (p, q) => SnapshotView({ ...p, query: q }),
   snapshotCompare: (p, q) => SnapshotCompareView({ query: q }),
+  competitions: () => CompetitionsView(),
 };
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
@@ -186,8 +188,15 @@ function markDisplayMode() {
   document.documentElement.classList.toggle('standalone', !!standalone);
 }
 
+// Club crests are cached for offline use by a worker that handles only them.
+function registerCrestCache() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('[SquadLab] crest cache', e));
+}
+
 async function start() {
   markDisplayMode();
+  registerCrestCache();
   trackHeaderHeight();
   wireFileInput();
   store.subscribe(() => render());

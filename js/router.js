@@ -19,6 +19,7 @@ const ROUTES = [
   { pattern: /^\/staff\/([^/]+)\/?$/, name: 'staffProfile', keys: ['sid'] },
   { pattern: /^\/depth\/(stc|aml|amc|amr|ml|mc|mr|wbl|dm|wbr|dl|dc|dr|gk)\/?$/, name: 'depthPosition', keys: ['pos'] },
   { pattern: /^\/tactic\/?$/, name: 'tactic' },
+  { pattern: /^\/competitions\/?$/, name: 'competitions' },
   { pattern: /^\/lineups\/([^/]+)\/pick\/([A-Z]+)\/?$/, name: 'lineupPick', keys: ['id', 'slot'] },
   { pattern: /^\/lineups\/([^/]+)\/?$/, name: 'lineup', keys: ['id'] },
   { pattern: /^\/tags\/?$/, name: 'tags' },

@@ -52,9 +52,8 @@ function clubBanner(model) {
 }
 
 // ---- Launcher ---------------------------------------------------------------------------
-// Order: squad tools (Squad, Squad Depth, Lineups, Tactic), scouting (Shortlists,
-// Tags, Comparison), history and geography (Development, Snapshots, Atlas), then
-// Data (import, backup, settings), which opens its menu.
+// Twelve apps, three per row. Data (import, backup, settings) is the database
+// icon in the header.
 //
 // Each tile has faint line art behind its icon (100×100 viewBox, thin strokes,
 // partly cropped), faded out around the icon by a CSS mask.
@@ -71,6 +70,7 @@ const ART = {
   atlas: '<g fill="none"><circle cx="50" cy="50" r="46"/><path d="M4 50 H96 M50 4 C70 24 70 76 50 96 C30 76 30 24 50 4 M12 28 H88 M12 72 H88"/></g><g class="fill"><circle cx="30" cy="34" r="2.4"/><circle cx="62" cy="40" r="2.4"/><circle cx="44" cy="62" r="2.4"/><circle cx="74" cy="66" r="2.4"/></g>',
   depth: '<g fill="none"><rect x="9" y="-8" width="82" height="116" rx="2"/><path d="M9 50 H91"/><circle cx="50" cy="50" r="10"/></g><g class="fill"><circle cx="30" cy="20" r="3"/><circle cx="36" cy="16" r="3" opacity=".55"/><circle cx="42" cy="12" r="3" opacity=".3"/><circle cx="70" cy="30" r="3"/><circle cx="76" cy="26" r="3" opacity=".55"/><circle cx="28" cy="74" r="3"/><circle cx="34" cy="70" r="3" opacity=".55"/><circle cx="66" cy="84" r="3"/><circle cx="72" cy="80" r="3" opacity=".55"/><circle cx="78" cy="76" r="3" opacity=".3"/></g>',
   staff: '<g fill="none"><circle cx="50" cy="30" r="14"/><path d="M20 88c0-18 13-30 30-30s30 12 30 30"/><path d="M44 58l6 8 6-8"/><path d="M50 66l-5 16 5 6 5-6-5-16"/><rect x="66" y="64" width="18" height="24" rx="2"/><path d="M71 64v-3h8v3M70 72h10M70 78h7"/></g>',
+  competitions: '<g fill="none"><path d="M30 6 H70 V34 A20 20 0 0 1 30 34 Z"/><path d="M30 14 H16 V22 A14 14 0 0 0 31 38 M70 14 H84 V22 A14 14 0 0 1 69 38"/><path d="M50 54 V72 M36 90 H64 M40 72 H60 V90 H40 Z"/><path d="M-4 84 H22 M78 84 H104" stroke-dasharray="2 3"/></g><g class="fill"><circle cx="50" cy="22" r="2.4"/></g>',
   data: '<g fill="none"><ellipse cx="20" cy="16" rx="13" ry="5"/><path d="M7 16 V30 C7 33 13 35 20 35 C27 35 33 33 33 30 V16"/><ellipse cx="82" cy="80" rx="13" ry="5"/><path d="M69 80 V94 C69 97 75 99 82 99 C89 99 95 97 95 94 V80"/><path d="M33 26 L58 30 L78 18 M58 30 L64 56 L69 82 M64 56 L30 74 L12 96 M30 74 L20 35" stroke-dasharray="2 3"/></g><g class="fill"><circle cx="58" cy="30" r="2.4"/><circle cx="78" cy="18" r="2.4"/><circle cx="64" cy="56" r="2.4"/><circle cx="30" cy="74" r="2.4"/><circle cx="12" cy="96" r="2.4"/></g>',
 };
 
@@ -86,8 +86,13 @@ const TILES = [
   { key: 'compare', href: '#/compare', iconName: 'compare', label: 'Comparison' },
   { key: 'atlas', href: '#/atlas', iconName: 'globe', label: 'Atlas' },
   { key: 'snapshots', href: '#/snapshots', iconName: 'snapshots', label: 'Snapshots' },
-  { key: 'data', id: 'data-tile', onclick: () => openDataMenu(), iconName: 'data', label: 'Data' },
+  { key: 'competitions', href: '#/competitions', iconName: 'trophy', label: 'Competitions' },
 ];
+
+const dataButton = () => h('button', {
+  type: 'button', id: 'data-btn', class: 'icon-btn header-action home-data-btn', 'aria-label': 'Data', title: 'Data',
+  'aria-haspopup': 'dialog', onclick: () => openDataMenu(),
+}, icon('data', 'home-data-icon'));
 
 const art = (key) => h('span', { class: 'app-art', 'aria-hidden': 'true',
   html: `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" focusable="false">${ART[key]}</svg>` });
@@ -102,10 +107,11 @@ const tile = ({ key, href, id, onclick, iconName, label }) => h('li', { class: '
 
 export function HomeView({ onImport, onRestore }) {
   const model = getModel();
-  if (!model) return { title: 'SquadLab', isHome: true, body: welcome(onImport, onRestore) };
+  if (!model) return { title: 'SquadLab', isHome: true, headerActions: [dataButton()], body: welcome(onImport, onRestore) };
   return {
     title: 'SquadLab',
     isHome: true,
+    headerActions: [dataButton()],
     body: h('div', { class: 'home' },
       h('div', { class: 'home-backdrop', 'aria-hidden': 'true' }, h('span', { class: 'home-pitch' })),
       clubBanner(model),

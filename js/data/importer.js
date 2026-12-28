@@ -4,6 +4,8 @@
 // The extractor's own schema is kept as-is; validation only checks the fields
 // SquadLab relies on.
 
+import { competitionProblems } from './competitions.js';
+
 export const SUPPORTED_SCHEMA_VERSIONS = [2];
 export const BACKUP_FORMAT = 'squadlab-backup';
 export const BACKUP_VERSION = 1;
@@ -191,6 +193,14 @@ export function validateBackup(b) {
   });
   const metaSetting = b.settings.find((s) => s?.key === `careerMeta:${careerId}`);
   if (metaSetting && metaSetting.value?.managerSince != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(metaSetting.value.managerSince))) errors.push('Career "manager since" date is invalid.');
+  const notes = [];
+  if (b.competitions !== undefined) {
+    if (!Array.isArray(b.competitions)) errors.push('Competitions must be a list.');
+    else b.competitions.forEach((c, i) => {
+      const problems = !isObj(c) || c.careerId !== careerId ? ['belongs to a different career.'] : competitionProblems(c.payload);
+      if (problems.length) notes.push(`Competitions ${i + 1} will not be restored: ${problems[0]}`);
+    });
+  }
   const careerSetting = b.settings.find((s) => s?.key === 'career');
   if (careerSetting && careerSetting.value?.careerId !== careerId) errors.push('Career settings do not match the backup career.');
   if (errors.length) throw new ImportError('This backup failed validation and cannot be restored.', errors);
@@ -207,6 +217,7 @@ export function validateBackup(b) {
       firstDate: dates[0],
       lastDate: dates[dates.length - 1],
       exportedAt: b.exported_at ?? null,
+      notes,
     },
   };
 }

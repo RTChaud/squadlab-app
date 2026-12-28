@@ -14,7 +14,7 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-Twelve tiles (3 × 4): Squad · Development · Staff, Lineups · Squad Depth · Tactic, Shortlists · Tags · Comparison, Atlas · Snapshots · Data. Above them, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
+Twelve tiles (3 × 4): Squad · Development · Staff, Lineups · Squad Depth · Tactic, Shortlists · Tags · Comparison, Atlas · Snapshots · Competitions. **Data** is the database icon at the top right of the header. Above the tiles, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
 
 **My Club** (tap the club banner): a dashboard for the active career, driven by one squad selector (All club players, First Team, Reserves, Youth, Out on loan; club players only, one per player ID). It shows:
 - **Header:** crest, club, in-game date and *Manager since* with time in charge, from the earliest in-game date recorded for the career. This date is stored per career (`careerMeta:<careerId>`), only moves earlier, survives snapshot deletion and is part of app backups.
@@ -45,8 +45,18 @@ Salaries are monthly, from the weekly wage of a contract with your club. A playe
   The population is decided at To (its squads). Each player is matched only by his FM unique ID; his baseline is his record at From, or his first record after it (shorter period, marked *); with no earlier record his development is unavailable, never zero. Nothing after To is read. Values come from the compact per-snapshot records (`players.js` metrics, v5 adds familiarity; older stored ones are rebuilt automatically). The share icon copies the active tab for ChatGPT, with an optional question.
 - **Snapshots**: the career's snapshots by in-game season (July–June), newest first, with club player counts, Latest and Pinned markers and the stored snapshot data size (an estimate). View a snapshot read-only, compare two dates (joined, left, biggest CA gains, by club membership and player identity), pin milestones, and delete snapshots one at a time or several together. The latest snapshot cannot be deleted, pinned snapshots must be unpinned first, and tags and lineups are never touched.
 
+## Competitions
+League tables and the Champions League from the extract's optional root `competitions` object (contract version 1: `version`, `source_game_date`, `current_season`, `clubs` keyed by club UID with `name`, `source_name`, `logo`, and `seasons[season].leagues` / `.champions_league`).
+
+- One dropdown (Premier League, Ligue 1, La Liga, Bundesliga, Serie A, Champions League — only those in the data) and a season stepper (left = older). Defaults to the managed club's domestic league and the current season; switching competition keeps the season where it exists. The last competition is remembered per career.
+- Tables show Pos, Club, P, W, D, L, GF, GA, GD, Pts exactly as stored (positions, points, deductions). Past seasons, or a table where everyone has played everyone twice, are labelled *Final* with the champion marked. Club names come from `clubs[uid].name`; your club is highlighted. Stats scroll sideways on narrow screens with Pos and Club fixed.
+- Champions League: League phase (1–8, 9–24, 25–36 bands) and Knockouts (round chips, two-club tie cards with scores lined up by club UID, aggregate only when every leg has a score, penalties separate, the supplied winner highlighted). The champion is shown only for a decided final.
+- *Earlier save* appears on the current season when `source_game_date` is earlier than the snapshot that carried it. No dates are shown.
+- **Storage:** the payload is removed from the extract before anything is stored and kept once per career (IndexedDB `competitions`, db v4), independent of player snapshots. An equally recent or newer source (by `source_game_date`, then the snapshot's `game_date`) replaces the whole payload in the same transaction as the snapshot; an older, missing, malformed or unsupported one never changes it (invalid data is reported after import). Reimporting a stored snapshot with a newer source updates only competitions. Backups hold it once (`competitions`); reset clears it.
+- **Crests:** `assets/clubs/<club_uid>.png` (96 × 96, matched by club UID, list in `js/data/clubLogos.js`), shown at 26 px; unknown clubs or missing files use initials. `sw.js` caches only these crests for offline use; every other request is untouched. Crests are static app files, never stored in snapshots or backups.
+
 ## Data
-The **Data** tile on Home opens:
+The **Data** icon in the Home header opens:
 - **Add FM snapshot**: adds a later in-game date (the file's game_date) to the active career, after showing the destination career and the incoming date. The same date offers to replace only that snapshot. An earlier date is refused here. Players are matched by FM unique_id, with uid as a fallback only when unambiguous, so tags, lineups and history stay linked even when the exporter's career_id differs. A different career_id never creates, switches or overwrites a career.
 - **Restore older snapshot**: adds an earlier in-game date to the active career; the newest snapshot stays selected.
 - **Start new career**: starts a separate career from a snapshot; existing careers stay on this device. **Switch career** appears when there is more than one.
@@ -126,6 +136,8 @@ To replace it:
 ## Structure
 ```
 index.html, manifest.webmanifest
+sw.js                  offline cache for the club crests only
+assets/clubs/          club crests (<club_uid>.png)
 data/fm-nation-mapping.json   nation ID → name map from the save (replace when regenerated)
 data/role-catalogue.json  role catalogue (from "Roles and positions"): roles per position and phase, each with its key attributes
 data/fm-city-mapping.json  FM birth city ID → city, country, latitude, longitude (Atlas; built by tools/build-city-mapping.mjs)
@@ -136,7 +148,9 @@ js/app.js              shell, import flow, view dispatch
 js/config.js           hand-edited settings: MAPTILER_API_KEY, CARTO_BASEMAPS_KEY (Atlas map tiles), ATLAS_CARTO_FALLBACK, ATLAS_MAX_ZOOM
 js/router.js           hash routes
 js/store.js            active career, snapshot history and timeline checks, career switching, backup/restore/reset
-js/data/db.js          IndexedDB (snapshots, snapshotIndex, settings, metrics; upgrades keep data)
+js/data/db.js          IndexedDB (snapshots, snapshotIndex, settings, metrics, competitions; upgrades keep data)
+js/data/competitions.js  Competitions contract v1: validation, one-per-career record, replacement rule, table/tie helpers
+js/data/clubLogos.js   club UIDs with a local crest in assets/clubs/
 js/data/importer.js    snapshot + backup parsing and validation
 js/data/snapshot.js    model building (incl. the deduplicated pool behind Shortlists → All), team_slot squad linking, player summary values
 js/data/positions.js   FM-style position formatting
@@ -170,7 +184,7 @@ js/ui/components/      playerList.js, feedback.js, sheet.js, backupExport.js, de
                        attributeInfoSheet.js, playerPicker.js, radarAttributePicker.js, roleExplorer.js, contractSheet.js, trainingSection.js,
                        listExportSheet.js (the Copy for ChatGPT sheet used everywhere, header button on the player lists, Copy & Open ChatGPT),
                        manualPlayerSheet.js (Add / Edit player form, header + button), matchReview.js (Same player? review after imports)
-js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players), atlas.js (birthplace map, sources and filters, city list, player card)
+js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players), atlas.js (birthplace map, sources and filters, city list, player card), competitions.js (tables, league phase, knockouts)
 vendor/leaflet/        Leaflet + markercluster (built from the official v1.9.4 / v1.5.3 sources) with their CSS, images and licences
 tools/build-city-mapping.mjs  development tool: (re)builds data/fm-city-mapping.json from extracts + GeoNames
 ```
