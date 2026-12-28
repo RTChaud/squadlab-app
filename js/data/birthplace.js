@@ -35,10 +35,22 @@ export function loadCityMapping() {
   return loading;
 }
 
+/** Entries as [id, value] from either file layout:
+ *  v1 { cities: { "<id>": { city, country, latitude, longitude } } }
+ *  v2 { fields, countries, rows: [[id, latitude, longitude, city, countryIndex, uid]] } (compact) */
+function mappingEntries(json) {
+  if (Array.isArray(json?.rows)) {
+    const countries = Array.isArray(json.countries) ? json.countries : [];
+    return json.rows.filter(Array.isArray).map(([id, latitude, longitude, city, country, uid]) =>
+      [id, { latitude, longitude, city, country: Number.isInteger(country) ? countries[country] ?? null : null, uid }]);
+  }
+  return Object.entries(json?.cities || {});
+}
+
 export function indexMapping(json) {
   const byId = new Map();
   const byName = new Map();
-  for (const [k, v] of Object.entries(json?.cities || {})) {
+  for (const [k, v] of mappingEntries(json)) {
     const id = Number(k);
     const lat = Number(v?.latitude), lng = Number(v?.longitude);
     if (!Number.isInteger(id) || id < 0 || !validLatLng(lat, lng)) continue;

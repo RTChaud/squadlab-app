@@ -146,7 +146,7 @@ sw.js                  offline cache for the club crests only
 assets/clubs/          club crests (<club_uid>.png)
 data/fm-nation-mapping.json   nation ID → name map from the save (replace when regenerated)
 data/role-catalogue.json  role catalogue (from "Roles and positions"): roles per position and phase, each with its key attributes
-data/fm-city-mapping.json  FM birth city ID → city, country, latitude, longitude (Atlas; built by tools/build-city-mapping.mjs)
+data/fm-city-mapping.json  FM birth city ID → latitude, longitude, city, country, FM city UID (Atlas). Compact v2 layout (countries list + rows) from the Olympique Lyonnais FM27 city lookup: IDs are that save's local birth_city_id values; coordinates from FM; place names from GeoNames (CC BY 4.0); entries with no FM coordinates are left out. The loader also reads the older v1 layout written by tools/build-city-mapping.mjs
 data/individual_training.json  individual training focuses (id, label, applies_to, trained attributes) for the Development screen's recommendations
 css/styles.css
 icons/logo.png

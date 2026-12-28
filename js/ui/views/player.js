@@ -30,7 +30,7 @@ import { openContractSheet } from '../components/contractSheet.js';
 import { describePositions } from '../../data/positions.js';
 import { persistentId, profileNameOf } from '../../data/players.js';
 import { resolveNation, loadNations } from '../../data/nations.js';
-import { loadCityMapping, birthplaceOf } from '../../data/birthplace.js?v=2026-12-19g';
+import { loadCityMapping, birthplaceOf } from '../../data/birthplace.js?v=2026-12-28a';
 import {
   ATTRIBUTE_GROUPS, HIDDEN_ATTRS, PERSONALITY_ATTRS,
   attrBand, attributeDirection, describeTraits, intOrNull,

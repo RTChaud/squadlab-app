@@ -29,7 +29,7 @@ import { loadNations } from '../../data/nations.js';
 import {
   buildRow, matchesFilters, emptyFilters, sanitizeFilters, activeFilterCount, nationOptions, clubOptions, NO_CLUB,
 } from '../../data/listView.js';
-import { loadCityMapping, birthplaceOf, clubPlace, distanceKm } from '../../data/birthplace.js?v=2026-12-19g';
+import { loadCityMapping, birthplaceOf, clubPlace, distanceKm } from '../../data/birthplace.js?v=2026-12-28a';
 import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
 import { openSheet } from '../components/sheet.js';
