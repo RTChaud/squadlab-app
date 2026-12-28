@@ -5,6 +5,7 @@
 // SquadLab relies on.
 
 import { competitionProblems } from './competitions.js';
+import { playerKeyId, ownPersistentId } from './players.js';
 
 export const SUPPORTED_SCHEMA_VERSIONS = [2];
 export const BACKUP_FORMAT = 'squadlab-backup';
@@ -144,6 +145,13 @@ export function snapshotWarnings(data) {
   const warnings = [];
   const missing = data.shortlists.reduce((n, l) => n + l.player_uids.filter((u) => !uids.has(u)).length, 0);
   if (missing) warnings.push(`${missing} shortlist entr${missing === 1 ? 'y refers' : 'ies refer'} to players not in the file.`);
+  // Identity: player_key decides; a disagreeing unique_id or two records sharing one id are reported.
+  const differ = data.players.filter((p) => playerKeyId(p) && Number.isInteger(p.unique_id) && playerKeyId(p) !== String(p.unique_id)).length;
+  if (differ) warnings.push(`${differ} player${differ === 1 ? '’s player_key does' : 's’ player_key do'} not match unique_id; player_key was used.`);
+  const seen = new Map();
+  for (const p of data.players) { const id = ownPersistentId(p); if (id) seen.set(id, (seen.get(id) || 0) + 1); }
+  const shared = [...seen.values()].filter((n) => n > 1).length;
+  if (shared) warnings.push(`${shared} player id${shared === 1 ? ' is' : 's are'} shared by more than one record in this file.`);
   return warnings;
 }
 

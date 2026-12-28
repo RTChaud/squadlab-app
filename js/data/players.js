@@ -1,12 +1,16 @@
 // Player identity and history.
 //
-// Identity = SquadLab career ID + FM's persistent player ID (`unique_id`).
-// Keys look like "<career id>:<unique_id>". The career part is always the
-// SquadLab career the snapshot is stored in, never the exporter's own
-// career_id, so snapshots exported with a different career_id still link to
-// the same players (and their tags, lineups and history). When a record has no
-// unique_id, the player_key suffix is used, and failing that a uid link worked
-// out at import time (only when unambiguous). Names are never used to match.
+// Identity = SquadLab career ID + FM's persistent player ID. The extractor's
+// player_key is "<career_id>:<unique_id>"; its persistent part is used first,
+// then unique_id, and only for a record with neither, a uid link worked out at
+// import time (only when unambiguous). FM's internal uid can change between
+// snapshots (and an old uid can later belong to someone else), so a uid is only
+// ever resolved inside its own snapshot (squads, shortlists) and never stored as
+// a player reference. Keys look like "<career id>:<persistent id>". The career
+// part is always the SquadLab career the snapshot is stored in, never the
+// exporter's own career_id, so snapshots exported with a different career_id
+// still link to the same players (and their tags, lineups and history), and
+// players of different SquadLab careers never meet. Names are never used to match.
 
 import { FOOTBALL_ATTRS, HIDDEN_ATTRS, PERSONALITY_ATTRS, intOrNull } from './attributes.js';
 import { monthlyFromWeekly } from './money.js';
@@ -15,14 +19,16 @@ import { buildStaffMetrics } from './staff.js';
 const LINKED = Symbol('squadlab.linked');
 const UID_PID = Symbol('squadlab.uidPid');
 
-/** FM's own persistent id for a record (unique_id, else the player_key suffix), or null. */
+/** The persistent part of an extractor player_key ("<career_id>:<id>"), or null. */
+export function playerKeyId(p) {
+  if (typeof p?.player_key !== 'string' || !p.player_key.includes(':')) return null;
+  const tail = p.player_key.slice(p.player_key.lastIndexOf(':') + 1).trim();
+  return tail || null;
+}
+
+/** FM's own persistent id for a record (the player_key id, else unique_id), or null. */
 export function ownPersistentId(p) {
-  if (Number.isInteger(p?.unique_id)) return String(p.unique_id);
-  if (typeof p?.player_key === 'string' && p.player_key.includes(':')) {
-    const tail = p.player_key.split(':').pop();
-    if (tail) return tail;
-  }
-  return null;
+  return playerKeyId(p) ?? (Number.isInteger(p?.unique_id) ? String(p.unique_id) : null);
 }
 
 /**
