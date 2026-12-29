@@ -2562,6 +2562,8 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
   background: none; color: var(--accent); font: inherit; font-size: 14.5px; font-weight: 650; cursor: pointer;
 }
 .atlas-card-near:active { background: var(--surface-2); }
+.atlas-sheet-near { flex: none; min-height: calc(48px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom); }
+.atlas-sheet.has-near .atlas-sheet-body { padding-bottom: 8px; }
 .atlas-card-near-icon { display: flex; width: 18px; height: 18px; }
 .atlas-card-near-icon svg { width: 100%; height: 100%; }
 .atlas-card-close { pointer-events: auto; position: absolute; top: 6px; right: max(18px, calc(50% - 214px)); z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); cursor: pointer; }

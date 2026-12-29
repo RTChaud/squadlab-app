@@ -569,7 +569,17 @@ export async function AtlasView({ query } = {}) {
       h('div', { class: 'atlas-sheet-head' },
         h('div', {}, h('h2', { class: 'atlas-sheet-title' }, title), h('p', { class: 'atlas-sheet-sub' }, sub)),
         h('button', { type: 'button', class: 'icon-btn atlas-sheet-close', 'aria-label': 'Close', onclick: closeSheet }, icon('close'))));
-    const sheet = h('section', { class: 'atlas-sheet', role: 'dialog', 'aria-label': `${title}, ${sub}` }, grab, scroller);
+    // Explore nearby, as on a single player's card: centred on the place (or, for
+    // several close places, on their players' average position).
+    const centre = one ? { lat: one.lat, lng: one.lng } : {
+      lat: groups.reduce((n, g) => n + g.loc.lat * g.rows.length, 0) / total,
+      lng: groups.reduce((n, g) => n + g.loc.lng * g.rows.length, 0) / total,
+    };
+    const near = Number.isFinite(centre.lat) && Number.isFinite(centre.lng)
+      ? h('button', { type: 'button', class: 'atlas-card-near atlas-sheet-near', id: 'atlas-sheet-near', onclick: () => setRadius(centre.lat, centre.lng, DEFAULT_RADIUS) },
+        icon('radius', 'atlas-card-near-icon'), h('span', {}, 'Explore nearby'))
+      : null;
+    const sheet = h('section', { class: `atlas-sheet${near ? ' has-near' : ''}`, role: 'dialog', 'aria-label': `${title}, ${sub}` }, grab, scroller, near);
     sheetHost.replaceChildren(sheet);
     root.classList.add('sheet-open');
     root.classList.remove('sheet-low');
