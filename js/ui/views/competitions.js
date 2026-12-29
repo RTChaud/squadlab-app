@@ -44,7 +44,7 @@ const score = (n) => (n === null || n === undefined ? '–' : String(n));
 
 const COLS = [['played', 'P', 'Played'], ['won', 'W', 'Won'], ['drawn', 'D', 'Drawn'], ['lost', 'L', 'Lost'], ['goals_for', 'GF', 'Goals for'], ['goals_against', 'GA', 'Goals against'], ['goal_difference', 'GD', 'Goal difference'], ['points', 'Pts', 'Points']];
 
-function table(payload, rows, { me, championUid = null, bands = false, label }) {
+function table(payload, rows, { me, focus = null, championUid = null, bands = false, label }) {
   return h('div', { class: 'cm-scroll' },
     h('table', { class: `cm-table${bands ? ' cm-bands' : ''}`, 'aria-label': label },
       h('thead', {}, h('tr', {},
@@ -54,7 +54,7 @@ function table(payload, rows, { me, championUid = null, bands = false, label }) 
       h('tbody', {}, C.tableRows(rows).map((r) => {
         const isMe = r.club_uid === me;
         const champ = championUid !== null && r.club_uid === championUid;
-        return h('tr', { class: [isMe ? 'me' : '', bands ? `band-${C.phaseBand(r.position)}` : ''].filter(Boolean).join(' ') || null, dataset: { uid: r.club_uid },
+        return h('tr', { class: [isMe ? 'me' : '', r.club_uid === focus && !isMe ? 'focus' : '', bands ? `band-${C.phaseBand(r.position)}` : ''].filter(Boolean).join(' ') || null, dataset: { uid: r.club_uid },
           onclick: (e) => { if (!e.target.closest('a')) location.hash = clubHref(r.club_uid); } },
           h('td', { class: 'cm-pos' }, String(r.position)),
           h('th', { class: 'cm-club', scope: 'row' }, h('a', { class: 'cm-club-in', href: clubHref(r.club_uid) },
@@ -109,7 +109,11 @@ function championsLeague(payload, cl, season, me, prefs, save, ses) {
 
 // ---- Page ---------------------------------------------------------------------------------
 
-export function CompetitionsView() {
+/**
+ * query (optional, e.g. from a player's relegation clause): comp, season and
+ * club — opens that table for this visit with the club marked and in view.
+ */
+export function CompetitionsView({ query } = {}) {
   const career = store.getCareer();
   const rec = store.getCompetitions();
   const model = store.getModel();
@@ -128,6 +132,14 @@ export function CompetitionsView() {
   const ses = session.get(career.careerId);
 
   let comp = comps.includes(prefs.comp) ? prefs.comp : (C.domesticLeagueOf(payload, me) || comps[0]);
+  const asked = query?.get?.('comp');
+  const focus = /^\d+$/.test(query?.get?.('club') || '') ? Number(query.get('club')) : null;
+  if (asked && comps.includes(asked)) {
+    comp = asked;
+    if (query.get('season')) ses.season = query.get('season');
+    if (comp !== C.CHAMPIONS_LEAGUE) delete ses.clTab;
+    history.replaceState(null, '', '#/competitions'); // a refresh or a later visit opens as usual
+  }
   const pickSeason = (want) => {
     const list = C.seasonsFor(payload, comp);
     if (list.includes(want)) return want;
@@ -166,9 +178,22 @@ export function CompetitionsView() {
         current && earlier ? h('span', { class: 'cm-flag cm-earlier', id: 'cm-earlier' }, 'Earlier save') : null) : null,
       isCL
         ? (s.champions_league ? championsLeague(payload, s.champions_league, season, me, prefs, save, ses) : empty('No Champions League data for this season'))
-        : (Array.isArray(rows) && rows.length ? table(payload, rows, { me, championUid: final ? C.tableRows(rows)[0].club_uid : null, label: `${comp} ${season}` }) : empty('No table for this season')),
+        : (Array.isArray(rows) && rows.length ? table(payload, rows, { me, focus, championUid: final ? C.tableRows(rows)[0].club_uid : null, label: `${comp} ${season}` }) : empty('No table for this season')),
     ].filter(Boolean));
   };
   draw();
+  if (focus !== null && asked) {
+    // Bring the club's row into view once the page is shown.
+    let tries = 0;
+    const show = () => {
+      const row = body.querySelector(`.cm-table tr[data-uid="${focus}"]`);
+      if ((!row || !row.isConnected || !row.offsetHeight) && tries++ < 120) return requestAnimationFrame(show);
+      row?.scrollIntoView({ block: 'center' });
+      // Show the points column too (Pos and Club stay fixed on narrow screens).
+      const box = row?.closest('.cm-scroll');
+      if (box) box.scrollLeft = box.scrollWidth;
+    };
+    requestAnimationFrame(show);
+  }
   return { ...base, body };
 }

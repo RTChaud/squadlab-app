@@ -370,3 +370,14 @@ export function connectorPath({ x1, y1, x2, y2 }, r = 8) {
   const s = Math.sign(dy);
   return `M${x1} ${y1}H${mx - rr}Q${mx} ${y1} ${mx} ${y1 + s * rr}V${y2 - s * rr}Q${mx} ${y2} ${mx + rr} ${y2}H${x2}`;
 }
+
+/** The newest season whose domestic tables include the club: { comp, season } or null. */
+export function latestLeagueOf(payload, clubUid) {
+  if (!Number.isInteger(clubUid)) return null;
+  for (const season of Object.keys(payload?.seasons || {}).sort().reverse()) {
+    for (const [comp, rows] of Object.entries(payload.seasons[season]?.leagues || {})) {
+      if (Array.isArray(rows) && rows.some((r) => r.club_uid === clubUid)) return { comp, season };
+    }
+  }
+  return null;
+}

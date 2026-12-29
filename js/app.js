@@ -77,7 +77,7 @@ const VIEWS = {
   snapshots: () => SnapshotsView(),
   snapshotView: (p, q) => SnapshotView({ ...p, query: q }),
   snapshotCompare: (p, q) => SnapshotCompareView({ query: q }),
-  competitions: () => CompetitionsView(),
+  competitions: (p, q) => CompetitionsView({ query: q }),
   competitionClub: (p) => CompetitionClubView(p),
 };
 
