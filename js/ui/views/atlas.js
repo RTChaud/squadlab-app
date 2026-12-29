@@ -467,23 +467,70 @@ export async function AtlasView({ query } = {}) {
 
   // ---- Player card ----
   function closeCard() { if (!S.cardKey) return; S.cardKey = null; renderBottom({ keepScroll: true }); }
+  /** A player's card: name, age and nation, club and positions, birthplace, CA and PA; opens the profile. */
+  function cardLink(row) {
+    // Back to the profile Atlas was opened from (no new step), else the player's profile.
+    const href = isFocus(row) && from ? `#${from}` : profileHref(row);
+    const nat = row.primaryNation;
+    const line = (...xs) => xs.filter(Boolean).join(' · ');
+    return h(href ? 'a' : 'div', { class: 'atlas-card-link', href },
+      h('div', { class: 'atlas-card-main' },
+        h('p', { class: 'atlas-card-name' }, row.name.main),
+        h('p', { class: 'atlas-card-sub' }, line(row.age !== null ? `Age ${row.age}` : null, nat ? `${nat.flag ? `${nat.flag} ` : ''}${nat.name}` : null)),
+        h('p', { class: 'atlas-card-sub' }, line(row.club || 'No club', row.positions?.natural || null)),
+        h('p', { class: 'atlas-card-sub atlas-card-place' }, icon('location', 'atlas-card-pin'), h('span', {}, [row.loc.city, row.loc.country].filter(Boolean).join(', ') || 'Unknown place'))),
+      h('div', { class: 'atlas-card-stats' }, stat('CA', row.ca, 'ph-ca'), stat('PA', row.pa, 'ph-pa')));
+  }
+  // A birthplace's players as the same cards, one under the other.
+  const playerCard = (r) => h('li', { class: 'atlas-pcard-item' },
+    h('div', { class: `atlas-card atlas-pcard${isFocus(r) ? ' is-focus' : ''}`, role: 'group', 'aria-label': r.name.main }, cardLink(r)));
+
+  /**
+   * An always-visible scrollbar for a sheet body (iOS hides its own until you
+   * scroll): a thin track whose thumb follows the list and can be dragged.
+   */
+  function withScrollbar(scroller) {
+    const thumb = h('span', { class: 'atlas-sb-thumb' });
+    const track = h('div', { class: 'atlas-sb', 'aria-hidden': 'true' }, thumb);
+    const wrap = h('div', { class: 'atlas-sheet-scroll' }, scroller, track);
+    const sync = () => {
+      const { scrollHeight: sh, clientHeight: ch, scrollTop: st } = scroller;
+      const need = sh > ch + 2;
+      track.hidden = !need;
+      if (!need) return;
+      const th = track.clientHeight;
+      const tH = Math.max(28, Math.round(th * ch / sh));
+      thumb.style.height = `${tH}px`;
+      thumb.style.transform = `translateY(${Math.round((th - tH) * (st / (sh - ch)))}px)`;
+    };
+    scroller.addEventListener('scroll', sync, { passive: true });
+    new ResizeObserver(sync).observe(scroller);
+    let drag = null;
+    const at = (y) => {
+      const r = track.getBoundingClientRect(); const tH = thumb.offsetHeight;
+      const f = Math.min(1, Math.max(0, (y - r.top - drag.off) / Math.max(1, r.height - tH)));
+      scroller.scrollTop = f * (scroller.scrollHeight - scroller.clientHeight);
+    };
+    track.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const tr = thumb.getBoundingClientRect();
+      drag = { off: e.target === thumb ? e.clientY - tr.top : tr.height / 2 };
+      track.setPointerCapture(e.pointerId); track.classList.add('dragging'); at(e.clientY);
+    });
+    track.addEventListener('pointermove', (e) => { if (drag) at(e.clientY); });
+    const end = () => { drag = null; track.classList.remove('dragging'); };
+    track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
+    requestAnimationFrame(sync);
+    return wrap;
+  }
+
   function openCard(row) {
     S.cardKey = row.key; S.openKeys = null; S.missingOpen = false;
     sheetHost.replaceChildren();
     root.classList.remove('sheet-open', 'sheet-full', 'sheet-low');
     select(isFocus(row) ? null : row.loc.key);
-    // Back to the profile Atlas was opened from (no new step), else the player's profile.
-    const href = isFocus(row) && from ? `#${from}` : profileHref(row);
-    const nat = row.primaryNation;
-    const line = (...xs) => xs.filter(Boolean).join(' · ');
     const card = h('div', { class: `atlas-card${isFocus(row) ? ' is-focus' : ''}`, role: 'group', 'aria-label': row.name.main },
-      h(href ? 'a' : 'div', { class: 'atlas-card-link', href },
-        h('div', { class: 'atlas-card-main' },
-          h('p', { class: 'atlas-card-name' }, row.name.main),
-          h('p', { class: 'atlas-card-sub' }, line(row.age !== null ? `Age ${row.age}` : null, nat ? `${nat.flag ? `${nat.flag} ` : ''}${nat.name}` : null)),
-          h('p', { class: 'atlas-card-sub' }, line(row.club || 'No club', row.positions?.natural || null)),
-          h('p', { class: 'atlas-card-sub atlas-card-place' }, icon('location', 'atlas-card-pin'), h('span', {}, [row.loc.city, row.loc.country].filter(Boolean).join(', ') || 'Unknown place'))),
-        h('div', { class: 'atlas-card-stats' }, stat('CA', row.ca, 'ph-ca'), stat('PA', row.pa, 'ph-pa'))),
+      cardLink(row),
       h('button', { type: 'button', class: 'atlas-card-near', onclick: () => setRadius(row.loc.lat, row.loc.lng, DEFAULT_RADIUS) },
         icon('radius', 'atlas-card-near-icon'), h('span', {}, 'Explore nearby')));
     cardHost.replaceChildren(card, h('button', { type: 'button', class: 'atlas-card-close', 'aria-label': 'Close', onclick: closeCard }, icon('close')));
@@ -556,11 +603,11 @@ export async function AtlasView({ query } = {}) {
     const one = groups.length === 1 ? groups[0].loc : null;
     const placeLabel = (loc) => [loc.city || 'Unknown place', loc.country].filter(Boolean).join(', ');
     const list = one
-      ? h('ul', { class: 'atlas-list', role: 'list' }, groups[0].rows.map((r) => playerRow(r)))
+      ? h('ul', { class: 'atlas-pcards', role: 'list' }, groups[0].rows.map((r) => playerCard(r)))
       : h('div', { class: 'atlas-groups' }, groups.map((g) => h('section', { class: 'atlas-group', 'aria-label': placeLabel(g.loc) },
         h('h3', { class: 'atlas-group-head' }, h('span', {}, placeLabel(g.loc)), h('span', { class: 'atlas-group-n' }, String(g.rows.length))),
-        h('ul', { class: 'atlas-list', role: 'list' }, g.rows.map((r) => playerRow(r))))));
-    const scroller = h('div', { class: 'atlas-sheet-body' }, listHead(false), list);
+        h('ul', { class: 'atlas-pcards', role: 'list' }, g.rows.map((r) => playerCard(r))))));
+    const scroller = h('div', { class: 'atlas-sheet-body atlas-pcards-body' }, list);
     scroller.addEventListener('scroll', () => { S.sheetScroll = scroller.scrollTop; }, { passive: true });
     const title = one ? (one.city || 'Unknown place') : plural(total, 'player');
     const sub = one ? `${one.country || ''}${one.country ? ' · ' : ''}${plural(total, 'player')}` : plural(groups.length, 'birthplace');
@@ -579,7 +626,7 @@ export async function AtlasView({ query } = {}) {
       ? h('button', { type: 'button', class: 'atlas-card-near atlas-sheet-near', id: 'atlas-sheet-near', onclick: () => setRadius(centre.lat, centre.lng, DEFAULT_RADIUS) },
         icon('radius', 'atlas-card-near-icon'), h('span', {}, 'Explore nearby'))
       : null;
-    const sheet = h('section', { class: `atlas-sheet${near ? ' has-near' : ''}`, role: 'dialog', 'aria-label': `${title}, ${sub}` }, grab, scroller, near);
+    const sheet = h('section', { class: `atlas-sheet${near ? ' has-near' : ''}`, role: 'dialog', 'aria-label': `${title}, ${sub}` }, grab, withScrollbar(scroller), near);
     sheetHost.replaceChildren(sheet);
     root.classList.add('sheet-open');
     root.classList.remove('sheet-low');

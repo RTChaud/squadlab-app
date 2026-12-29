@@ -2628,6 +2628,19 @@ html.on-atlas, html.on-atlas body { overflow: hidden; overscroll-behavior: none;
 .atlas-tile-error strong { font-size: 14px; }
 .atlas-maptiler-logo img { display: block; width: 67px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 .atlas.sheet-open .atlas-maptiler-logo { visibility: hidden; }
+/* A birthplace's players as cards, with an always-visible scrollbar */
+.atlas-sheet-scroll { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.atlas-sheet-scroll > .atlas-sheet-body { flex: 1; }
+.atlas-pcards-body { padding-right: 22px; scrollbar-width: none; }
+.atlas-pcards-body::-webkit-scrollbar { display: none; }
+.atlas-pcards { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
+.atlas-card.atlas-pcard { width: 100%; box-shadow: none; animation: none; background: var(--surface-2, #22252b); }
+.atlas-pcard .atlas-card-link { padding: 12px 12px 12px 14px; }
+.atlas-sb { position: absolute; top: 6px; bottom: 10px; right: 6px; width: 12px; display: flex; justify-content: center; touch-action: none; cursor: pointer; }
+.atlas-sb::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: rgba(255, 255, 255, 0.07); }
+.atlas-sb[hidden] { display: none; }
+.atlas-sb-thumb { position: absolute; top: 0; left: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: rgba(255, 255, 255, 0.38); will-change: transform; }
+.atlas-sb.dragging .atlas-sb-thumb, .atlas-sb:active .atlas-sb-thumb { width: 6px; margin-left: -3px; background: var(--accent); }
 /* A cluster's players, grouped by birthplace */
 .atlas-group + .atlas-group { margin-top: 10px; }
 .atlas-group-head {
