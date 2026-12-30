@@ -326,8 +326,9 @@ export function hiddenSection(p, chg) {
 }
 
 /**
- * Two rows of four tiles: Development · Contract · Tags · Analysis, then
+ * Two rows of four tiles: Development · Contract · Tags · Successors, then
  * Attributes · Compare · Training · Radar. Each screen's Back returns here.
+ * Analysis is the sparkle button in the header.
  */
 function actionRow(p, { here, backHere, model, current, cat, history }) {
   const key = playerKeyOf(p);
@@ -346,10 +347,7 @@ function actionRow(p, { here, backHere, model, current, cat, history }) {
       type: 'button', disabled: !key, 'aria-label': count ? `Tags, ${count}` : 'Tags',
       onclick: () => openTagSheet({ playerKey: key, playerName: displayName(p).main }),
     }, count ? h('span', { class: 'count-badge' }, String(count)) : null),
-    tile('button', 'analysis', 'Analysis', {
-      type: 'button', 'aria-haspopup': 'dialog',
-      onclick: () => openChatExport(analysisRequest(p, model, current, cat, history)),
-    }),
+    key ? link('successors', 'Successors', 'successors') : tile('button', 'successors', 'Successors', { type: 'button', disabled: true }),
     link('attributes', 'Attributes', 'attributes'),
     tile('button', 'compare', 'Compare', {
       type: 'button',
@@ -522,6 +520,10 @@ export async function PlayerView({ pid, query }) {
     // Compact header: the name appears there only once the card's name has scrolled away.
     revealTitle: headEl.querySelector('.profile-name'),
     back,
+    headerActions: [h('button', {
+      type: 'button', class: 'icon-btn header-action ph-analysis-btn', id: 'analysis-btn', 'aria-label': 'Analysis', 'aria-haspopup': 'dialog',
+      onclick: () => openChatExport(analysisRequest(p, model, current, cat, history)),
+    }, pictogram('analysis', 'ph-analysis-icon'))],
     body,
   };
 }

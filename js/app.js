@@ -22,6 +22,7 @@ import { LineupPickerView, pickerOpenedFrom } from './ui/views/lineupPicker.js';
 import { PlayerView } from './ui/views/player.js';
 import { DevelopmentView } from './ui/views/development.js';
 import { PlayerScreenView } from './ui/views/playerScreens.js';
+import { SuccessorsView } from './ui/views/successors.js';
 import { DevCentreView } from './ui/views/devCentre.js';
 import { ClubView } from './ui/views/club.js';
 import { SnapshotsView, SnapshotView, SnapshotCompareView } from './ui/views/snapshots.js';
@@ -72,6 +73,7 @@ const VIEWS = {
   player: (p, q) => PlayerView({ ...p, query: q }),
   development: (p, q) => DevelopmentView({ ...p, query: q }),
   playerScreen: (p, q) => PlayerScreenView({ ...p, query: q }),
+  successors: (p, q) => SuccessorsView({ ...p, query: q }),
   devBoard: () => DevCentreView(),
   club: () => ClubView(),
   snapshots: () => SnapshotsView(),

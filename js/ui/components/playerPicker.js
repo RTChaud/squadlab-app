@@ -17,7 +17,7 @@ import { intOrNull } from '../../data/attributes.js';
 const collator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
 
 /**
- * @param {object} o  title, otherPid (selected in the other column), onPick(pid)
+ * @param {object} o  title, otherPid (selected in the other column), excludePids (Set, already chosen), onPick(pid)
  */
 export function openPlayerPicker(o) {
   const model = getModel();
@@ -74,10 +74,11 @@ export function openPlayerPicker(o) {
     const pos = describePositions(p).natural || DASH;
     const age = intOrNull(p.age);
     const where = teamLabel.get(p.uid) || p.club_short_name || p.club_name || '';
-    const taken = pid === o.otherPid;
+    const other = pid === o.otherPid;
+    const taken = other || !!o.excludePids?.has(pid);
     return h('button', {
       type: 'button', class: 'cp-player', role: 'listitem', disabled: taken,
-      'aria-label': `${name.main}${taken ? ', already in the other column' : ''}`,
+      'aria-label': `${name.main}${other ? ', already in the other column' : taken ? ', already chosen' : ''}`,
       onclick: () => { o.onPick(pid); sheet.close(); },
     },
       h('span', { class: 'cp-player-name' }, name.main),

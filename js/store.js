@@ -73,6 +73,7 @@ async function reload() {
   state.compare = sanitizeCompare(career ? await db.getSetting(compareKey(career), null) : null);
   state.tactic = sanitizeTactic(career ? await db.getSetting(tacticKey(career), null) : null);
   state.pins = sanitizePins(career ? await db.getSetting(pinsKey(career), null) : null);
+  state.successors = sanitizeSuccessors(career ? await db.getSetting(successorsKey(career), null) : null);
   state.careerMeta = await syncCareerMeta(career, state.history);
   state.competitions = career ? await db.getCompetitions(career.careerId) : null;
   state.prefs = new Map((await db.getAllSettings()).filter((x) => x.key.startsWith('pref:')).map((x) => [x.key.slice(5), x.value]));
@@ -90,6 +91,49 @@ const tacticKey = (career) => `tactic:${career.careerId}`;
 const pinsKey = (career) => `pins:${career.careerId}`;
 const careerMetaKey = (career) => `careerMeta:${career.careerId}`;
 const manualKey = (career) => `manual:${career.careerId}`;
+const successorsKey = (career) => `successors:${career.careerId}`;
+
+// ---- Successors --------------------------------------------------------------
+// Per career: for a player (persistent key), the players being considered to
+// replace him, in the order they were added. Stored by persistent key only.
+
+const KEY_RE = /^[^:]+:.+$/;
+export function sanitizeSuccessors(raw) {
+  const players = {};
+  for (const [owner, list] of Object.entries(raw?.players || {})) {
+    if (!KEY_RE.test(owner) || !Array.isArray(list)) continue;
+    const keys = [...new Set(list.filter((k) => typeof k === 'string' && KEY_RE.test(k) && k !== owner))];
+    if (keys.length) players[owner] = keys;
+  }
+  return { players };
+}
+export const getSuccessors = (ownerKey) => [...((ownerKey && state.successors?.players[ownerKey]) || [])];
+async function saveSuccessors(next) {
+  state.successors = sanitizeSuccessors(next);
+  await db.setSetting(successorsKey(state.career), state.successors);
+  emit();
+}
+export async function addSuccessor(ownerKey, key) {
+  if (!state.career || !ownerKey || !key || ownerKey === key) return;
+  const list = getSuccessors(ownerKey);
+  if (list.includes(key)) return;
+  await saveSuccessors({ players: { ...state.successors.players, [ownerKey]: [...list, key] } });
+}
+export async function removeSuccessor(ownerKey, key) {
+  if (!state.career || !ownerKey) return;
+  await saveSuccessors({ players: { ...state.successors.players, [ownerKey]: getSuccessors(ownerKey).filter((k) => k !== key) } });
+}
+/** Successors with one player's key moved to another (manual player linked) or removed (deleted). */
+function moveSuccessors(from, to) {
+  const players = {};
+  for (const [owner, list] of Object.entries(state.successors?.players || {})) {
+    const o = owner === from ? to : owner;
+    if (!o) continue;
+    const keys = list.map((k) => (k === from ? to : k)).filter((k) => k && k !== o);
+    players[o] = [...new Set([...(players[o] || []), ...keys])];
+  }
+  return sanitizeSuccessors({ players });
+}
 
 // ---- Career metadata ----------------------------------------------------------
 // "Manager since": the earliest in-game date ever recorded for this career. It
@@ -1001,6 +1045,7 @@ function movePrefs(from, to) {
     if (compare.left && compare.left === compare.right) compare.right = null;
     out.push({ key: compareKey(state.career), value: compare });
   }
+  if (Object.keys(state.successors?.players || {}).length) out.push({ key: successorsKey(state.career), value: moveSuccessors(from, to) });
   return { settings: out, radar, changes, compare };
 }
 

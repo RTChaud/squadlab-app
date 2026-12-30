@@ -27,6 +27,7 @@ const ROUTES = [
   { pattern: /^\/tags\/(.+)$/, name: 'tags', keys: ['tagId'] },
   { pattern: /^\/player\/([^/]+)\/development\/?$/, name: 'development', keys: ['pid'] },
   { pattern: /^\/player\/([^/]+)\/(attributes|training|radar)\/?$/, name: 'playerScreen', keys: ['pid', 'screen'] },
+  { pattern: /^\/player\/([^/]+)\/successors\/?$/, name: 'successors', keys: ['pid'] },
   { pattern: /^\/development\/?$/, name: 'devBoard' },
   { pattern: /^\/club\/?$/, name: 'club' },
   { pattern: /^\/snapshots\/?$/, name: 'snapshots' },

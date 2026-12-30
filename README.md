@@ -10,7 +10,7 @@ Personal Football Manager companion. Static site with no build step or backend, 
 
 Imported extracts are stored only in this browser's IndexedDB. They are never uploaded.
 
-**Copy for ChatGPT** is the only AI option. Every export (Squad, Shortlists, Tags, Lineups, Development, Staff, a staff profile, My Club's Staff overview, Comparison, the player page's Analysis) opens the same sheet: optional follow-up question, **Copy & Open ChatGPT** (copies the whole prompt, then opens the dedicated SquadLab conversation set in `js/config.js` as `CHATGPT_CONVERSATION_URL`; if the window can't be opened an Open ChatGPT link appears, and if copying fails nothing opens), Download .txt and Close. Nothing is sent anywhere by the app.
+**Copy for ChatGPT** is the only AI option. Every export (Squad, Shortlists, Tags, Lineups, Development, Staff, a staff profile, My Club's Staff overview, Comparison, the player page's Analysis, the sparkle button in its header) opens the same sheet: optional follow-up question, **Copy & Open ChatGPT** (copies the whole prompt, then opens the dedicated SquadLab conversation set in `js/config.js` as `CHATGPT_CONVERSATION_URL`; if the window can't be opened an Open ChatGPT link appears, and if copying fails nothing opens), Download .txt and Close. Nothing is sent anywhere by the app.
 
 ## Home
 
@@ -120,6 +120,9 @@ Map: Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 in `vendor/leaflet/` (built f
 
 Under the pitch, each lineup lists its players in slot order (GK, RB, … ST) in the same table as the other lists, with XI showing the slot in that lineup. Only View is offered (columns; no search, filters or sorting), plus Copy for ChatGPT in the header. Lineups remember their own columns; saved views are shared.
 
+## Successors
+On a player's page, **Successors** (the tile next to Tags) lists the players you're considering to replace him, from your squads or to buy from your shortlists: his own card on top, then each candidate as an Atlas-style card without the birthplace (age, nationality, club, positions, CA, PA), opening their profile. **+** in the header adds from Squad and Shortlists (already chosen players and himself are greyed out); **×** removes. Lists are per player and per career, stored by persistent player key (`successors:<careerId>`, included in backups), follow a manual player when it is linked to an FM player and drop it when it is deleted. A candidate no longer in the latest snapshot shows "Last recorded …".
+
 ## Manual players
 
 Squad, Shortlists and Tags have a + in the header to add a player who isn't in a snapshot yet (only the name is required). Manual players can be tagged, shortlisted and put in lineups, and carry a "Manual" badge. Adding from Squad (or choosing a planned squad) marks a planned arrival until a snapshot shows the player at the club.
@@ -191,7 +194,7 @@ js/ui/components/      playerList.js, feedback.js, sheet.js, backupExport.js, de
                        attributeInfoSheet.js, playerPicker.js, radarAttributePicker.js, roleExplorer.js, contractSheet.js, trainingSection.js,
                        listExportSheet.js (the Copy for ChatGPT sheet used everywhere, header button on the player lists, Copy & Open ChatGPT),
                        manualPlayerSheet.js (Add / Edit player form, header + button), matchReview.js (Same player? review after imports)
-js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players), atlas.js (birthplace map, sources and filters, city list, player card), competitions.js (tables, league phase, knockouts)
+js/ui/views/           home.js, squad.js, shortlists.js, tags.js, player.js (overview), playerScreens.js (Attributes, Training, Radar), successors.js, development.js (one player’s graph), devBoard.js (Development ranking), club.js (My Club), snapshots.js (timeline, view, compare), lineups.js, lineup.js (pitch + slot roles), lineupPicker.js, compare.js, tactic.js (position + roles → Find matching players), atlas.js (birthplace map, sources and filters, city list, player card), competitions.js (tables, league phase, knockouts)
 vendor/leaflet/        Leaflet + markercluster (built from the official v1.9.4 / v1.5.3 sources) with their CSS, images and licences
 tools/build-city-mapping.mjs  development tool: (re)builds data/fm-city-mapping.json from extracts + GeoNames
 ```

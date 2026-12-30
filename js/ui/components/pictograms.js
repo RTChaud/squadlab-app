@@ -27,6 +27,8 @@ export const PICTOGRAMS = {
   analysis: svg('<path d="M10 3.5l1.6 4.4a2 2 0 001.2 1.2l4.4 1.6-4.4 1.6a2 2 0 00-1.2 1.2L10 17.9l-1.6-4.4a2 2 0 00-1.2-1.2L2.8 10.7l4.4-1.6a2 2 0 001.2-1.2z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
 };
 PICTOGRAMS.radar = PICTOGRAMS.attrs;
+// Successors: a player and the one coming after him.
+PICTOGRAMS.successors = svg('<circle cx="7.5" cy="7" r="2.6"/><path d="M3 18.5c.5-3 2.2-4.7 4.5-4.7s4 1.7 4.5 4.7"/><circle cx="17" cy="9.5" r="2.2" stroke-dasharray="2 1.6"/><path d="M13.6 19c.4-2.4 1.7-3.8 3.4-3.8s3 1.4 3.4 3.8" stroke-dasharray="2 1.6"/><path d="M11.5 4.2h4.2M14 2.5l1.7 1.7L14 5.9"/>');
 
 /** <span class="{cls}" aria-hidden> with the pictogram inside. */
 export function pictogram(id, cls = 'pictogram') {

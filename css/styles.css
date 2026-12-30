@@ -3109,3 +3109,22 @@ a.cm-club-in { color: inherit; text-decoration: none; }
 .cc-hero { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .cc-hero-text { min-width: 0; }
 .cc-name { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+
+/* Analysis in the profile header */
+.ph-analysis-btn { color: var(--accent); }
+.ph-analysis-icon { display: inline-flex; }
+.ph-analysis-icon svg { width: 24px; height: 24px; }
+
+/* Successors */
+.su-page { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.su-list { margin: 0; }
+.su-card { position: relative; }
+.su-card .atlas-card-link { padding-right: 42px; }
+.su-owner .atlas-card-link { padding-right: 12px; }
+.su-remove { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.su-remove svg { width: 17px; height: 17px; }
+.su-head { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 2px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.su-n { font-variant-numeric: tabular-nums; }
+.su-old { color: var(--muted); font-style: italic; }
+.su-empty { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; border: 1px dashed var(--border); border-radius: var(--radius); background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.su-empty svg { width: 18px; height: 18px; }
