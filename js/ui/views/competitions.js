@@ -6,7 +6,8 @@
 import { h, icon } from '../dom.js';
 import * as store from '../../store.js';
 import * as C from '../../data/competitions.js';
-import { clubLogoUrl } from '../../data/clubLogos.js';
+import { clubLogoUrl, CLUB_LOGO_UIDS } from '../../data/clubLogos.js';
+import { openTextExportSheet } from '../components/listExportSheet.js';
 import { knockoutBracket } from './clBracket.js';
 
 const PREF = 'competitions'; // { byCareer: { [careerId]: { comp, clTab } } }
@@ -195,5 +196,23 @@ export function CompetitionsView({ query } = {}) {
     };
     requestAnimationFrame(show);
   }
-  return { ...base, body };
+  return { ...base, headerActions: [missingCrestsButton(payload)], body };
+}
+
+/** Header button: clubs in any league or Champions League season without a crest, ready to ask ChatGPT for. */
+function missingCrestsButton(payload) {
+  const clubs = C.clubsWithoutCrest(payload, (uid) => CLUB_LOGO_UIDS.has(uid));
+  const n = clubs.length;
+  const open = () => openTextExportSheet({
+    count: `${n} club${n === 1 ? '' : 's'} without a logo`, countData: String(n),
+    extra: () => h('ul', { class: 'cm-nologo', id: 'cm-nologo-list', role: 'list' }, clubs.map((c) => h('li', { class: 'cm-nologo-row', dataset: { uid: c.uid } },
+      crest(payload, c.uid, 'sm'),
+      h('span', { class: 'cm-nologo-main' }, h('span', { class: 'cm-name' }, c.name), h('span', { class: 'cm-nologo-sub' }, `${c.uid} · ${c.competitions.join(', ')}`))))),
+    build: (q) => C.missingCrestsPrompt(clubs, q),
+    fileName: 'SquadLab-missing-club-logos.txt',
+  });
+  return h('button', {
+    type: 'button', class: 'icon-btn header-action cm-nologo-btn', id: 'cm-nologo-btn', 'aria-haspopup': 'dialog',
+    'aria-label': `Clubs without a logo: ${n}`, disabled: !n, onclick: open,
+  }, icon('shieldOff', 'cm-nologo-icon'), h('span', { class: 'atlas-missing-n', 'aria-hidden': 'true' }, n ? (n > 99 ? '99+' : String(n)) : ''));
 }

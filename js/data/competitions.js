@@ -381,3 +381,48 @@ export function latestLeagueOf(payload, clubUid) {
   }
   return null;
 }
+
+// ---- Clubs without a crest --------------------------------------------------------------
+
+/**
+ * Every club in the payload's tables and ties (all seasons) for which
+ * `hasCrest(uid)` is false: [{ uid, name, sourceName, competitions: [names] }],
+ * sorted by name. A club with a usable payload logo counts as having one.
+ */
+export function clubsWithoutCrest(payload, hasCrest) {
+  const where = new Map();
+  const add = (uid, comp) => {
+    if (!Number.isInteger(uid)) return;
+    if (!where.has(uid)) where.set(uid, new Set());
+    where.get(uid).add(comp);
+  };
+  for (const s of Object.values(payload?.seasons || {})) {
+    for (const [comp, rows] of Object.entries(s?.leagues || {})) for (const r of rows || []) add(r.club_uid, comp);
+    const cl = s?.champions_league;
+    for (const r of (Array.isArray(cl?.league_phase) ? cl.league_phase : [])) add(r.club_uid, CHAMPIONS_LEAGUE);
+    for (const r of cl?.rounds || []) for (const t of r.ties || []) for (const l of t.legs || []) { add(l.home_uid, CHAMPIONS_LEAGUE); add(l.away_uid, CHAMPIONS_LEAGUE); }
+  }
+  const order = (c) => { const i = [...DOMESTIC_ORDER, CHAMPIONS_LEAGUE].indexOf(c); return i < 0 ? 99 : i; };
+  return [...where.entries()]
+    .filter(([uid]) => !hasCrest(uid) && !safeLogo(payload?.clubs?.[String(uid)]?.logo))
+    .map(([uid, comps]) => {
+      const c = payload?.clubs?.[String(uid)];
+      return { uid, name: c?.name || `Club ${uid}`, sourceName: c?.source_name || null, competitions: [...comps].sort((a, b) => order(a) - order(b) || a.localeCompare(b)) };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** ChatGPT request for the missing crests, in the format of the earlier logo ZIPs. */
+export function missingCrestsPrompt(clubs, question = '') {
+  const lines = clubs.map((c) => `- ${c.uid} · ${c.name}${c.sourceName && c.sourceName !== c.name ? ` (FM name: ${c.sourceName})` : ''} · ${c.competitions.join(', ')}`);
+  return [
+    `I need club crests for my Football Manager companion app SquadLab. These ${clubs.length} club${clubs.length === 1 ? ' has' : 's have'} no logo yet.`,
+    `Please find each club's current official crest and give me one ZIP file containing:
+- assets/clubs/<club_uid>.png for each club: the crest only, transparent background, 96 × 96 px PNG, centred and not cropped. Use the club UID below as the file name.
+- extra-logos.json: an object keyed by club UID with "name", "source" (the page the image came from) and "licence" for each crest.
+- README.txt saying which clubs you couldn't find a reliable crest for.
+Match clubs by UID and name only; if you're not sure which club a name refers to, leave it out rather than guess.`,
+    `CLUBS (club_uid · name · competitions)\n${lines.join('\n')}`,
+    `MY FOLLOW-UP QUESTION\n${String(question || '').trim()}`,
+  ].join('\n\n');
+}
