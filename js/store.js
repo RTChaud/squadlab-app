@@ -78,6 +78,7 @@ async function reload() {
   state.competitions = career ? await db.getCompetitions(career.careerId) : null;
   state.prefs = new Map((await db.getAllSettings()).filter((x) => x.key.startsWith('pref:')).map((x) => [x.key.slice(5), x.value]));
   await ensureMetrics(metas);
+  await tagEarlierSuccessors();
   emit();
 }
 
@@ -96,6 +97,11 @@ const successorsKey = (career) => `successors:${career.careerId}`;
 // ---- Successors --------------------------------------------------------------
 // Per career: for a player (persistent key), the players being considered to
 // replace him, in the order they were added. Stored by persistent key only.
+// Every successor also carries the tag "Successor" (so they're together under
+// Tags); it is removed when he is no longer anyone's successor.
+
+export const SUCCESSOR_TAG = 'Successor';
+const isSuccessorAnywhere = (key, players = state.successors?.players || {}) => Object.values(players).some((list) => list.includes(key));
 
 const KEY_RE = /^[^:]+:.+$/;
 export function sanitizeSuccessors(raw) {
@@ -105,11 +111,11 @@ export function sanitizeSuccessors(raw) {
     const keys = [...new Set(list.filter((k) => typeof k === 'string' && KEY_RE.test(k) && k !== owner))];
     if (keys.length) players[owner] = keys;
   }
-  return { players };
+  return raw?.tagged ? { players, tagged: true } : { players };
 }
 export const getSuccessors = (ownerKey) => [...((ownerKey && state.successors?.players[ownerKey]) || [])];
 async function saveSuccessors(next) {
-  state.successors = sanitizeSuccessors(next);
+  state.successors = sanitizeSuccessors({ ...next, tagged: true });
   await db.setSetting(successorsKey(state.career), state.successors);
   emit();
 }
@@ -118,10 +124,26 @@ export async function addSuccessor(ownerKey, key) {
   const list = getSuccessors(ownerKey);
   if (list.includes(key)) return;
   await saveSuccessors({ players: { ...state.successors.players, [ownerKey]: [...list, key] } });
+  await addTagToPlayer(key, SUCCESSOR_TAG);
 }
 export async function removeSuccessor(ownerKey, key) {
   if (!state.career || !ownerKey) return;
   await saveSuccessors({ players: { ...state.successors.players, [ownerKey]: getSuccessors(ownerKey).filter((k) => k !== key) } });
+  if (!isSuccessorAnywhere(key)) {
+    const tag = Tags.findTagByName(state.tags, SUCCESSOR_TAG);
+    if (tag && Tags.tagsForPlayer(state.tags, key).some((t) => t.id === tag.id)) await removeTagFromPlayer(key, tag.id);
+  }
+}
+
+/** Once per career: tag the successors chosen before the tag existed. */
+async function tagEarlierSuccessors() {
+  if (!state.career || state.successors?.tagged) return;
+  const keys = [...new Set(Object.values(state.successors?.players || {}).flat())];
+  let tags = state.tags;
+  for (const k of keys) tags = Tags.assignTag(tags, k, SUCCESSOR_TAG).state;
+  if (tags !== state.tags) await saveTags(tags);
+  state.successors = { ...state.successors, tagged: true };
+  await db.setSetting(successorsKey(state.career), state.successors);
 }
 /** Successors with one player's key moved to another (manual player linked) or removed (deleted). */
 function moveSuccessors(from, to) {
@@ -132,7 +154,7 @@ function moveSuccessors(from, to) {
     const keys = list.map((k) => (k === from ? to : k)).filter((k) => k && k !== o);
     players[o] = [...new Set([...(players[o] || []), ...keys])];
   }
-  return sanitizeSuccessors({ players });
+  return sanitizeSuccessors({ players, tagged: state.successors?.tagged });
 }
 
 // ---- Career metadata ----------------------------------------------------------
