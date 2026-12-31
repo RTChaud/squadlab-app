@@ -261,3 +261,22 @@ export function buildComparisonRequest(L, R, ctx) {
   return { payload, signature, id, basis };
 }
 
+
+/**
+ * Successors: the player to be replaced and the candidates, each as the same
+ * player block Comparison uses (no position or role basis).
+ * @param {object} owner       getPlayerProfile result for the player being replaced
+ * @param {object[]} candidates getPlayerProfile results, in the user's order
+ * @param {object} ctx         { model (latest), teamLabelOf(squad, model) }
+ */
+export function buildSuccessorsRequest(owner, candidates, ctx) {
+  const basis = { position: null, roles: {} };
+  const club = managerClub(ctx.model);
+  return {
+    schema: 'squadlab.successors.v1',
+    game_date: ctx.model?.gameDate || owner.model.gameDate,
+    manager_club: club.name,
+    outgoing: playerBlock(owner, 'Current', ctx, basis, club),
+    candidates: candidates.map((c, i) => playerBlock(c, `S${i + 1}`, ctx, basis, club)),
+  };
+}

@@ -267,3 +267,29 @@ How to read the data: attributes, positional familiarity and hidden attributes r
   parts.push(followUp(question));
   return parts.join('\n\n');
 }
+
+/**
+ * Successors prompt: who should replace a player, from the candidates chosen.
+ * @param {object} payload  buildSuccessorsRequest(...)
+ */
+export function buildSuccessorsPrompt(payload, question = '') {
+  const club = payload.manager_club;
+  const out = payload.outgoing;
+  const parts = [];
+  parts.push(`I'm planning who should replace ${out.name} at my club in Football Manager, using the SquadLab data below. If I've added a specific question under "My follow-up question" at the end, answer it using this data. If that section is blank, rank the candidates as his successor and recommend one.
+
+Compare each candidate with ${out.name} on positions, attributes, age, CA and PA. Say who could replace him straight away and who would need time to develop, and roughly how far each is from his level today. Weigh cost (asking price, salary, contract, release clauses) against quality and upside; players already at my club cost no fee. Use the actual figures, treat PA as a ceiling, and don't estimate anything that is unknown.
+
+How to read the data: attributes, positional familiarity and hidden attributes run from 1 to 20. CA and PA run up to 200. The asking price is the assumed transfer fee; "unknown" means it isn't known, so don't estimate it. Money is in GBP.`);
+  const ctx = ['CONTEXT', `My club: ${unknown(club)}`, `In-game date of the data: ${dateText(payload.game_date)}`,
+    `Player to replace: ${out.name}, ${statusOf(out, club)}`,
+    `Candidates: ${payload.candidates.length ? payload.candidates.map((c) => `${c.name} (${statusOf(c, club)})`).join('; ') : 'none chosen yet'}`];
+  const dated = [out, ...payload.candidates].filter((p) => p.snapshot_date !== payload.game_date);
+  if (dated.length) ctx.push(`Older data: ${dated.map((p) => `${p.name} last recorded ${dateText(p.snapshot_date)}`).join('; ')}`);
+  parts.push(ctx.join('\n'));
+  const none = { position: null };
+  parts.push(playerSection(out, none, club).replace(/^PLAYER: /, 'PLAYER TO REPLACE: '));
+  for (const c of payload.candidates) parts.push(playerSection(c, none, club).replace(/^PLAYER: /, 'CANDIDATE: '));
+  parts.push(followUp(question));
+  return parts.join('\n\n');
+}
