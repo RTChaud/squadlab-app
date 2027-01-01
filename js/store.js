@@ -119,6 +119,8 @@ export function sanitizeSuccessors(raw) {
   return raw?.tagged ? { players, tagged: true } : { players };
 }
 export const getSuccessors = (ownerKey) => [...((ownerKey && state.successors?.players[ownerKey]) || [])];
+/** Every relationship of the active career: [{ owner, successor }] (persistent keys). */
+export const getAllSuccessors = () => Object.entries(state.successors?.players || {}).flatMap(([owner, list]) => list.map((successor) => ({ owner, successor })));
 async function saveSuccessors(next) {
   state.successors = sanitizeSuccessors({ ...next, tagged: true });
   await db.setSetting(successorsKey(state.career), state.successors);

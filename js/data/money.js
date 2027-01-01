@@ -117,3 +117,19 @@ export function formatMoneyTyping(raw, caret, prev = '', inputType = '') {
   else { pos = 0; for (let seen = 0; pos < pounds.length && seen < n; pos++) if (/\d/.test(pounds[pos])) seen++; }
   return { text, caret: pos };
 }
+
+/** Compact amount for tight columns: £350K, £1.2M, £11.2M, £125.5M (no trailing ".0"); null when unknown. */
+export function formatMoneyCompact(amount) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return null;
+  const one = (v) => String(Math.round(v * 10) / 10);
+  if (amount >= 1e9) return `£${one(amount / 1e9)}B`;
+  if (amount >= 1e6) {
+    const m = Math.round(amount / 1e5) / 10;
+    return m >= 1000 ? `£${one(amount / 1e9)}B` : `£${one(m)}M`;
+  }
+  if (amount >= 1e3) {
+    const k = amount >= 1e5 ? Math.round(amount / 1e3) : Math.round(amount / 100) / 10;
+    return k >= 1000 ? '£1M' : `£${one(k)}K`;
+  }
+  return `£${Math.round(amount)}`;
+}

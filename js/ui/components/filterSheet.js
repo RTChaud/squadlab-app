@@ -177,8 +177,9 @@ export function openFilterSheet(o) {
     ct: draftContract(f0),
     nations: [...f0.nations],
     clubs: [...(f0.clubs || [])],
+    replaced: [...(f0.replaced || [])],
   };
-  const queries = { nations: '', clubs: '' }; // search text in the Nationality / Club lists: narrows the list only
+  const queries = { nations: '', clubs: '', replaced: '' }; // search text in the Nationality / Club lists: narrows the list only
   let cat = null; // role catalogue (loaded below)
 
   const body = h('div', { class: 'filter-form' });
@@ -415,16 +416,17 @@ export function openFilterSheet(o) {
         onchange: (e) => { c.clauseStatus = e.target.value; updateErrors(); },
       }, [['any', 'Any status'], ['active', 'Confirmed active only']].map(([v, label]) => h('option', { value: v, selected: c.clauseStatus === v }, label)))) : null) : null;
     return h('fieldset', { class: 'fsec fsec-contract' },
-      field('Contract expiry', 'f-expiry', expiry),
+      ...(o.valueOnly ? [range('tvalue')] : [field('Contract expiry', 'f-expiry', expiry),
       range('salary'),
       range('tvalue'),
       field('Release clause', 'f-clause', type),
-      clauseExtra);
+      clauseExtra]));
   }
 
   // ---- Nationality and club: tick-lists of what the view's players have -----------------------
   let natOptions = [];
   let clubOptions = [];
+  let replacedOptions = [];
   /** Recompute the countries / clubs on offer (Tactic results: from the draft position/roles) and drop ticks they lose. */
   function syncNations() {
     natOptions = o.nations ? o.nations(draftFilters()) : [];
@@ -433,6 +435,9 @@ export function openFilterSheet(o) {
     clubOptions = o.clubs ? o.clubs(draftFilters()) : [];
     const haveClub = new Set(clubOptions.map((c) => c.name));
     d.clubs = d.clubs.filter((n) => haveClub.has(n));
+    replacedOptions = o.replaced ? o.replaced(draftFilters()) : [];
+    const haveRep = new Set(replacedOptions.map((c) => c.name));
+    d.replaced = d.replaced.filter((n) => haveRep.has(n));
   }
 
   /**
@@ -493,6 +498,11 @@ export function openFilterSheet(o) {
     anyText: 'Any nationality', searchText: 'Search countries', listLabel: 'Countries',
     noneText: 'No nationalities recorded for these players.', noMatchText: 'No countries match.',
   });
+  const replacedPanel = () => checklistPanel({
+    key: 'replaced', options: replacedOptions, flags: false, dataKey: 'replaced', cls: 'fsec-club',
+    anyText: 'Any player', searchText: 'Search players', listLabel: 'Players being replaced',
+    noneText: 'No players have successors.', noMatchText: 'No players match.',
+  });
   const clubPanel = () => checklistPanel({
     key: 'clubs', options: clubOptions, flags: false, dataKey: 'club', cls: 'fsec-club',
     anyText: 'Any club', searchText: 'Search clubs', listLabel: 'Clubs',
@@ -526,9 +536,10 @@ export function openFilterSheet(o) {
     { id: 'ability', label: 'Player profile', errs: (k) => k in RANGES,
       summary: (f) => [...Object.keys(RANGES).map((k) => range(RANGES[k].label, f[k])), f.feet.length ? f.feet.join(', ') : null].filter(Boolean).join(' · ') || null,
       body: () => [section(null, ...Object.keys(RANGES).map(rangeSection)),
-        section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); }))))] },
+        o.noFeet ? null : section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); }))))] },
     o.nations ? { id: 'nations', label: 'Nationality', summary: (f) => (f.nations.length ? shortList(f.nations) : null), checklist: () => nationalityPanel() } : null,
     o.clubs ? { id: 'clubs', label: 'Club', summary: (f) => (f.clubs.length ? shortList(f.clubs) : null), checklist: () => clubPanel() } : null,
+    o.replaced ? { id: 'replaced', icon: 'successors', label: 'Replacing', summary: (f) => (f.replaced.length ? shortList(f.replaced) : null), checklist: () => replacedPanel() } : null,
     { id: 'tags', label: 'Tags',
       summary: (f) => {
         const name = (id) => o.tags.find((t) => t.id === id)?.name || 'Deleted tag';
@@ -545,7 +556,7 @@ export function openFilterSheet(o) {
         f.slots.length ? shortList(f.slots, 3) : null,
       ].filter(Boolean).join(' · ') || null,
       body: () => lineupSection() },
-    { id: 'contract', label: 'Contract & transfer', errs: (k) => k in MONEY_RANGES || k === 'clauseMax',
+    { id: 'contract', label: o.valueOnly ? 'Transfer value' : 'Contract & transfer', errs: (k) => k in MONEY_RANGES || k === 'clauseMax',
       summary: (f) => {
         const parts = [
           f.expiry ? `Expires ≤ ${f.expiry}m` : null,
@@ -562,7 +573,7 @@ export function openFilterSheet(o) {
     { id: 'attrs', label: 'Attributes', errs: (k) => /^attr\d/.test(k),
       summary: (f) => (f.attrs.length ? shortList(f.attrs.map((c) => `${ATTR_CHOICE[c.key].label} ${OP_SYM[c.op]} ${c.value}`)) : null),
       body: () => attrsSection() },
-  ].filter(Boolean);
+  ].filter((x) => x && (!o.panels || o.panels.includes(x.id)));
   const panelById = (id) => PANELS.find((x) => x.id === id);
 
   function open(id) {
@@ -598,7 +609,7 @@ export function openFilterSheet(o) {
         onclick: () => { lastPanel = pnl.id; open(pnl.id); },
       },
         // Grey when unset, orange when it restricts, red on an invalid value.
-        Object.assign(filterIcon(pnl.id), { className: `fov-icon${bad ? ' bad' : text ? ' on' : ''}` }),
+        Object.assign(filterIcon(pnl.icon || pnl.id), { className: `fov-icon${bad ? ' bad' : text ? ' on' : ''}` }),
         h('span', { class: 'fov-label' }, pnl.label));
     });
     const grid = h('div', { class: 'fov', role: 'list' }, tiles);
@@ -628,7 +639,7 @@ export function openFilterSheet(o) {
   }
 
   function clearAll() {
-    Object.assign(d, { positions: [], minFam: DEFAULT_MIN_FAM, feet: [], tags: [], tagMode: 'any', tagsNot: [], tiers: [], slots: [], unassigned: false, attrs: [], role: emptyRole(), ct: draftContract(null), nations: [], clubs: [],
+    Object.assign(d, { positions: [], minFam: DEFAULT_MIN_FAM, feet: [], tags: [], tagMode: 'any', tagsNot: [], tiers: [], slots: [], unassigned: false, attrs: [], role: emptyRole(), ct: draftContract(null), nations: [], clubs: [], replaced: [],
       ranges: Object.fromEntries(Object.keys(RANGES).map((k) => [k, ['', '']])) });
     render();
   }
@@ -677,6 +688,7 @@ export function openFilterSheet(o) {
     out.clause = d.ct.clauseType ? { type: d.ct.clauseType, max: money(d.ct.clauseMax), status: d.ct.clauseStatus } : null;
     out.nations = d.nations;
     out.clubs = d.clubs;
+    out.replaced = d.replaced;
     return sanitizeFilters(out);
   }
 

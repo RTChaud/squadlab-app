@@ -10,7 +10,7 @@ import { HomeView } from './ui/views/home.js';
 import { SquadView } from './ui/views/squad.js';
 import { ShortlistsView } from './ui/views/shortlists.js';
 import { TagsView } from './ui/views/tags.js';
-import { ManagementSuccessorsView } from './ui/views/mgmtSuccessors.js';
+import { SuccessorsListView } from './ui/views/successorsList.js';
 import { placeOf, sectionById, syncCareer, remember, BottomNav, SubTabs } from './ui/nav.js';
 import { CompareView } from './ui/views/compare.js';
 import { DepthView, DepthPositionView } from './ui/views/depth.js';
@@ -66,7 +66,7 @@ const VIEWS = {
   shortlists: (p, q) => ShortlistsView({ ...p, query: q }),
   tags: (p) => TagsView(p),
   lineups: (p, q) => LineupView({ query: q }),
-  mgmtSuccessors: () => ManagementSuccessorsView(),
+  mgmtSuccessors: () => SuccessorsListView(),
   compare: (p, q) => CompareView({ query: q }),
   atlas: (p, q) => AtlasView({ query: q }),
   depth: () => DepthView(),
@@ -91,7 +91,7 @@ const VIEWS = {
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
 const scrollMemory = new Map();
-const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub', 'lineups', 'lineup', 'tactic', 'home']);
+const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub', 'lineups', 'lineup', 'tactic', 'home', 'mgmtSuccessors']);
 
 // A page that fills in after loading (the dashboard) gets its remembered scroll once it's there.
 let pendingScroll = null;
