@@ -5,9 +5,9 @@
 // removing one there shows here at once. Player data comes from the newest
 // snapshot, or a player's last recorded one when he's no longer in it.
 //
-// Search, External only, Filters (the usual Squad/Shortlists filter sheet, plus
-// "Replacing") and Sort are kept: search for the
-// session, the rest in the "successorsList" preference.
+// Search, External only, Replacing (one player being replaced), Filters (the
+// usual Squad/Shortlists sheet) and Sort are kept: search for the session, the
+// rest in the "successorsList" preference.
 
 import { h, icon } from '../dom.js';
 import { getCareer, getModel, getPrefSync, setPref, resolvePlayers, getAllSuccessors, listTags, tagById } from '../../store.js';
@@ -40,7 +40,7 @@ const SORT_BY_ID = Object.fromEntries(SORTS.map((x) => [x.id, x]));
 function readPrefs() {
   const p = getPrefSync(PREF, null) || {};
   const sort = SORT_BY_ID[p.sort?.key] ? { key: p.sort.key, dir: p.sort.dir === 'asc' ? 'asc' : 'desc' } : { key: 'pa', dir: 'desc' };
-  return { external: p.external === true, sort, filters: sanitizeFilters(p.filters) };
+  return { external: p.external === true, replacing: typeof p.replacing === 'string' ? p.replacing : '', sort, filters: sanitizeFilters(p.filters) };
 }
 const session = { search: '' };
 
@@ -113,12 +113,8 @@ async function buildRows() {
   return rows;
 }
 
-/** The usual Squad / Shortlists filters, plus "Replacing". */
-function matches(r, f) {
-  if (!matchesFilters(r, f)) return false;
-  if (f.replaced.length && !r.owners.some((o) => f.replaced.includes(o.name))) return false;
-  return true;
-}
+/** The usual Squad / Shortlists filters. */
+const matches = (r, f) => matchesFilters(r, f);
 
 export async function SuccessorsListView() {
   await loadNations();
@@ -139,7 +135,14 @@ export async function SuccessorsListView() {
     onclick: () => { session.search = ''; searchInput.value = ''; clearBtn.hidden = true; refresh(); searchInput.focus(); },
   }, '×');
   const extBox = h('input', { type: 'checkbox', class: 'fnat-box', id: 'sl-external', checked: prefs.external, onchange: (e) => save({ external: e.target.checked }) });
-  const pool = () => all.filter((r) => !prefs.external || !r.internal);
+  // The players being replaced (A–Z); a remembered choice that no longer has successors counts as none.
+  const ownersAll = [...new Map(all.flatMap((r) => r.owners).map((o) => [o.pid, o])).values()].sort((a, b) => collator.compare(a.name, b.name));
+  const replacing = () => (ownersAll.some((o) => o.pid === prefs.replacing) ? prefs.replacing : '');
+  const pool = () => all.filter((r) => (!prefs.external || !r.internal) && (!replacing() || r.owners.some((o) => o.pid === replacing())));
+  const replacingSel = h('select', {
+    class: 'select select-sm sl-replacing', id: 'sl-replacing', 'aria-label': 'Replacing',
+    onchange: (e) => save({ replacing: e.target.value }),
+  }, h('option', { value: '' }, 'Replacing: all'), ownersAll.map((o) => h('option', { value: o.pid }, o.name)));
   const searched = (rows) => (session.search.trim() ? rows.filter((r) => matchesSearch(r, session.search)) : rows);
   const narrowed = (f, key, options) => options(searched(pool()).filter((r) => matches(r, { ...f, [key]: [] })));
   const filtersBtn = h('button', {
@@ -148,18 +151,13 @@ export async function SuccessorsListView() {
       filters: prefs.filters, tags: listTags(),
       nations: (f) => narrowed(f, 'nations', nationOptions),
       clubs: (f) => narrowed(f, 'clubs', clubOptions),
-      replaced: (f) => {
-        const names = new Set();
-        for (const r of searched(pool()).filter((x) => matches(x, { ...f, replaced: [] }))) for (const o of r.owners) names.add(o.name);
-        return [...names].sort(collator.compare).map((name) => ({ name }));
-      },
       count: (f) => searched(pool()).filter((r) => matches(r, f)).length,
       onApply: (filters) => save({ filters }),
     }),
   });
   const tools = h('div', { class: 'sl-tools' },
     h('div', { class: 'bsearch sl-search' }, icon('search', 'icon bsearch-icon'), searchInput, clearBtn),
-    h('div', { class: 'sl-row2' }, h('label', { class: 'sl-ext', for: 'sl-external' }, extBox, h('span', {}, 'External only')), filtersBtn));
+    h('div', { class: 'sl-row2' }, h('label', { class: 'sl-ext', for: 'sl-external' }, extBox, h('span', {}, 'External only')), replacingSel, filtersBtn));
   const chipsEl = h('div', { class: 'bchips' });
   const metaEl = h('div', { class: 'bmeta' });
   const tableEl = h('div', { class: 'sl-table', role: 'table', 'aria-label': 'Successors' });
@@ -204,6 +202,8 @@ export async function SuccessorsListView() {
     filtersBtn.replaceChildren(...[icon('settings'), 'Filters', n ? h('span', { class: 'count-badge' }, String(n)) : null].filter(Boolean));
     filtersBtn.setAttribute('aria-label', n ? `Filters, ${n} active` : 'Filters');
     extBox.checked = prefs.external;
+    replacingSel.value = replacing();
+    replacingSel.classList.toggle('on', !!replacing());
     const shown = sortSuccessorRows(searched(pool()).filter((r) => matches(r, f)), prefs.sort);
     const chips = filterChips(f, (id) => tagById(id)?.name);
     chipsEl.hidden = !chips.length;

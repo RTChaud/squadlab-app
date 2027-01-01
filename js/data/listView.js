@@ -203,7 +203,6 @@ export const emptyFilters = () => ({
   expiry: null, salary: [null, null], tvalue: [null, null], clause: null,
   nations: [],
   clubs: [], // club names as shown (B / II / youth sides are already filed under their club)
-  replaced: [], // Successors list only: names of the players being replaced (any)
 });
 
 const collator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
@@ -333,7 +332,6 @@ export function sanitizeFilters(raw) {
     : null;
   f.nations = uniq(arr(raw.nations).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 80))).slice(0, 300).sort(collator.compare);
   f.clubs = uniq(arr(raw.clubs).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 80))).slice(0, 500).sort(collator.compare);
-  f.replaced = uniq(arr(raw.replaced).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 120))).slice(0, 500).sort(collator.compare);
   return f;
 }
 
@@ -393,7 +391,6 @@ export function activeFilterCount(f) {
   if (f.clause) n++;
   if (f.nations.length) n++;
   if (f.clubs.length) n++;
-  if (f.replaced.length) n++;
   return n;
 }
 
@@ -586,9 +583,6 @@ export function filterChips(f, tagName) {
   }
   if (f.nations.length) {
     chips.push({ id: 'nations', text: `Nationality: ${f.nations.join(', ')}`, label: `Nationality ${f.nations.join(' or ')}`, remove: () => ({ ...clone(), nations: [] }) });
-  }
-  if (f.replaced.length) {
-    chips.push({ id: 'replaced', text: `Replacing: ${f.replaced.join(', ')}`, label: `Successor to ${f.replaced.join(' or ')}`, remove: () => ({ ...clone(), replaced: [] }) });
   }
   return chips;
 }

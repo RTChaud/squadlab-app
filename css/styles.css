@@ -3345,7 +3345,15 @@ button.club-date { -webkit-appearance: none; appearance: none; padding: 0; borde
 
 .sl-tools { display: flex; flex-direction: column; gap: 8px; }
 .sl-search { flex: none; }
-.sl-row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sl-row2 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.sl-row2 .sl-ext { white-space: nowrap; }
+.select.select-sm.sl-replacing { width: 100%; min-width: 0; min-height: 40px; }
+.select.select-sm.sl-replacing.on { border-color: var(--accent); color: var(--accent); }
+/* Narrow phones: Replacing gets its own full-width line under External only and Filters. */
+@media (max-width: 374px) {
+  .sl-row2 { grid-template-columns: minmax(0, 1fr) auto; }
+  .sl-row2 .sl-replacing { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+}
 .sl-ext { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
 .sl-row2 .tool-btn { min-height: 40px; gap: 5px; padding: 0 10px; }
 /* Player column takes the rest; the numbers stay compact and never leave the screen. */
