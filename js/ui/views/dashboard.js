@@ -57,7 +57,7 @@ export function sanitizeDashboardPrefs(raw) {
     movers: {
       dir: pick(mv.dir, ['up', 'down'], 'up'),
       period: pick(mv.period, D.MOVER_PERIODS.map((p) => p.id), 'last'),
-      pop: pick(mv.pop, ['club', 'first', 'reserve', 'youth', 'shortlists'], 'club'),
+      pop: pick(mv.pop, ['club', 'first', 'reserve', 'youth', 'loan', 'shortlists'], 'club'),
     },
     wonder: {
       age: pick(wk.age, D.WONDER_AGES.map((a) => a.id), 21),
@@ -357,7 +357,7 @@ function moversWidget(w, ctx, p, redraw) {
   const r = D.topMovers(ctx.idx, { date: ctx.date, period: m.period, pop: m.pop, dir: m.dir, shortlistKeys: ctx.shortlistKeys });
   const controls = h('div', { class: 'dash-controls dash-controls-2' },
     select(D.MOVER_PERIODS.map((x) => [x.id, x.label]), m.period, (v) => save({ period: v }), 'Period', 'dash-mv-period'),
-    select([['club', 'Entire Club'], ['first', 'First Team'], ['reserve', 'Reserves'], ['youth', 'Youth'], ['shortlists', 'Shortlists']], m.pop, (v) => save({ pop: v }), 'Players', 'dash-mv-pop'));
+    select([['club', 'Entire Club'], ['first', 'First Team'], ['reserve', 'Reserves'], ['youth', 'Youth'], ['loan', 'On Loan'], ['shortlists', 'Shortlists']], m.pop, (v) => save({ pop: v }), 'Players', 'dash-mv-pop'));
   let body, more = null;
   if (!r) {
     body = empty('trendUp', 'No earlier snapshot', 'Top Movers compares this snapshot with an earlier one.');

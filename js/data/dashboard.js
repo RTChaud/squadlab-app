@@ -322,13 +322,13 @@ export const MOVER_PERIODS = [
 
 /**
  * CA change of a population between the selected snapshot and an earlier one.
- * pop: a SQUAD_POPULATIONS id or 'shortlists' (shortlistKeys at the end date).
+ * pop: a SQUAD_POPULATIONS id, 'loan' (out on loan) or 'shortlists' (shortlistKeys at the end date).
  * → { ref: date | null (null for All Time), rows: [{ a, from, diff, since }] } sorted for `dir`; null when there
  *   is no earlier snapshot to compare with.
  */
 export function topMovers(idx, { date, period, pop, dir, shortlistKeys }) {
   const all = memo(idx, `mov|${date}|${period}|${pop}|${pop === 'shortlists' ? hashKeys(shortlistKeys || []) : ''}`, () => {
-    const squad = SQUAD_POPULATIONS.find((p) => p.id === pop);
+    const squad = SQUAD_POPULATIONS.find((p) => p.id === pop) || (pop === 'loan' ? { squads: ['loan'] } : null);
     const endRows = squad ? squadRows(idx, date, squad.squads) : rowsFor(idx, date, [...new Set(shortlistKeys || [])]);
     const live = endRows.filter((r) => validCA(r.ca) !== null);
     let ref = null;
