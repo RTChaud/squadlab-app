@@ -92,7 +92,7 @@ export async function StaffView({ query } = {}) {
   const nationOptions = uniq(all.map((r) => resolveNation(r.nationId, careerId)).filter(Boolean), 'name').sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
   const teamOptions = STAFF_TEAMS.filter((t) => all.some((r) => r.team === t.id)).map((t) => ({ id: t.id, label: t.label }));
 
-  const body = h('div', { class: 'stack st-list' });
+  const body = h('div', { class: 'browser st-list' });
   const exportBtn = h('button', { type: 'button', class: 'icon-btn header-action lx-btn', id: 'staff-export', 'aria-label': 'Copy for ChatGPT', title: 'Copy for ChatGPT', 'aria-haspopup': 'dialog',
     onclick: () => openExport() }, icon('share', 'lx-icon'));
   let shown = { rows: [], columns: [] };

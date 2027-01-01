@@ -1290,7 +1290,8 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .bsearch-input {
   width: 100%; height: 40px; padding: 0 36px 0 34px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  font: inherit; font-size: 16px; /* 16px stops iOS zooming on focus */
+  /* Same size as the Filters and View buttons; the viewport's maximum-scale stops iOS zooming on focus. */
+  font: inherit; font-size: 13px; font-weight: 650;
   -webkit-appearance: none; appearance: none;
 }
 .bsearch-input::placeholder { color: var(--muted); }
@@ -1319,12 +1320,14 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 .xi-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .xi-dot.t1 { background: #8fdc9c; } .xi-dot.t2 { background: #f6b46a; } .xi-dot.t3 { background: #ef8f86; }
 
-.bmeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* Count and sort on one row (the sort menu narrows when the count is long). */
+.bmeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bcount { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.bcount-n { font-size: 14px; font-weight: 650; color: var(--text-2); }
+.bcount-n { font-size: 14px; font-weight: 650; color: var(--text-2); white-space: nowrap; }
 .bcount-dev { font-size: 12px; color: var(--muted); }
-.bsort { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.bsort .select-sm { max-width: 13.5rem; }
+.bsort { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
+.bsort .select-sm { flex: 0 1 auto; width: 11.75rem; min-width: 0; max-width: 13.5rem; }
+.bsort > :not(select) { flex: none; }
 
 /* Table: rows are grids sharing one column template; Name is pinned. */
 /* overflow: clip rounds the corners without becoming a scroll container (keeps sticky headings). */
