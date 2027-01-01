@@ -180,21 +180,18 @@ function overviewWidget(w, ctx, p, redraw) {
   const pop = pops.some(([id]) => id === p.overviewPop) ? p.overviewPop : 'first';
   const r = D.overview(ctx.idx, { date: ctx.date, pop, history: ctx.history, current: ctx.current });
   const prev = r.prev;
-  const card = (iconName, label, value, diff, opts, id) => h('div', { class: 'dash-metric', id },
+  const card = (iconName, label, value, diff, opts, id) => h('div', { class: 'dash-metric', id, title: diff !== null && r.prevDate ? `Change since ${formatGameDate(r.prevDate)}` : null },
     h('div', { class: 'dash-metric-label' }, icon(iconName, 'dash-metric-icon'), label),
     h('div', { class: 'dash-metric-row' }, h('span', { class: 'dash-metric-value' }, value), prev ? delta(diff, opts) : null));
   const diff = (k) => (prev && r.cur[k] !== null && prev[k] !== null ? r.cur[k] - prev[k] : null);
-  const caption = !r.prevDate ? 'No earlier snapshot to compare with'
-    : `Change since ${formatGameDate(r.prevDate)}${r.mode === 'current' ? ' · current lineup, values at each date' : r.mode === 'historical' ? ' · lineup as recorded on each date' : ''}`;
   return widgetCard(w, {
     right: select(pops, pop, (v) => { savePrefs({ ...p, overviewPop: v }); redraw(); }, 'Population', 'dash-ov-pop'),
   },
   h('div', { class: 'dash-metrics' },
-    card('squad', 'Squad Size', String(r.cur.size), r.cur.size - (prev?.size ?? r.cur.size), { digits: 0 }, 'dash-ov-size'),
-    card('calendar', 'Average Age', fmt1(r.cur.age), diff('age'), {}, 'dash-ov-age'),
+    card('squad', 'Squad Size', String(r.cur.size), null, {}, 'dash-ov-size'),
+    card('calendar', 'Average Age', fmt1(r.cur.age), null, {}, 'dash-ov-age'),
     card('gauge', 'Average CA', fmt1(r.cur.ca), diff('ca'), { tone: true }, 'dash-ov-ca'),
-    card('star', 'Average PA', fmt1(r.cur.pa), diff('pa'), { tone: true }, 'dash-ov-pa')),
-  h('p', { class: 'dash-caption', id: 'dash-ov-caption' }, caption));
+    card('star', 'Average PA', fmt1(r.cur.pa), null, {}, 'dash-ov-pa')));
 }
 
 // ---- 2. Squad Development ----------------------------------------------------------------------
@@ -213,11 +210,10 @@ function developmentWidget(w, ctx, p, redraw) {
   const mode = canHistorical ? dev.mode : 'current';
   const names = Object.fromEntries(ctx.lineups.map((l) => [l.id, l.name]));
   const visible = SERIES.filter((s) => !dev.hidden.includes(s.id));
-  const all = D.developmentSeries(ctx.idx, { endDate: ctx.date, range: dev.range, metric: dev.metric, mode, history: ctx.history, current: ctx.current, ids: SERIES.map((s) => s.id), token: ctx.token });
+  const all = D.developmentSeries(ctx.idx, { endDate: ctx.date, range: dev.range, metric: 'ca', mode, history: ctx.history, current: ctx.current, ids: SERIES.map((s) => s.id), token: ctx.token });
   const byId = Object.fromEntries(all.map((s) => [s.id, s]));
   const assigned = SERIES.some((s) => D.lineupKeys(ctx.current[s.id]).length) || histDates.length > 0;
 
-  const metricSeg = seg([['ca', 'CA'], ['pa', 'PA'], ['age', 'Age']], dev.metric, (v) => save({ metric: v }), 'Metric', 'dash-seg-sm');
   const controls = h('div', { class: 'dash-controls' },
     seg([['6m', '6M'], ['1y', '1Y'], ['3y', '3Y'], ['all', 'All']], dev.range, (v) => save({ range: v }), 'Time range', 'dash-seg-sm dash-range'),
     canHistorical ? seg([['historical', 'Historical'], ['current', 'Current']], mode, (v) => save({ mode: v }), 'Lineups', 'dash-seg-sm dash-mode') : null);
@@ -248,8 +244,8 @@ function developmentWidget(w, ctx, p, redraw) {
     const metricFmt = (v, axis) => (axis ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : v.toFixed(1));
     body = h('div', { class: 'dash-chart-wrap' },
       lineChart({
-        label: `${dev.metric.toUpperCase()} by lineup`, dates, series: shown.map((s) => ({ ...s, points: s.points.filter((q) => q.date <= ctx.date) })),
-        format: metricFmt, dateShort: shortDate, dateLong: formatGameDate, minPad: dev.metric === 'age' ? 0.5 : 1,
+        label: 'CA by lineup', dates, series: shown.map((s) => ({ ...s, points: s.points.filter((q) => q.date <= ctx.date) })),
+        format: metricFmt, dateShort: shortDate, dateLong: formatGameDate, minPad: 1,
         pointNote: (q) => (q.value !== null ? `${q.n}/${q.of}` : ''),
       }),
       h('div', { class: 'dash-dev-sum' }, shown.map((s) => {
@@ -257,12 +253,10 @@ function developmentWidget(w, ctx, p, redraw) {
         return h('div', { class: 'dash-dev-item', dataset: { id: s.id } },
           h('span', { class: 'dash-dev-name' }, h('span', { class: 'dash-legend-key', style: `background:${s.color}` }), s.name),
           h('span', { class: 'dash-dev-val' }, x.last ? fmt1(x.last.value) : '—'),
-          x.change !== null ? delta(x.change, { tone: dev.metric !== 'age' }) : h('span', { class: 'dash-delta flat' }, '—'));
+          x.change !== null ? delta(x.change, { tone: true }) : h('span', { class: 'dash-delta flat' }, '—'));
       })));
   }
-  const caption = mode === 'historical' ? 'Historical lineups: each lineup as recorded on each snapshot'
-    : 'Current lineup history: today\u2019s lineups, with their players\u2019 values at each snapshot';
-  return widgetCard(w, { right: metricSeg }, controls, body, assigned ? legend : null, assigned ? h('p', { class: 'dash-caption', id: 'dash-dev-mode' }, caption) : null);
+  return widgetCard(w, {}, controls, body, assigned ? legend : null);
 }
 
 // ---- 3. Squad Alerts ----------------------------------------------------------------------
@@ -343,11 +337,8 @@ function alertsWidget(w, ctx) {
   else {
     body = h('div', { class: 'dash-alerts' }, setup, ...list.slice(0, 4).map((a) => alertRow(ctx, a)));
   }
-  const note = r.lineupMode === 'current' && ctx.date !== ctx.newest && !r.setup
-    ? h('p', { class: 'dash-caption' }, 'No lineups were recorded for this snapshot: lineup checks use today\u2019s lineups.') : null;
   return widgetCard(w, { badge }, body,
-    list.length > 4 ? viewAll(list.length, () => sheet('Squad Alerts', h('div', { class: 'dash-alerts', id: 'dash-alerts-all' }, ...list.map((a) => alertRow(ctx, a))))) : null,
-    note);
+    list.length > 4 ? viewAll(list.length, () => sheet('Squad Alerts', h('div', { class: 'dash-alerts', id: 'dash-alerts-all' }, ...list.map((a) => alertRow(ctx, a))))) : null);
 }
 
 // ---- 4. Top Movers -----------------------------------------------------------------------------
@@ -367,7 +358,7 @@ function moversWidget(w, ctx, p, redraw) {
   const controls = h('div', { class: 'dash-controls dash-controls-2' },
     select(D.MOVER_PERIODS.map((x) => [x.id, x.label]), m.period, (v) => save({ period: v }), 'Period', 'dash-mv-period'),
     select([['club', 'Entire Club'], ['first', 'First Team'], ['reserve', 'Reserves'], ['youth', 'Youth'], ['shortlists', 'Shortlists']], m.pop, (v) => save({ pop: v }), 'Players', 'dash-mv-pop'));
-  let body, more = null, caption = null;
+  let body, more = null;
   if (!r) {
     body = empty('trendUp', 'No earlier snapshot', 'Top Movers compares this snapshot with an earlier one.');
   } else if (!r.rows.length) {
@@ -376,9 +367,8 @@ function moversWidget(w, ctx, p, redraw) {
     body = h('div', { class: 'dash-rows', id: 'dash-movers-list' }, r.rows.slice(0, 5).map((x) => moverRow(ctx, x)));
     if (r.rows.length > 5) more = viewAll(r.rows.length, () => sheet(`Top Movers · ${m.dir === 'up' ? 'Improving' : 'Declining'}`, h('div', { class: 'dash-rows', id: 'dash-movers-all' }, r.rows.map((x) => moverRow(ctx, x)))));
   }
-  if (r) caption = h('p', { class: 'dash-caption', id: 'dash-mv-caption' }, r.ref ? `CA change since ${formatGameDate(r.ref)}` : 'CA change since each player\u2019s first snapshot');
   return widgetCard(w, { right: seg([['up', 'Improving'], ['down', 'Declining']], m.dir, (v) => save({ dir: v }), 'Direction', 'dash-seg-sm') },
-    controls, body, more, caption);
+    controls, body, more);
 }
 
 // ---- 5. Wonderkids ----------------------------------------------------------------------------
@@ -409,8 +399,7 @@ function wonderWidget(w, ctx, p, redraw) {
     ? h('div', { class: 'dash-wks', id: 'dash-wk-list' }, list.slice(0, 5).map((x) => wonderRow(ctx, x)))
     : empty('star', 'No qualifying players', `No club player aged ${k.age} or under with a known CA and PA.`);
   return widgetCard(w, {}, controls, body,
-    list.length > 5 ? viewAll(list.length, () => sheet(`Wonderkids · U${k.age}`, h('div', { class: 'dash-wks', id: 'dash-wk-all' }, list.map((x) => wonderRow(ctx, x))))) : null,
-    h('p', { class: 'dash-caption' }, `Aged ${k.age} or under · bar: CA, then potential still to come, on the 0\u2013200 scale`));
+    list.length > 5 ? viewAll(list.length, () => sheet(`Wonderkids · U${k.age}`, h('div', { class: 'dash-wks', id: 'dash-wk-all' }, list.map((x) => wonderRow(ctx, x))))) : null);
 }
 
 const RENDER = { overview: overviewWidget, development: developmentWidget, alerts: alertsWidget, movers: moversWidget, wonderkids: wonderWidget };

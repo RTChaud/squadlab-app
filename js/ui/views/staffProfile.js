@@ -1,10 +1,9 @@
-// Staff profile (#/staff/<id>), styled like the player profile: header card,
-// changes since a chosen snapshot, attributes (Coaching, Mental and
-// Management, Recruitment, Medical), personality, contract,
-// tactical preferences, scouting knowledge, coaching assignments and
-// development over the snapshots that carry staff data. Read-only.
+// Staff profile (#/staff/<id>), styled like the player profile: header card
+// (age and nationality flag), changes since a chosen snapshot, attributes
+// (Coaching, Mental and Management, Recruitment, Medical), personality,
+// contract, tactical and other preferences, scouting knowledge. Read-only.
 
-import { h, icon, orDash, DASH } from '../dom.js';
+import { h, icon, orDash } from '../dom.js';
 import { getStaff, getStaffHistory, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
@@ -13,18 +12,15 @@ import { describeChange } from '../../data/changes.js';
 import { loadNations, resolveNation, resolveNationByDb } from '../../data/nations.js';
 import {
   DEPT_BY_ID, TEAM_BY_ID, STAFF_ATTR_GROUPS, STAFF_PERSONALITY, TACTICAL_PREFS, OTHER_PREFS, CONTRACT_STATUS, contractStatus,
-  personalityDirection, knowledgeOf, assignmentsOf, categoryInfo, STAFF_ATTR_BY_KEY,
+  personalityDirection, knowledgeOf,
 } from '../../data/staff.js';
 import { buildStaffProfilePrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
-import { DevChart } from '../components/devChart.js';
 import { deptChip } from './staffColumns.js';
 import { noStaffBox } from './staff.js';
 import { backTarget } from '../../router.js';
 
 const PREF = 'staffChanges';
-const CA_SERIES = { key: 'ca', label: 'CA', color: '#f7861e', shape: 'circle' };
-const PA_SERIES = { key: 'pa', label: 'PA', color: '#9085e9', shape: 'square' };
 const money = (v) => (v === null || v === undefined ? null : formatMoneyDisplay(v));
 const na = () => h('span', { class: 'ct-na' }, 'Unavailable');
 
@@ -87,12 +83,10 @@ export async function StaffProfileView({ sid, query }) {
       h('div', { class: 'ph-meta' }, ...join([deptChip(r.dept), h('span', { id: 'st-team' }, TEAM_BY_ID[r.team].label)])),
       h('div', { class: 'ph-meta' }, ...join([
         r.age !== null ? h('span', {}, `Age ${r.age}`) : null,
-        r.birthDate ? h('span', {}, `Born ${formatGameDate(r.birthDate)}`) : null,
-        nat ? h('span', { class: 'st-nat' }, nat.flag ? h('span', { class: 'flag', 'aria-hidden': 'true' }, nat.flag) : null, ` ${nat.name}`) : null])),
+        nat ? h('span', { class: 'st-nat', id: 'st-nat', title: nat.name, 'aria-label': nat.name, role: 'img' }, nat.flag || nat.name) : null])),
       h('div', { class: 'ph-stats' },
         stat('CA', r.ca, ch(r.ca, base?.ca), 'ph-ca'),
-        stat('PA', r.pa, ch(r.pa, base?.pa, 'neutral'), 'ph-pa'),
-        stat('Rem.', r.rem, null, 'ph-rem')),
+        stat('PA', r.pa, ch(r.pa, base?.pa, 'neutral'), 'ph-pa')),
       show && (base.jobTitle !== r.jobTitle || base.team !== r.team) ? h('p', { class: 'st-was' }, `On ${formatGameDate(base.gameDate)}: ${base.jobTitle} · ${TEAM_BY_ID[base.team]?.label || base.team}`) : null);
 
     // Changes control
@@ -106,11 +100,10 @@ export async function StaffProfileView({ sid, query }) {
         h('option', { value: 'prev', selected: prefs.baseline === 'prev' }, `Previous staff snapshot · ${formatGameDate(earlier[earlier.length - 1].gameDate)}`),
         earlier.map((x) => h('option', { value: x.gameDate, selected: prefs.baseline === x.gameDate }, formatGameDate(x.gameDate)))),
       h('span', { class: 'muted small chg-to' }, `→ ${formatGameDate(st.gameDate)}`)) : null;
-    const noHistory = !earlier.length ? h('p', { class: 'muted small' }, history.filter((x) => x.present).length <= 1 ? 'Changes appear once a second snapshot with staff data is stored.' : '') : null;
 
     // Attributes and personality
     const attrs = h('section', { class: `psection${show ? ' show-changes' : ''}`, dataset: { section: 'attributes' } },
-      h('div', { class: 'psection-head attr-head' }, h('h3', {}, 'Attributes'), toggle), bar, noHistory,
+      h('div', { class: 'psection-head attr-head' }, h('h3', {}, 'Attributes'), toggle), bar,
       STAFF_ATTR_GROUPS.map((g) => h('details', { class: 'group', open: true, dataset: { group: g.id } }, h('summary', {}, h('span', {}, g.label)),
         h('ul', { class: 'attr-list' }, g.attrs.map((x) => attrRow(x.label, x.key, r.attrs[x.key], base?.attrs?.[x.key] ?? null, 'positive', show))))));
     const pers = h('section', { class: `psection${show ? ' show-changes' : ''}`, dataset: { section: 'personality' } }, h('h3', {}, 'Personality'),
@@ -135,9 +128,9 @@ export async function StaffProfileView({ sid, query }) {
       h('span', { class: 'st-bar-v' }, String(pref[p.key]))));
     const tacRows = prefRows(TACTICAL_PREFS), otherRows = prefRows(OTHER_PREFS);
     const prefsEl = h('section', { class: 'psection', dataset: { section: 'preferences' } }, h('h3', {}, 'Tactical preferences'),
-      h('p', { class: 'muted small' }, 'Preferences, not quality: a higher value is not better.'),
-      tacRows.length ? h('ul', { class: 'st-bars' }, tacRows) : h('p', { class: 'muted small' }, 'None recorded.'),
-      otherRows.length ? h('details', { class: 'group' }, h('summary', {}, h('span', {}, 'Other preferences')), h('ul', { class: 'st-bars' }, otherRows)) : null);
+      tacRows.length ? h('ul', { class: 'st-bars' }, tacRows) : h('p', { class: 'muted small' }, 'None recorded.'));
+    const otherEl = otherRows.length ? h('section', { class: 'psection', dataset: { section: 'other-preferences' } }, h('h3', {}, 'Other preferences'),
+      h('ul', { class: 'st-bars' }, otherRows)) : null;
 
     // Scouting knowledge
     const kn = knowledgeOf(r);
@@ -151,39 +144,10 @@ export async function StaffProfileView({ sid, query }) {
     const MAX_KN = 8;
     const knList = h('ul', { class: 'st-bars' }, knRows.slice(0, MAX_KN));
     const knEl = h('section', { class: 'psection', dataset: { section: 'knowledge' } }, h('h3', {}, 'Scouting knowledge'),
-      h('p', { class: 'muted small' }, 'Knowledge per country as recorded, 0–100 (experimental).'),
       knRows.length ? knList : h('p', { class: 'muted small' }, r.knowledge ? 'No knowledge recorded.' : 'Not recorded in this snapshot.'),
       knRows.length > MAX_KN ? h('button', { type: 'button', class: 'chip-clear', id: 'st-kn-all', onclick: (e) => { knList.replaceChildren(...knRows); e.target.remove(); } }, `Show all ${knRows.length}`) : null);
 
-    // Coaching assignments
-    const as = assignmentsOf(r, st.meta);
-    const coachEl = h('section', { class: 'psection', dataset: { section: 'coaching' } }, h('h3', {}, 'Coaching assignments'),
-      as.length ? as.map((x) => h('div', { class: 'st-assign', dataset: { team: x.team } }, h('p', { class: 'st-assign-team' }, TEAM_BY_ID[x.team]?.label || 'Other team'),
-        h('div', { class: 'tchips' }, x.categories.map((c) => h('span', { class: 'chip st-cat' }, categoryInfo(c).label,
-          h('span', { class: 'st-cat-attrs' }, categoryInfo(c).attrs.map((k) => ` ${STAFF_ATTR_BY_KEY[k].label.slice(0, 3)} ${orDash(r.attrs[k])}`).join(' ·')))))))
-        : h('p', { class: 'muted small' }, r.coaching ? 'No training categories assigned.' : 'Not recorded in this snapshot.'));
-
-    // Development
-    const present = history.filter((x) => x.present);
-    const devHost = h('div', { class: 'chart-area st-chart' });
-    const devEl = h('section', { class: 'psection', dataset: { section: 'development' } }, h('h3', {}, 'Development'),
-      present.length < 2 ? h('p', { class: 'muted small' }, 'History appears once a second snapshot with staff data is stored.') : devHost,
-      present.length >= 2 ? h('div', { class: 'st-hist-wrap' }, h('table', { class: 'st-hist' },
-        h('thead', {}, h('tr', {}, ['Date', 'Job', 'Team', 'CA', 'PA', 'Salary/m', 'Expiry'].map((t) => h('th', {}, t)))),
-        h('tbody', {}, [...present].reverse().map((x) => h('tr', {}, h('td', {}, formatGameDate(x.gameDate)), h('td', {}, x.jobTitle), h('td', {}, TEAM_BY_ID[x.team]?.short || x.team),
-          h('td', {}, orDash(x.ca)), h('td', {}, orDash(x.pa)), h('td', {}, money(x.monthly) || DASH), h('td', {}, x.end ? formatGameDate(x.end) : DASH)))))) : null);
-    if (present.length >= 2) {
-      requestAnimationFrame(() => {
-        const points = history.slice(history.indexOf(present[0])).map((x) => ({ gameDate: x.gameDate, present: x.present, values: { ca: x.ca ?? null, pa: x.pa ?? null } }));
-        const vals = present.flatMap((x) => [x.ca, x.pa]).filter(Number.isFinite);
-        const lo = Math.max(0, Math.floor((Math.min(...vals) - 10) / 10) * 10), hi = Math.min(200, Math.ceil((Math.max(...vals) + 10) / 10) * 10);
-        const ticks = []; for (let t = lo; t <= hi; t += hi - lo > 60 ? 20 : 10) ticks.push(t);
-        const width = devHost.clientWidth || Math.min(document.documentElement.clientWidth - 32, 728);
-        devHost.replaceChildren(DevChart({ points, panels: [{ key: 'ability', title: 'CA and PA', min: lo, max: hi, ticks, height: 180, series: [CA_SERIES, PA_SERIES] }], width }));
-      });
-    }
-
-    body.replaceChildren(head, attrs, pers, contract, prefsEl, knEl, coachEl, devEl);
+    body.replaceChildren(...[head, attrs, pers, contract, prefsEl, otherEl, knEl].filter(Boolean));
   }
   draw();
 

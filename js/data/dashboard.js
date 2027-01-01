@@ -21,7 +21,7 @@ export const ALERT_THRESHOLDS = {
   emergingMinCA: 140,    // …with at least this CA
   declineCA: 3,          // CA lost over declineMonths
   declineMonths: 6,
-  shortlistGainCA: 3,    // CA gained by a shortlisted player since the previous snapshot
+  shortlistGainCA: 3,    // CA gained by a shortlisted player (not at the club) since the previous snapshot
 };
 
 /** A lineup's average at a date is shown only when at least this share of its players have a value then. */
@@ -293,7 +293,8 @@ export function squadAlerts(idx, { date, history, current, shortlistKeys, T = AL
   if (prev && shortlistKeys?.length) {
     const then = idx.rows(prev);
     const gains = [...new Set(shortlistKeys)]
-      .map((k) => { const r = rows.get(k), o = then.get(k); return r && o && ca(r) !== null && ca(o) !== null ? { a: r, diff: ca(r) - ca(o), from: ca(o) } : null; })
+      // Players already at the club (own, including those out on loan) aren't scouting targets.
+      .map((k) => { const r = rows.get(k), o = then.get(k); return r && !r.own && o && ca(r) !== null && ca(o) !== null ? { a: r, diff: ca(r) - ca(o), from: ca(o) } : null; })
       .filter((x) => x && x.diff >= T.shortlistGainCA)
       .sort((x, y) => y.diff - x.diff || y.a.ca - x.a.ca);
     add({ id: 'shortlist-gain', severity: 'blue', count: gains.length, items: gains, ref: prev,

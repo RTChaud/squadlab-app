@@ -1286,7 +1286,7 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 .browser { display: flex; flex-direction: column; gap: 10px; }
 .btools { display: flex; align-items: center; gap: 8px; }
-.bsearch { position: relative; flex: 1 1 auto; min-width: 0; }
+.bsearch { position: relative; flex: 1 1 0; min-width: 92px; } /* room for the whole "Search" placeholder */
 .bsearch-input {
   width: 100%; height: 40px; padding: 0 36px 0 34px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
@@ -1295,6 +1295,8 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
   -webkit-appearance: none; appearance: none;
 }
 .bsearch-input::placeholder { color: var(--muted); }
+/* Empty: no clear button, so the placeholder gets the room it reserves. */
+.bsearch-input:placeholder-shown { padding-right: 6px; text-overflow: clip; }
 .bsearch-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .bsearch-input:focus { outline: none; border-color: var(--accent); }
 .bsearch-icon { position: absolute; left: 10px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
@@ -1306,11 +1308,14 @@ button.attr-name:focus-visible { outline: 2px solid var(--accent); outline-offse
 }
 .bsearch-clear:active { background: var(--surface); color: var(--text); }
 .btools .tool-btn { flex: none; min-height: 40px; gap: 5px; padding: 0 9px; }
-.tool-btn .icon { width: 16px; height: 16px; color: var(--accent); }
+/* The view button gives way first: a long view name is shortened with an ellipsis. */
+.btools .tool-btn:last-child { flex: 0 1 auto; min-width: 0; }
+.btools .tool-btn:last-child .view-btn-name { min-width: 0; }
+.tool-btn .icon { flex: none; width: 16px; height: 16px; color: var(--accent); }
 .tool-btn .icon svg { width: 100%; height: 100%; display: block; }
 .tool-btn .count-badge { min-width: 19px; height: 19px; font-size: 11px; padding: 0 5px; }
 .view-btn-name { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mod-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.mod-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
 .bchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .bchips[hidden] { display: none; }
@@ -2795,7 +2800,7 @@ html.has-bnav .atlas { bottom: calc(var(--bnav-h) + var(--safe-bottom)); --atlas
 .st-second { color: var(--text-2); font-weight: 500; }
 .st-was { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .st-was-inline { color: var(--muted); font-weight: 500; font-size: 13px; }
-.st-nat .flag { font-size: 16px; }
+.st-nat { font-size: 17px; line-height: 1; }
 .st-attr-name { cursor: default; }
 .st-dl { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 8px 12px; margin: 0; font-size: 15px; }
 .st-dl dt { color: var(--text-2); }
