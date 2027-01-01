@@ -91,7 +91,16 @@ const VIEWS = {
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
 const scrollMemory = new Map();
-const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub', 'lineups', 'lineup', 'tactic']);
+const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub', 'lineups', 'lineup', 'tactic', 'home']);
+
+// A page that fills in after loading (the dashboard) gets its remembered scroll once it's there.
+let pendingScroll = null;
+window.addEventListener('squadlab:content', () => {
+  if (!pendingScroll || pendingScroll.full !== lastRoute?.full) { pendingScroll = null; return; }
+  window.scrollTo(0, pendingScroll.y);
+  pendingScroll = null;
+});
+['touchstart', 'wheel'].forEach((t) => window.addEventListener(t, () => { pendingScroll = null; }, { passive: true }));
 
 let renderToken = 0;
 let lastRoute = null;
@@ -171,6 +180,7 @@ async function render() {
     const backFromChild = (route.name === 'player' || route.name === 'staffProfile') && lastRoute && [lastRoute.query.get('from'), `${lastRoute.query.get('from')}?`].includes(route.full);
     const remembered = REMEMBER_SCROLL.has(route.name) || backFromChild ? scrollMemory.get(route.full) : null;
     window.scrollTo(0, remembered ?? 0);
+    pendingScroll = remembered && window.scrollY < remembered - 2 ? { full: route.full, y: remembered } : null;
   }
   watchRevealTitle(vm.revealTitle || null);
   lastRoute = route;

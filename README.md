@@ -14,7 +14,19 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-The club banner (crest, club name and in-game date; the date opens Snapshots, the rest opens My Club), with the space below left empty for now. **Data** is the database icon at the top right of the header; it also lists **Snapshots**.
+The club banner (crest, club name and in-game date; the rest of the banner opens My Club) and the **Manager's Dashboard** below it. **Data** is the database icon at the top right of the header; it also lists **Snapshots**.
+
+### Manager's Dashboard
+
+- **Snapshot:** tap the banner's date to choose which snapshot the whole dashboard shows (newest first; **Manage snapshots** at the end). It goes back to the newest after each import. Nothing after the chosen date is ever used.
+- **Squad Overview:** First Team, Reserves, Youth, Entire Club (the three squads) or any lineup (First/Backup/Future XI and your own): squad size, average age, CA and PA, with the change since the previous snapshot (green/red for CA and PA, neutral for size and age). Squads are the ones recorded in each snapshot; each player counts once; missing values are left out, never counted as 0.
+- **Squad Development:** average CA, PA or age of First, Backup and Future XI over 6M / 1Y / 3Y / All (ending at the chosen snapshot), on a dated line chart; tap or drag for the values at a date and how many of the lineup's players had one (a point needs at least half). The legend hides lines (one always stays).
+- **Lineup history:** lineups are app data, so each snapshot now keeps a record of the lineups while it is the newest one (setting `lineupHistory:<career>`, in backups). **Historical** uses each date's record (available once two dates have one); **Current** (current lineup history) uses today's lineups with the players' values at each date. Dates before this feature, or imported later, have no record and are never filled in. Squad Overview uses recorded lineups when both compared dates have one, otherwise today's for both (the caption says which).
+- **Squad Alerts:** missing starters and backups (or the same player in both), depth gaps (starter CA − backup CA ≥ 20), backups above their starter (with Compare), ageing starters (30+, goalkeepers 33+), Reserves/Youth players aged 21 or under with CA 140+, Future XI at or above Backup XI, club players down 3+ CA over 6 months, shortlisted players up 3+ CA since the previous snapshot. Four shown, **View all** for the rest; each opens its details. Thresholds live in `ALERT_THRESHOLDS` (`js/data/dashboard.js`). Without any lineup, one setup suggestion replaces the lineup checks.
+- **Top Movers:** biggest CA rises or falls since the previous snapshot, 3 months, 6 months, 1 year (closest snapshot on or before) or each player's first snapshot, for the Entire Club, a squad or the shortlists (each player once).
+- **Wonderkids to Watch:** club players (the three squads) aged 18/19/21/23 or under, by PA, potential remaining (PA − CA) or CA, with a 0–200 bar: CA, then the potential still to come.
+- **Customise** (sliders icon): show or hide widgets, reorder by dragging the handle or with the arrows, Reset to Default. Settings are saved in the `dashboard` preference (in backups; older backups without it load the defaults).
+- Code: calculations in `js/data/dashboard.js`, lineup history in `js/data/lineupHistory.js`, widgets in `js/ui/views/dashboard.js`, the chart in `js/ui/components/lineChart.js` (no library).
 
 ## Navigation
 

@@ -14,6 +14,7 @@ import * as Manual from './data/manual.js';
 import { copySnapshotFormat } from './data/contract.js';
 import * as Tags from './data/tags.js';
 import * as Lineups from './data/lineups.js';
+import * as LineupHistory from './data/lineupHistory.js';
 import * as Radar from './data/radar.js';
 import * as Changes from './data/changes.js';
 import * as ListView from './data/listView.js';
@@ -27,6 +28,7 @@ const state = {
   metrics: null,  // cached metrics for the active career (loaded on demand)
   tags: Tags.emptyTags(), // app-created player tags for the active career
   lineups: { lineups: [] }, // app-created lineups for the active career
+  lineupHistory: null,      // lineup membership per snapshot date (see data/lineupHistory.js)
   slotIndex: new Map(),     // derived: playerKey → Squad slot entries (default lineups only)
   prefs: new Map(),         // cached "pref:*" settings, readable synchronously
   radar: Radar.emptyRadarPrefs(), // per-player radar choices for the active career
@@ -67,6 +69,8 @@ async function reload() {
   state.metrics = null;
   state.tags = career ? Tags.sanitizeTags(await db.getSetting(tagsKey(career), null)) : Tags.emptyTags();
   await loadLineups(career);
+  state.lineupHistory = career ? LineupHistory.sanitizeLineupHistory(await db.getSetting(lineupHistoryKey(career), null)) : LineupHistory.emptyLineupHistory();
+  await recordLineupHistory();
   state.radar = career ? Radar.sanitizeRadarPrefs(await db.getSetting(radarKey(career), null)) : Radar.emptyRadarPrefs();
   state.changes = career ? Changes.sanitizeChangePrefs(await db.getSetting(changesKey(career), null)) : Changes.emptyChangePrefs();
   state.lists = career ? ListView.sanitizeListPrefs(await db.getSetting(listsKey(career), null)) : ListView.emptyListPrefs();
@@ -93,6 +97,7 @@ const pinsKey = (career) => `pins:${career.careerId}`;
 const careerMetaKey = (career) => `careerMeta:${career.careerId}`;
 const manualKey = (career) => `manual:${career.careerId}`;
 const successorsKey = (career) => `successors:${career.careerId}`;
+const lineupHistoryKey = (career) => `lineupHistory:${career.careerId}`;
 
 // ---- Successors --------------------------------------------------------------
 // Per career: for a player (persistent key), the players being considered to
@@ -710,8 +715,21 @@ async function saveLineups(next) {
   await db.setSetting(lineupsKey(state.career), next);
   state.lineups = next;
   state.slotIndex = Lineups.buildSquadSlotIndex(next);
+  await recordLineupHistory();
   emit();
 }
+
+/** Keeps the newest snapshot's lineup record in step with the lineups (earlier dates are never rewritten). */
+async function recordLineupHistory() {
+  if (!state.career || !state.lineupHistory) return;
+  const next = LineupHistory.withNewestEntry(state.lineupHistory, state.history[0]?.gameDate, state.lineups);
+  if (next === state.lineupHistory) return;
+  state.lineupHistory = next;
+  await db.setSetting(lineupHistoryKey(state.career), next);
+}
+
+/** Lineup membership recorded per snapshot date: { 'YYYY-MM-DD': { lineupId: { slot: playerKey|null } } }. */
+export const getLineupHistory = () => (state.lineupHistory || LineupHistory.emptyLineupHistory()).dates;
 
 export const assignLineupSlot = (id, slot, key) => saveLineups(Lineups.assignSlot(state.lineups, id, slot, key));
 export const clearLineupSlot = (id, slot) => saveLineups(Lineups.clearSlot(state.lineups, id, slot));
