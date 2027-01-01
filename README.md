@@ -14,7 +14,16 @@ Imported extracts are stored only in this browser's IndexedDB. They are never up
 
 ## Home
 
-Twelve tiles (3 × 4): Squad · Development · Staff, Lineups · Squad Depth · Tactic, Shortlists · Tags · Comparison, Atlas · Snapshots · Competitions. **Data** is the database icon at the top right of the header. Above the tiles, the club banner shows the crest, club name and in-game date; the date opens Snapshots.
+The club banner (crest, club name and in-game date; the date opens Snapshots, the rest opens My Club), with the space below left empty for now. **Data** is the database icon at the top right of the header; it also lists **Snapshots**.
+
+## Navigation
+
+- **Bottom bar** (icons only, always at the bottom except on player pages and other detail screens such as a staff profile, the lineup slot picker, a single snapshot and Comparison opened from a player): **Club** (Squad, Staff) · **Management** (Lineups, Tactic, Successors) · **Analysis** (Development, Comparison, Squad Depth) · **Scouting** (Shortlists, Tags) · **World** (Atlas, Competitions). Nothing is lit on Home.
+- **Sub-widget tabs** under the header; the header shows the section's name.
+- **Chips** below them replace the category dropdowns: Squad (First Team, Reserves, Youth, Loans, All), Staff (First Team, Reserves, Youth, All; other teams' and unassigned staff are under All), Lineups (First XI, Backup XI, Future XI, your lineups, **+** for a new one), Tactic (In Possession / Out of Possession, one role column at a time), Development (the Squad chips, replacing the squads sheet), Shortlists (All then the extract's lists A–Z), Tags (A–Z), Competitions (flags, see below). Filter, View, search and sort controls are unchanged.
+- **Memory** (this session, per career, nothing saved): each section reopens its last sub-widget and each sub-widget its last page and scroll; tapping the lit section goes to its first sub-widget. Search and filters keep working as before (filters, views and sort are the screens' own saved settings).
+- **Shared squad:** a squad picked in Squad, Staff or Development is where the other two open while you haven't picked one there this session (Staff never takes Loans).
+- `js/ui/nav.js` holds the sections (`SECTIONS`), the bottom bar, the tabs and the reusable chip row.
 
 **My Club** (tap the club banner): a dashboard for the active career, driven by one squad selector (All club players, First Team, Reserves, Youth, Out on loan; club players only, one per player ID). It shows:
 - **Header:** crest, club, in-game date and *Manager since* with time in charge, from the earliest in-game date recorded for the career. This date is stored per career (`careerMeta:<careerId>`), only moves earlier, survives snapshot deletion and is part of app backups.
@@ -48,7 +57,7 @@ Salaries are monthly, from the weekly wage of a contract with your club. A playe
 ## Competitions
 League tables and the Champions League from the extract's optional root `competitions` object (contract version 1: `version`, `source_game_date`, `current_season`, `clubs` keyed by club UID with `name`, `source_name`, `logo`, and `seasons[season].leagues` / `.champions_league`).
 
-- One dropdown (Premier League, Ligue 1, La Liga, Bundesliga, Serie A, Champions League — only those in the data) and a season stepper (left = older). Defaults to the managed club's domestic league and the current season; switching competition keeps the season where it exists. The last competition is remembered per career.
+- Flag chips, one per country in the data (England, France, Spain, Germany, Italy…; Europe for the Champions League; a competition with no known country gets a trophy and its name), with a second row of that country's competitions only when it has more than one; the flags are inline SVG (`js/ui/components/flags.js`), not emoji. The competition's name sits beside a season stepper (left = older). Defaults to the managed club's domestic league and the current season; switching competition keeps the season where it exists. The last competition is remembered per career.
 - Tables show Pos, Club, P, W, D, L, GF, GA, GD, Pts exactly as stored (positions, points, deductions). Past seasons, or a table where everyone has played everyone twice, are labelled *Final* with the champion marked. Club names come from `clubs[uid].name`; your club is highlighted. Stats scroll sideways on narrow screens with Pos and Club fixed.
 - Tapping a club (table row, or the followed club's name above the bracket) opens its players (`#/competitions/club/<uid>`): crest and name at the top, then every player in the shown snapshot at the club (`club_uid`) or owned by it and out on loan (`loan_parent_club_uid`), in the same browser as Squad/Shortlists/Tags (search, filters, sort, columns, views; settings kept separately as the `clubs` section).
 - Champions League: League phase (1–8, 9–24, 25–36 bands) and Knockouts, one continuous bracket (`js/ui/views/clBracket.js`, layout `bracketLayout` in `competitions.js`):

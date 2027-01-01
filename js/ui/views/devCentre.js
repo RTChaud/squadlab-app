@@ -33,6 +33,8 @@ import { openSheet } from '../components/sheet.js';
 import { PlayerTable } from '../components/playerTable.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
 import { linkWithFrom } from '../../router.js';
+import { ChipRow, chooseSquad, sharedSquadFor } from '../nav.js';
+import { SQUAD_CHIPS } from './squad.js';
 
 const PREF = 'devCentre';
 const HERE = '/development';
@@ -154,6 +156,17 @@ export async function DevCentreView() {
   }
 
   let s = null; // settings
+  const context = h('div', { class: 'chips-host' });
+  /** The squad chip for the current selection: one squad, All (every squad), or none for another mix. */
+  const squadChip = (pop) => (pop.teams.length > 1 && s.squads.length === pop.teams.length ? 'all' : s.squads.length === 1 ? s.squads[0] : null);
+  function squadChips(pop) {
+    const keys = pop.teams.map((t) => t.key);
+    const items = [...pop.teams.map((t) => ({ id: t.key, label: SQUAD_CHIPS[t.key] || t.label, aria: t.label })), { id: 'all', label: 'All', aria: 'All squads' }];
+    return ChipRow(items, {
+      active: squadChip(pop), label: 'Squad', fill: true, id: 'devc-squad-chips',
+      onSelect: (id) => { chooseSquad('dev', id); save({ ...s, squads: id === 'all' ? keys : [id] }); },
+    });
+  }
   const save = (next) => { s = next; setPref(PREF, { squads: s.squads, filters: s.filters, dev: s.dev }); draw(); };
 
   // Players shown (after squads, filters, search and development filters), each with his comparison.
@@ -204,12 +217,9 @@ export async function DevCentreView() {
     const shared = activeFilterCount(s.filters), dn = devCount(s.dev);
     const search = h('input', { type: 'search', class: 'bsearch-input', id: 'devc-search', 'aria-label': 'Search players', value: S.search, autocomplete: 'off',
       oninput: (e) => { S.search = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => draw({ keepFocus: true }), 180); } });
-    const squadText = s.squads.length === pop.teams.length ? 'All squads' : pop.teams.filter((t) => s.squads.includes(t.key)).map((t) => t.label).join(', ') || 'No squad';
     return h('div', { class: 'devc-filters' },
       h('div', { class: 'bsearch' }, icon('search', 'icon bsearch-icon'), search),
       h('div', { class: 'devc-filter-row' },
-        h('button', { type: 'button', class: 'select devc-squads-btn', id: 'devc-squads', 'aria-haspopup': 'dialog', 'aria-label': `Squads: ${squadText}`, onclick: () => openSquads(pop) },
-          h('span', { class: 'depth-squads-text' }, squadText)),
         h('button', { type: 'button', class: 'tool-btn', id: 'devc-filter-btn', 'aria-haspopup': 'dialog', 'aria-label': shared ? `Filters, ${shared} active` : 'Filters', onclick: () => openFilters(pop) },
           icon('settings'), 'Filters', shared ? h('span', { class: 'count-badge' }, String(shared)) : null),
         h('button', { type: 'button', class: 'tool-btn', id: 'devc-dev-btn', 'aria-haspopup': 'dialog', 'aria-label': dn ? `Development filters, ${dn} active` : 'Development filters', onclick: () => openDevFilters() },
@@ -217,24 +227,6 @@ export async function DevCentreView() {
       isDefault(s) ? null : h('button', { type: 'button', class: 'chip-clear devc-reset', id: 'devc-reset', onclick: () => save({ squads: ['first'], filters: emptyFilters(), dev: emptyDev() }) }, 'Reset filters'));
   }
   let searchTimer = 0;
-
-  function openSquads(pop) {
-    let draft = [...s.squads];
-    const content = h('div', {});
-    let sheet = null;
-    const render = () => {
-      const all = draft.length === pop.teams.length;
-      content.replaceChildren(
-        h('div', { class: 'fnat-head' }, h('span', { class: 'fnat-count' }, `${draft.length} of ${pop.teams.length}`),
-          h('button', { type: 'button', class: 'chip-clear', id: 'devc-squads-all', onclick: () => { draft = all ? [] : pop.teams.map((t) => t.key); render(); } }, all ? 'Deselect all' : 'Select all')),
-        h('div', { class: 'fnat-list' }, pop.teams.map((t) => h('label', { class: 'fnat-row', dataset: { squad: t.key } },
-          h('input', { type: 'checkbox', class: 'fnat-box', checked: draft.includes(t.key), onchange: (e) => { draft = e.target.checked ? [...draft, t.key] : draft.filter((k) => k !== t.key); render(); } }),
-          h('span', { class: 'fnat-name' }, t.label), h('span', { class: 'fnat-n' }, String((pop.bySquad.get(t.key) || []).length))))));
-    };
-    render();
-    sheet = openSheet({ title: 'Squads', content, actions: [{ label: 'Apply', onClick: (close) => { save({ ...s, squads: pop.teams.map((t) => t.key).filter((k) => draft.includes(k)) }); close(); } }] });
-    return sheet;
-  }
 
   function openFilters(pop) {
     const base = [...new Set(s.squads.flatMap((k) => pop.bySquad.get(k) || []))].map((k) => pop.rows.get(k));
@@ -541,7 +533,14 @@ export async function DevCentreView() {
     const to = resolveTo();
     const from = resolveFrom(to);
     const pop = await population(to);
-    if (!s) s = loadSettings(pop.teams.map((t) => t.key));
+    if (!s) {
+      const keys = pop.teams.map((t) => t.key);
+      s = loadSettings(keys);
+      // First visit after a squad was chosen in Squad or Staff: shown, not saved, until one is picked here.
+      const shared = sharedSquadFor('dev', [...keys, 'all']);
+      if (shared) s = { ...s, squads: shared === 'all' ? keys : [shared] };
+    }
+    context.replaceChildren(squadChips(pop));
     const rows = computeRows(pop, from, to);
     const tabs = h('div', { class: 'seg seg-fill devc-tabs', role: 'tablist', 'aria-label': 'Development' },
       TABS.map((t) => h('button', { type: 'button', role: 'tab', class: `seg-btn${S.tab === t.id ? ' on' : ''}`, 'aria-selected': String(S.tab === t.id), dataset: { tab: t.id },
@@ -555,5 +554,5 @@ export async function DevCentreView() {
     if (focused !== null) { const i = body.querySelector('#devc-search'); i.focus(); i.setSelectionRange(focused, focused); }
   }
   await draw();
-  return { title: 'Development', back: '#/', pageClass: 'page-devc', headerActions: [exportBtn], body };
+  return { title: 'Development', back: '#/', pageClass: 'page-devc', headerActions: [exportBtn], body, context };
 }

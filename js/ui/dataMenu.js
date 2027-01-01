@@ -353,6 +353,7 @@ export async function openDataMenu() {
       h('div', { class: 'menu' },
         item({ iconName: 'upload', title: hasData ? 'Add FM snapshot' : 'Import FM snapshot', text: hasData ? 'Add a later in-game date to this career' : 'Start with a dated extract', onClick: run(() => pick('snapshot')) }),
         hasData ? item({ iconName: 'restore', title: 'Restore older snapshot', text: 'Add an earlier in-game date to this career', onClick: run(() => pick('restoreOlder')) }) : null,
+        hasData ? item({ iconName: 'snapshots', title: 'Snapshots', text: 'Browse, compare and manage stored snapshots', onClick: run(() => { location.hash = '#/snapshots'; }) }) : null,
         hasData ? item({ iconName: 'plus', title: 'Start new career', text: 'From a snapshot · current career is kept', onClick: run(() => pick('newCareer')) }) : null,
         matches ? item({ iconName: 'squad', title: 'Review player matches', text: `${matches} manual player${matches === 1 ? '' : 's'} may now be in a snapshot`, onClick: run(reviewMatchesFlow) }) : null,
         careerCount > 1 ? item({ iconName: 'squad', title: 'Switch career', text: `${careerCount} careers on this device`, onClick: run(switchCareerFlow) }) : null,

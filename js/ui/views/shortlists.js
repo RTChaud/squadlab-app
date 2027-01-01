@@ -4,9 +4,10 @@ import { ALL_LIST_ID } from '../../data/snapshot.js';
 import { backTarget } from '../../router.js';
 import { PlayerBrowser } from '../components/playerBrowser.js';
 import { AddPlayerButton } from '../components/manualPlayerSheet.js';
+import { ChipRow } from '../nav.js';
 
 /**
- * One dropdown: the built-in All view (every player in the latest snapshot,
+ * One chip row: the built-in All view (every player in the latest snapshot,
  * once each), then the extract's shortlists. The selected list renders with the
  * same PlayerBrowser (search, filters, views) the squads use.
  * Route: #/shortlists or #/shortlists/<encoded id>, optionally ?from=<route>
@@ -39,13 +40,11 @@ export async function ShortlistsView({ listId, query }) {
   setLastShortlist(current.id);
 
   const suffix = from ? `?from=${encodeURIComponent(from)}` : '';
-  const select = h('select', {
-    class: 'select', id: 'shortlist-select', 'aria-label': 'Shortlist',
-    onchange: (e) => {
-      // replace so Back returns to where Shortlists was opened from, not each list
-      location.replace(`#/shortlists/${encodeURIComponent(e.target.value)}${suffix}`);
-    },
-  }, lists.map((l) => h('option', { value: l.id, selected: l.id === current.id }, `${l.name} (${keep(l.players).length})`)));
+  const chips = ChipRow(lists.map((l) => ({ id: l.id, label: l.name, title: l.name, aria: `${l.name} (${keep(l.players).length})` })), {
+    active: current.id, label: 'Shortlist', id: 'shortlist-chips',
+    // replace so Back returns to where Shortlists was opened from, not each list
+    onSelect: (id) => location.replace(`#/shortlists/${encodeURIComponent(id)}${suffix}`),
+  });
 
   const here = `/shortlists/${encodeURIComponent(current.id)}${suffix}`;
   const browser = await PlayerBrowser({
@@ -63,11 +62,8 @@ export async function ShortlistsView({ listId, query }) {
   return {
     title: 'Shortlists',
     back,
+    context: chips,
     body: h('div', { class: 'stack' },
-      h('div', { class: 'field' },
-        h('label', { class: 'field-label', for: 'shortlist-select' }, 'Shortlist'),
-        select,
-      ),
       browser,
     ),
     headerActions: [AddPlayerButton({ shortlist: current.id }), ...browser.headerActions],

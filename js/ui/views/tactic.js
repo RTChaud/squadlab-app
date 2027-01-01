@@ -1,5 +1,6 @@
 // Tactic: pick a position on the pitch, then an optional role for each phase
-// (In Possession / Out of Possession) from the role catalogue. Each chosen
+// (In Possession / Out of Possession chips, one phase shown at a time) from the
+// role catalogue. Each chosen
 // role shows its key attributes for that position and phase (the search
 // criteria). "Find matching players" opens Shortlists → All with the same
 // criteria as filters (familiarity ≥ 16 at the position, key attributes ≥ 15);
@@ -16,6 +17,10 @@ import { buildRow, matchesFilters, tacticFilters, ROLE_DEFAULT_MIN } from '../..
 import { loadNations } from '../../data/nations.js';
 import { FamiliarityPitch } from '../components/familiarityPitch.js';
 import { browserRowContext, clearBrowserSearch } from '../components/playerBrowser.js';
+import { ChipRow } from '../nav.js';
+
+// The phase shown (kept while the app is open).
+let shownPhase = 'in_possession';
 
 const slugOf = (id) => String(id || '').split(':').slice(2).join(':');
 
@@ -69,7 +74,8 @@ export async function TacticView() {
   pitch.classList.add('tac-pitch');
 
   // ---- Role columns ------------------------------------------------------------------------------
-  const colsEl = h('div', { class: 'tac-cols' });
+  const colsEl = h('div', { class: 'tac-cols tac-one' });
+  const context = h('div', { class: 'chips-host' });
   const findBtn = h('button', { type: 'button', class: 'btn btn-primary btn-block tac-find', onclick: () => openResults() });
 
   function column(ph) {
@@ -102,7 +108,12 @@ export async function TacticView() {
   }
 
   function render() {
-    colsEl.replaceChildren(...PHASES.map(column));
+    if (!PHASES.some((ph) => ph.id === shownPhase)) shownPhase = PHASES[0].id;
+    context.replaceChildren(ChipRow(PHASES.map((ph) => ({ id: ph.id, label: ph.label })), {
+      active: shownPhase, label: 'Phase', fill: true, id: 'tac-phase-chips',
+      onSelect: (id) => { shownPhase = id; render(); },
+    }));
+    colsEl.replaceChildren(column(PHASES.find((ph) => ph.id === shownPhase)));
     const ok = ready();
     const n = ok ? rows.filter((r) => matchesFilters(r, filters())).length : null;
     findBtn.disabled = !ok;
@@ -126,6 +137,7 @@ export async function TacticView() {
   return {
     title: 'Tactic',
     back: '#/',
+    context,
     body: h('div', { class: 'stack tac' },
       pitch,
       colsEl,

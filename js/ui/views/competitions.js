@@ -9,6 +9,8 @@ import * as C from '../../data/competitions.js';
 import { clubLogoUrl, CLUB_LOGO_UIDS } from '../../data/clubLogos.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
 import { knockoutBracket } from './clBracket.js';
+import { ChipRow } from '../nav.js';
+import { competitionGroups } from '../components/flags.js';
 
 const PREF = 'competitions'; // { byCareer: { [careerId]: { comp, clTab } } }
 const session = new Map();   // careerId → { season, round: { [season]: index } } (this visit only)
@@ -150,6 +152,26 @@ export function CompetitionsView({ query } = {}) {
   let season = pickSeason(ses.season || payload.current_season);
 
   const body = h('div', { class: 'cm-page' });
+  const context = h('div', { class: 'chips-host' });
+  const pickComp = (c) => { comp = c; prefs.comp = comp; save(); season = pickSeason(season); ses.season = season; draw(); };
+  // Flags (one per country, Europe for the Champions League), then that country's
+  // competitions when it has more than one.
+  const drawChips = () => {
+    const groups = competitionGroups(comps);
+    const g = groups.find((x) => x.comps.includes(comp));
+    if (!ses.byGroup) ses.byGroup = {};
+    ses.byGroup[g.id] = comp;
+    const rows = [ChipRow(groups.map((x) => ({
+      id: x.id, content: x.content, aria: x.comps.length === 1 ? `${x.name}: ${x.comps[0]}` : `${x.name}: ${x.comps.join(', ')}`, title: x.name,
+    })), {
+      active: g.id, label: 'Country', variant: 'flag', id: 'cm-flags',
+      onSelect: (id) => { const x = groups.find((y) => y.id === id); pickComp(x.comps.includes(ses.byGroup[id]) ? ses.byGroup[id] : x.comps[0]); },
+    })];
+    if (g.comps.length > 1) {
+      rows.push(ChipRow(g.comps.map((c) => ({ id: c, label: c })), { active: comp, label: 'Competition', variant: 'lite', id: 'cm-comps', onSelect: pickComp }));
+    }
+    context.replaceChildren(...rows);
+  };
   const earlier = payload.source_game_date < (rec.parentGameDate || '');
 
   const draw = () => {
@@ -162,14 +184,10 @@ export function CompetitionsView({ query } = {}) {
     const current = season === payload.current_season;
     const go = (d) => { season = list[i + d]; ses.season = season; draw(); };
 
-    const select = h('select', { class: 'select select-sm cm-select', id: 'cm-comp', 'aria-label': 'Competition',
-      onchange: (e) => { comp = e.target.value; prefs.comp = comp; save(); season = pickSeason(season); ses.season = season; draw(); } },
-    comps.map((n) => h('option', { value: n, selected: n === comp }, n)));
-
+    drawChips();
     body.replaceChildren(...[
       h('div', { class: 'cm-bar' },
-        h('span', { class: 'cm-comp-logo', 'aria-hidden': 'true' }, icon('trophy')),
-        select,
+        h('p', { class: 'cm-comp-name', id: 'cm-comp' }, comp),
         h('div', { class: 'cm-season', role: 'group', 'aria-label': 'Season' },
           h('button', { type: 'button', class: 'icon-btn cm-arrow', id: 'cm-prev', 'aria-label': 'Older season', disabled: i <= 0, onclick: () => go(-1) }, icon('back')),
           h('span', { class: 'cm-season-label', id: 'cm-season', 'aria-live': 'polite' }, season),
@@ -196,7 +214,7 @@ export function CompetitionsView({ query } = {}) {
     };
     requestAnimationFrame(show);
   }
-  return { ...base, headerActions: [missingCrestsButton(payload)], body };
+  return { ...base, headerActions: [missingCrestsButton(payload)], body, context };
 }
 
 /** Header button: clubs in any league or Champions League season without a crest, ready to ask ChatGPT for. */

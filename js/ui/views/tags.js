@@ -1,4 +1,4 @@
-// Tags screen: one dropdown of all tags (alphabetical, with counts) and the
+// Tags screen: a chip row of all tags (alphabetical) and the
 // selected tag's players, in the same browser as Squad and Shortlists (search,
 // filters, sorting, columns and saved views; its settings are remembered
 // separately). Tagged players missing from the latest snapshot show their last
@@ -9,6 +9,7 @@ import { h } from '../dom.js';
 import { listTags, tagById, getTagMembers, getLastTag, setLastTag } from '../../store.js';
 import { PlayerBrowser } from '../components/playerBrowser.js';
 import { AddPlayerButton } from '../components/manualPlayerSheet.js';
+import { ChipRow } from '../nav.js';
 
 export async function TagsView({ tagId }) {
   const tags = listTags();
@@ -31,11 +32,11 @@ export async function TagsView({ tagId }) {
   }
   setLastTag(current.id);
 
-  const select = h('select', {
-    class: 'select', id: 'tag-select', 'aria-label': 'Tag',
+  const chips = ChipRow(tags.map((t) => ({ id: t.id, label: t.name, title: t.name, aria: `${t.name} (${t.count})` })), {
+    active: current.id, label: 'Tag', id: 'tag-chips',
     // replace so Back returns to Home rather than stepping through each tag
-    onchange: (e) => location.replace(`#/tags/${encodeURIComponent(e.target.value)}`),
-  }, tags.map((t) => h('option', { value: t.id, selected: t.id === current.id }, `${t.name} (${t.count})`)));
+    onSelect: (id) => location.replace(`#/tags/${encodeURIComponent(id)}`),
+  });
 
   const members = await getTagMembers(current.id);
   const older = new Map(members.filter((m) => !m.current).map((m) => [m.player, m.gameDate]));
@@ -51,11 +52,8 @@ export async function TagsView({ tagId }) {
   return {
     title: 'Tags',
     back: '#/',
+    context: chips,
     body: h('div', { class: 'stack' },
-      h('div', { class: 'field' },
-        h('label', { class: 'field-label', for: 'tag-select' }, 'Tag'),
-        select,
-      ),
       browser,
     ),
     headerActions: [AddPlayerButton({ tag: current.id }), ...browser.headerActions],

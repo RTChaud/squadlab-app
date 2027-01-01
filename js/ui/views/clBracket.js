@@ -205,7 +205,8 @@ export function knockoutBracket({ payload, cl, season, me }, ses) {
     if (!panel.isConnected) { window.removeEventListener('resize', fit); window.removeEventListener('orientationchange', fit); return; }
     if (full) { scroller.style.height = ''; box.style.height = ''; return; }
     const top = box.getBoundingClientRect().top + window.scrollY;
-    const avail = window.innerHeight - top - 20;
+    // Above the bottom section bar when it's shown.
+    const avail = window.innerHeight - top - 20 - (document.getElementById('bnav')?.offsetHeight || 0);
     box.style.height = `${Math.round(Math.max(300, Math.min(contentH(), avail)))}px`;
   }
   window.addEventListener('resize', fit);

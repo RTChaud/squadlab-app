@@ -1,6 +1,7 @@
 // Staff (#/staff): everyone employed by the managed club in the newest
 // snapshot, in a Squad-style table — team selector, search, Filters, column
-// picker (View), sort and Copy for ChatGPT. Read-only; tapping a name opens
+// picker (View), sort and Copy for ChatGPT. Team chips: First Team, Reserves,
+// Youth, All (other teams' and unassigned staff are under All). Read-only; tapping a name opens
 // the staff profile (#/staff/<id>).
 //
 // Settings (team, columns, sort, filters) persist as "staff"; search and the
@@ -22,6 +23,10 @@ import { openTextExportSheet } from '../components/listExportSheet.js';
 import { openStaffFilterSheet } from '../components/staffFilterSheet.js';
 import { staffColumns, DEFAULT_STAFF_COLUMNS, DEFAULT_STAFF_SORT } from './staffColumns.js';
 import { linkWithFrom } from '../../router.js';
+import { ChipRow, chooseSquad, sharedSquadFor } from '../nav.js';
+
+const TEAM_CHIPS = [{ id: 'first', label: 'First Team' }, { id: 'reserve', label: 'Reserves' }, { id: 'youth', label: 'Youth' }, { id: 'all', label: 'All' }];
+const CHIP_IDS = TEAM_CHIPS.map((t) => t.id);
 
 const PREF = 'staff';
 const HERE = '/staff';
@@ -33,7 +38,8 @@ function readSettings(cols) {
   const ids = new Set(cols.map((c) => c.id));
   const columns = Array.isArray(p.columns) ? p.columns.filter((c) => ids.has(c)) : [];
   return {
-    team: STAFF_TEAMS.some((t) => t.id === p.team) || p.team === 'all' ? p.team : 'all',
+    // No saved team: All; a team without a chip (Other, Unassigned): First Team.
+    team: p.team === undefined || p.team === null ? 'all' : CHIP_IDS.includes(p.team) ? p.team : 'first',
     columns: columns.includes('name') ? columns : DEFAULT_STAFF_COLUMNS,
     sort: p.sort && ids.has(p.sort.key) && (p.sort.dir === 'asc' || p.sort.dir === 'desc') ? p.sort : DEFAULT_STAFF_SORT,
     filters: sanitizeStaffFilters(p.filters),
@@ -61,10 +67,15 @@ export async function StaffView({ query } = {}) {
   const qJob = query?.get?.('job');
   if (qJob) {
     const qTeam = query.get('team');
-    save({ ...s, team: STAFF_TEAMS.some((t) => t.id === qTeam) ? qTeam : 'all', filters: { ...emptyStaffFilters(), jobs: [qJob] } });
+    save({ ...s, team: CHIP_IDS.includes(qTeam) ? qTeam : 'all', filters: { ...emptyStaffFilters(), jobs: [qJob] } });
     session.search = '';
     history.replaceState(null, '', '#/staff');
   }
+
+  // First visit after a squad was chosen in Squad or Development (never Loans):
+  // shown, not saved, until a team is picked here.
+  const shared = qJob ? null : sharedSquadFor('staff', CHIP_IDS);
+  if (shared) s = { ...s, team: shared };
 
   if (!st.available) return { title: 'Staff', back: '#/', body: h('div', { class: 'stack' }, noStaffBox(st.gameDate)) };
 
@@ -72,6 +83,7 @@ export async function StaffView({ query } = {}) {
   const nationName = (id) => resolveNation(id, careerId)?.name || null;
   const teamRows = (team) => (team === 'all' ? all : all.filter((r) => r.team === team));
   const teams = [{ id: 'all', label: 'All Staff' }, ...STAFF_TEAMS.filter((t) => t.slot !== null || all.some((r) => r.team === t.id))];
+  const context = h('div', { class: 'chips-host' });
 
   // Filter options: what the snapshot actually has.
   const uniq = (list, key) => [...new Map(list.map((x) => [x[key], x])).values()];
@@ -165,8 +177,10 @@ export async function StaffView({ query } = {}) {
     const visible = s.columns.map((id) => colById[id]).filter(Boolean);
     shown = { rows: sorted, columns: visible };
 
-    const select = h('select', { class: 'select', id: 'staff-team', 'aria-label': 'Team', onchange: (e) => { save({ ...s, team: e.target.value }); session.scrollX = 0; draw(); } },
-      teams.map((t) => h('option', { value: t.id, selected: t.id === s.team }, `${t.label} (${teamRows(t.id).length})`)));
+    context.replaceChildren(ChipRow(TEAM_CHIPS.map((t) => ({ id: t.id, label: t.label, aria: `${t.label} (${teamRows(t.id).length})` })), {
+      active: s.team, label: 'Team', fill: true, id: 'staff-chips',
+      onSelect: (id) => { chooseSquad('staff', id); save({ ...s, team: id }); session.scrollX = 0; draw(); },
+    }));
     const search = h('input', { type: 'search', class: 'bsearch-input', id: 'staff-search', placeholder: 'Search', 'aria-label': 'Search staff', value: session.search,
       autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
       oninput: (e) => { session.search = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => draw({ keepFocus: true }), 150); },
@@ -192,7 +206,6 @@ export async function StaffView({ query } = {}) {
     }) : null;
     const focus = keepFocus && document.activeElement?.id === 'staff-search' ? document.activeElement.selectionStart : null;
     body.replaceChildren(...[
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'staff-team' }, 'Team'), select),
       h('div', { class: 'btools' }, h('div', { class: 'bsearch' }, icon('search', 'icon bsearch-icon'), search, clearBtn), filtersBtn, viewBtn),
       chips.length ? h('div', { class: 'bchips' }, chips.map((c) => h('span', { class: 'chip fchip' }, h('span', { class: 'fchip-text' }, c.text),
         h('button', { type: 'button', class: 'chip-x', 'aria-label': `Remove filter: ${c.text}`, onclick: c.remove }, '×'))),
@@ -204,5 +217,5 @@ export async function StaffView({ query } = {}) {
     if (focus !== null) { const i = body.querySelector('#staff-search'); i?.focus(); i?.setSelectionRange(focus, focus); }
   }
   draw();
-  return { title: 'Staff', back: '#/', body, headerActions: [exportBtn] };
+  return { title: 'Staff', back: '#/', body, context, headerActions: [exportBtn] };
 }

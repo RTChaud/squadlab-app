@@ -1,4 +1,5 @@
-// One lineup on a 4-2-3-1 pitch. Route: #/lineups/<id>
+// One lineup on a 4-2-3-1 pitch. Route: #/lineups/<id>, or #/lineups for the
+// last one opened (First XI at first). Chips above switch lineup; + creates one.
 //
 // The pitch is drawn from our goalkeeper's view (our left on the left).
 // Slot DEFINITIONS (ids, sort order, familiarity fields) live in
@@ -13,8 +14,9 @@
 import { h, icon } from '../dom.js';
 import {
   getLineup, resolvePlayers, getModel, clearLineupSlot,
-  renameLineup, duplicateLineup, deleteLineup, getSlotRoles, setSlotRoles,
+  renameLineup, duplicateLineup, deleteLineup, getSlotRoles, setSlotRoles, listLineups, createLineup, getCareer,
 } from '../../store.js';
+import { ChipRow } from '../nav.js';
 import { SLOT_IDS, SLOT_BY_ID, isDefault, ROLE_PHASES } from '../../data/lineups.js';
 import { loadRoleCatalogue, rolesFor, positionByCode, resolveSavedRole, roleScore, fmtScore, NO_ROLES_TEXT } from '../../data/roles.js';
 import { compactNameOf, displayNameOf, isClubOwned, persistentId } from '../../data/players.js';
@@ -101,13 +103,39 @@ function editRoles(cat, slot) {
   });
 }
 
-export async function LineupView({ id, query }) {
+// The lineup last shown this session (per career), for #/lineups.
+let lastShown = null;
+
+/** Lineup chips: the three defaults in order, then custom lineups, and + for a new one. */
+function lineupChips(current) {
+  const all = listLineups();
+  const ordered = [...all.filter((l) => l.kind === 'default'), ...all.filter((l) => l.kind !== 'default')];
+  const create = async () => {
+    const name = await promptSheet({ title: 'New lineup', confirmLabel: 'Create' });
+    if (!name) return;
+    try {
+      const l = await createLineup(name);
+      location.replace(`#/lineups/${encodeURIComponent(l.id)}`);
+    } catch (e) { toast(String(e?.message || e), 'info'); }
+  };
+  return ChipRow(ordered.map((l) => ({ id: l.id, label: l.name })), {
+    active: current.id, label: 'Lineup', id: 'lineup-chips',
+    onSelect: (lid) => location.replace(`#/lineups/${encodeURIComponent(lid)}`),
+    trailing: h('button', { type: 'button', class: 'chip-nav chip-add', id: 'lineup-new', 'aria-label': 'New lineup', title: 'New lineup', onclick: create }, icon('plus')),
+  });
+}
+
+export async function LineupView({ id, query } = {}) {
   // Opened from a player's Squad slot chip: Back returns to that player.
-  const back = query ? backTarget(query, '#/lineups') : '#/lineups';
-  const lineup = getLineup(id);
+  const back = query?.get('from') ? backTarget(query, '#/') : '#/';
+  const careerId = getCareer()?.careerId ?? null;
+  const remembered = lastShown?.careerId === careerId ? lastShown.id : null;
+  // A lineup that no longer exists falls back to the last one shown, then First XI.
+  const lineup = (id && getLineup(id)) || (remembered && getLineup(remembered)) || listLineups().find((l) => l.kind === 'default') || listLineups()[0];
   if (!lineup) {
-    return { title: 'Lineup', back: '#/lineups', body: h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, 'Lineup not found')) };
+    return { title: 'Lineups', back, body: h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, 'Lineup not found')) };
   }
+  lastShown = { careerId, id: lineup.id };
   const here = `/lineups/${encodeURIComponent(lineup.id)}`;
   const model = getModel();
   const keys = [...new Set(SLOT_IDS.map((s) => lineup.slots[s]).filter(Boolean))];
@@ -249,6 +277,7 @@ export async function LineupView({ id, query }) {
   return {
     title: lineup.name,
     subtitle: `4-2-3-1 · ${filledCount} of 11 filled`,
+    context: lineupChips(lineup),
     headerActions: browser.headerActions,
     back,
     body: h('div', { class: 'stack lineup' },

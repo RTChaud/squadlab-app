@@ -10,7 +10,8 @@ import { HomeView } from './ui/views/home.js';
 import { SquadView } from './ui/views/squad.js';
 import { ShortlistsView } from './ui/views/shortlists.js';
 import { TagsView } from './ui/views/tags.js';
-import { LineupsView } from './ui/views/lineups.js';
+import { ManagementSuccessorsView } from './ui/views/mgmtSuccessors.js';
+import { placeOf, sectionById, syncCareer, remember, BottomNav, SubTabs } from './ui/nav.js';
 import { CompareView } from './ui/views/compare.js';
 import { DepthView, DepthPositionView } from './ui/views/depth.js';
 import { StaffView } from './ui/views/staff.js';
@@ -44,6 +45,10 @@ const els = {
 const headerActions = h('div', { class: 'topbar-actions', hidden: true });
 els.home.before(headerActions);
 
+// The bottom bar lives outside the view so it stays put while pages change.
+const bnavHost = h('div', { class: 'bnav-host', hidden: true });
+document.body.append(bnavHost);
+
 function problemView(title, detail) {
   return {
     title: 'SquadLab',
@@ -60,7 +65,8 @@ const VIEWS = {
   squadTeam: (p) => SquadView(p),
   shortlists: (p, q) => ShortlistsView({ ...p, query: q }),
   tags: (p) => TagsView(p),
-  lineups: () => LineupsView(),
+  lineups: (p, q) => LineupView({ query: q }),
+  mgmtSuccessors: () => ManagementSuccessorsView(),
   compare: (p, q) => CompareView({ query: q }),
   atlas: (p, q) => AtlasView({ query: q }),
   depth: () => DepthView(),
@@ -85,7 +91,7 @@ const VIEWS = {
 
 // Remember list scroll positions so Back from a profile returns to the same spot.
 const scrollMemory = new Map();
-const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub']);
+const REMEMBER_SCROLL = new Set(['squadTeam', 'shortlists', 'tags', 'compare', 'devBoard', 'snapshots', 'club', 'depth', 'depthPosition', 'staff', 'competitions', 'competitionClub', 'lineups', 'lineup', 'tactic']);
 
 let renderToken = 0;
 let lastRoute = null;
@@ -99,6 +105,9 @@ async function render() {
     location.replace('#/');
     return;
   }
+
+  // Another career: nothing remembered from the previous one is reused.
+  if (syncCareer()) scrollMemory.clear();
 
   if (lastRoute && (REMEMBER_SCROLL.has(lastRoute.name) || lastRoute.name === 'player' || lastRoute.name === 'staffProfile')) scrollMemory.set(lastRoute.full, window.scrollY);
 
@@ -127,6 +136,18 @@ async function render() {
 
   // Header
   const model = store.getModel();
+  // Navigation: bottom bar (sections), sub-widget tabs and the view's own chip rows.
+  const place = model ? placeOf(route) : { bar: false, section: null, sub: null };
+  const section = place.sub ? sectionById(place.section) : null;
+  remember(route, place);
+  bnavHost.hidden = !place.bar;
+  bnavHost.replaceChildren(...(place.bar ? [BottomNav(place.section)] : []));
+  document.documentElement.classList.toggle('has-bnav', place.bar);
+  document.documentElement.classList.toggle('has-subnav', !!section);
+  const context = [].concat(vm.context || []).filter(Boolean);
+  const top = section ? h('div', { class: 'secnav' }, SubTabs(section, place.sub), ...context) : (context.length ? h('div', { class: 'secnav' }, ...context) : null);
+  if (section) vm = { ...vm, title: section.label };
+
   els.back.hidden = !vm.back;
   if (vm.back) els.back.setAttribute('href', vm.back);
   els.brand.hidden = !vm.isHome;
@@ -144,7 +165,7 @@ async function render() {
   els.titleSub.hidden = !sub;
   document.title = vm.isHome ? 'SquadLab' : `${vm.title} · SquadLab`;
 
-  els.view.replaceChildren(vm.body);
+  els.view.replaceChildren(...[top, vm.body].filter(Boolean));
   if (route.full !== lastRoute?.full) {
     // A profile keeps its place only when coming back from a page opened from it (e.g. Atlas).
     const backFromChild = (route.name === 'player' || route.name === 'staffProfile') && lastRoute && [lastRoute.query.get('from'), `${lastRoute.query.get('from')}?`].includes(route.full);
