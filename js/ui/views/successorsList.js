@@ -5,17 +5,17 @@
 // removing one there shows here at once. Player data comes from the newest
 // snapshot, or a player's last recorded one when he's no longer in it.
 //
-// Search, External only, Filters (the Squad/Shortlists filter sheet, trimmed to
-// what applies here, plus "Replacing") and Sort are kept: search for the
+// Search, External only, Filters (the usual Squad/Shortlists filter sheet, plus
+// "Replacing") and Sort are kept: search for the
 // session, the rest in the "successorsList" preference.
 
 import { h, icon } from '../dom.js';
-import { getCareer, getModel, getPrefSync, setPref, resolvePlayers, getAllSuccessors } from '../../store.js';
+import { getCareer, getModel, getPrefSync, setPref, resolvePlayers, getAllSuccessors, listTags, tagById } from '../../store.js';
 import { buildRow, matchesSearch, matchesFilters, filterChips, activeFilterCount, emptyFilters, sanitizeFilters, nationOptions, clubOptions } from '../../data/listView.js';
 import { isClubOwned, normalizeSearch } from '../../data/players.js';
 import { formatPositions } from '../../data/positions.js';
 import { askingPrice } from '../../data/contract.js';
-import { formatMoneyCompact, toPence } from '../../data/money.js';
+import { formatMoneyCompact } from '../../data/money.js';
 import { loadNations } from '../../data/nations.js';
 import { browserRowContext } from '../components/playerBrowser.js';
 import { openFilterSheet } from '../components/filterSheet.js';
@@ -113,15 +113,9 @@ async function buildRows() {
   return rows;
 }
 
-/** Filters that apply here: the Squad filters (value range on the shown value) plus "Replacing". */
+/** The usual Squad / Shortlists filters, plus "Replacing". */
 function matches(r, f) {
-  if (!matchesFilters(r, { ...f, tvalue: [null, null] })) return false;
-  const [lo, hi] = f.tvalue;
-  if (lo !== null || hi !== null) {
-    if (r.value === null) return false;
-    const v = toPence(r.value);
-    if ((lo !== null && v < lo) || (hi !== null && v > hi)) return false;
-  }
+  if (!matchesFilters(r, f)) return false;
   if (f.replaced.length && !r.owners.some((o) => f.replaced.includes(o.name))) return false;
   return true;
 }
@@ -151,7 +145,7 @@ export async function SuccessorsListView() {
   const filtersBtn = h('button', {
     type: 'button', class: 'tool-btn', id: 'sl-filters', 'aria-haspopup': 'dialog',
     onclick: () => openFilterSheet({
-      filters: prefs.filters, tags: [], panels: ['position', 'ability', 'contract', 'nations', 'clubs', 'replaced'], noFeet: true, valueOnly: true,
+      filters: prefs.filters, tags: listTags(),
       nations: (f) => narrowed(f, 'nations', nationOptions),
       clubs: (f) => narrowed(f, 'clubs', clubOptions),
       replaced: (f) => {
@@ -211,7 +205,7 @@ export async function SuccessorsListView() {
     filtersBtn.setAttribute('aria-label', n ? `Filters, ${n} active` : 'Filters');
     extBox.checked = prefs.external;
     const shown = sortSuccessorRows(searched(pool()).filter((r) => matches(r, f)), prefs.sort);
-    const chips = filterChips(f, () => null);
+    const chips = filterChips(f, (id) => tagById(id)?.name);
     chipsEl.hidden = !chips.length;
     chipsEl.replaceChildren(...[
       ...chips.map((c) => h('span', { class: 'chip fchip' }, h('span', { class: 'fchip-text' }, c.text),

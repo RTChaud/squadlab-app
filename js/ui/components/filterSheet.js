@@ -416,11 +416,11 @@ export function openFilterSheet(o) {
         onchange: (e) => { c.clauseStatus = e.target.value; updateErrors(); },
       }, [['any', 'Any status'], ['active', 'Confirmed active only']].map(([v, label]) => h('option', { value: v, selected: c.clauseStatus === v }, label)))) : null) : null;
     return h('fieldset', { class: 'fsec fsec-contract' },
-      ...(o.valueOnly ? [range('tvalue')] : [field('Contract expiry', 'f-expiry', expiry),
+      field('Contract expiry', 'f-expiry', expiry),
       range('salary'),
       range('tvalue'),
       field('Release clause', 'f-clause', type),
-      clauseExtra]));
+      clauseExtra);
   }
 
   // ---- Nationality and club: tick-lists of what the view's players have -----------------------
@@ -536,10 +536,9 @@ export function openFilterSheet(o) {
     { id: 'ability', label: 'Player profile', errs: (k) => k in RANGES,
       summary: (f) => [...Object.keys(RANGES).map((k) => range(RANGES[k].label, f[k])), f.feet.length ? f.feet.join(', ') : null].filter(Boolean).join(' · ') || null,
       body: () => [section(null, ...Object.keys(RANGES).map(rangeSection)),
-        o.noFeet ? null : section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); }))))] },
+        section('Preferred foot', h('div', { class: 'tchips' }, FOOT_CHOICES.map((x) => tchip(x, d.feet.includes(x), () => { d.feet = toggleIn(d.feet, x); render(); }))))] },
     o.nations ? { id: 'nations', label: 'Nationality', summary: (f) => (f.nations.length ? shortList(f.nations) : null), checklist: () => nationalityPanel() } : null,
     o.clubs ? { id: 'clubs', label: 'Club', summary: (f) => (f.clubs.length ? shortList(f.clubs) : null), checklist: () => clubPanel() } : null,
-    o.replaced ? { id: 'replaced', icon: 'successors', label: 'Replacing', summary: (f) => (f.replaced.length ? shortList(f.replaced) : null), checklist: () => replacedPanel() } : null,
     { id: 'tags', label: 'Tags',
       summary: (f) => {
         const name = (id) => o.tags.find((t) => t.id === id)?.name || 'Deleted tag';
@@ -556,7 +555,7 @@ export function openFilterSheet(o) {
         f.slots.length ? shortList(f.slots, 3) : null,
       ].filter(Boolean).join(' · ') || null,
       body: () => lineupSection() },
-    { id: 'contract', label: o.valueOnly ? 'Transfer value' : 'Contract & transfer', errs: (k) => k in MONEY_RANGES || k === 'clauseMax',
+    { id: 'contract', label: 'Contract & transfer', errs: (k) => k in MONEY_RANGES || k === 'clauseMax',
       summary: (f) => {
         const parts = [
           f.expiry ? `Expires ≤ ${f.expiry}m` : null,
@@ -573,7 +572,8 @@ export function openFilterSheet(o) {
     { id: 'attrs', label: 'Attributes', errs: (k) => /^attr\d/.test(k),
       summary: (f) => (f.attrs.length ? shortList(f.attrs.map((c) => `${ATTR_CHOICE[c.key].label} ${OP_SYM[c.op]} ${c.value}`)) : null),
       body: () => attrsSection() },
-  ].filter((x) => x && (!o.panels || o.panels.includes(x.id)));
+    o.replaced ? { id: 'replaced', icon: 'successors', label: 'Replacing', summary: (f) => (f.replaced.length ? shortList(f.replaced) : null), checklist: () => replacedPanel() } : null,
+  ].filter(Boolean);
   const panelById = (id) => PANELS.find((x) => x.id === id);
 
   function open(id) {
