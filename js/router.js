@@ -31,6 +31,7 @@ const ROUTES = [
   { pattern: /^\/player\/([^/]+)\/successors\/?$/, name: 'successors', keys: ['pid'] },
   { pattern: /^\/development\/?$/, name: 'devBoard' },
   { pattern: /^\/club\/?$/, name: 'club' },
+  { pattern: /^\/club\/coaching-planner\/?$/, name: 'coachPlanner' },
   { pattern: /^\/snapshots\/?$/, name: 'snapshots' },
   { pattern: /^\/snapshots\/compare\/?$/, name: 'snapshotCompare' },
   { pattern: /^\/snapshots\/(\d{4}-\d{2}-\d{2})\/?$/, name: 'snapshotView', keys: ['date'] },

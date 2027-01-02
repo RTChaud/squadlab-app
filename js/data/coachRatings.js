@@ -86,6 +86,16 @@ export function timeShare(categoryCount) {
 }
 export const calculateTimePercentage = timeShare;
 
+/**
+ * Effective score for a coach with n First Team duties, in exact integer
+ * arithmetic: raw − floor(floor(raw / 2) × (n − 1) / n) — the equal-time
+ * model (time% = 100 / n). Null for no duties or no score.
+ */
+export function effectiveForCount(raw, n) {
+  if (!Number.isFinite(raw) || !Number.isInteger(n) || n < 1) return null;
+  return raw - Math.floor((Math.floor(raw / 2) * (n - 1)) / n);
+}
+
 /** Effective score from a raw score and a time share (%). Integers throughout, time% unrounded. */
 export function calculateEffectiveCoachScore(raw, timePct) {
   if (!Number.isFinite(raw) || !Number.isFinite(timePct)) return null;
@@ -139,7 +149,7 @@ export function calculateAllCoachRatings(coach) {
     for (const c of cats) {
       assigned.add(c);
       const raw = potential[c].score;
-      const score = raw === null ? null : calculateEffectiveCoachScore(raw, time);
+      const score = raw === null ? null : effectiveForCount(raw, cats.length);
       ratings[c] = { raw, score, stars: convertCoachScoreToStars(score), penalty: score === null ? null : raw - score };
     }
     teams[a.team] = { count: cats.length, time, ratings };
@@ -180,7 +190,7 @@ export function ratingBreakdown(catId, attrs, opts, categoryCount = 0) {
   const coaching = calculateCoachingComponent(catId, attrs, opts), mental = calculateMentalScore(attrs);
   const raw = coaching === null || mental === null ? null : coaching + mental;
   const time = timeShare(categoryCount);
-  const effective = raw === null || time === null ? null : calculateEffectiveCoachScore(raw, time);
+  const effective = raw === null || time === null ? null : effectiveForCount(raw, categoryCount);
   return {
     parts: f.map((x) => ({ key: x.key, value: valid(attrs?.[x.key]) ? attrs[x.key] : null, weight: x.weight, points: valid(attrs?.[x.key]) ? attrs[x.key] * x.weight : null })),
     coaching, mental: MENTAL_ATTRS.map((k) => ({ key: k, value: valid(attrs?.[k]) ? attrs[k] : null })), mentalScore: mental,

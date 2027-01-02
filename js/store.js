@@ -9,6 +9,7 @@ import {
 import { makeSnapshotRecord, buildModel, jsonBytes } from './data/snapshot.js';
 import * as Staff from './data/staff.js';
 import { sanitizeCoachAttrs } from './data/coachRatings.js';
+import { sanitizePlanner } from './data/planner/plans.js';
 import * as Comp from './data/competitions.js';
 import { buildMetrics, keyFor, findInSnapshot, playerHistory, playerKey, persistentId, matchIncomingPlayers, isClubOwned, METRICS_VERSION } from './data/players.js';
 import * as Manual from './data/manual.js';
@@ -80,6 +81,7 @@ async function reload() {
   state.pins = sanitizePins(career ? await db.getSetting(pinsKey(career), null) : null);
   state.successors = sanitizeSuccessors(career ? await db.getSetting(successorsKey(career), null) : null);
   state.coachAttrs = sanitizeCoachAttrs(career ? await db.getSetting(coachAttrsKey(career), null) : null);
+  state.planner = sanitizePlanner(career ? await db.getSetting(plannerKey(career), null) : null);
   state.careerMeta = await syncCareerMeta(career, state.history);
   state.competitions = career ? await db.getCompetitions(career.careerId) : null;
   state.prefs = new Map((await db.getAllSettings()).filter((x) => x.key.startsWith('pref:')).map((x) => [x.key.slice(5), x.value]));
@@ -100,6 +102,18 @@ const careerMetaKey = (career) => `careerMeta:${career.careerId}`;
 const manualKey = (career) => `manual:${career.careerId}`;
 const successorsKey = (career) => `successors:${career.careerId}`;
 const coachAttrsKey = (career) => `coachAttrs:${career.careerId}`;
+const plannerKey = (career) => `coachPlanner:${career.careerId}`;
+
+// ---- Coaching Planner ---------------------------------------------------------
+// Per career: the working simulation and saved plans (data/planner/plans.js).
+// Saved without re-rendering the page: the Planner redraws itself.
+
+export const getPlanner = () => sanitizePlanner(state.planner);
+export async function savePlanner(next) {
+  if (!state.career) return;
+  state.planner = sanitizePlanner(next);
+  await db.setSetting(plannerKey(state.career), state.planner);
+}
 
 // ---- Manual coaching attributes ---------------------------------------------
 // Per career, by staff ID: coaching attributes the user typed in because the

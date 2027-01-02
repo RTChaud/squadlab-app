@@ -215,7 +215,7 @@ export function StaffOverview({ setExport }) {
     const effOf = (r, cat) => ratedBySid.get(r.sid)?.rated.teams[teamKey]?.ratings[cat]?.score ?? -1;
     const order = new Map(COACH_CATEGORIES.map((c, i) => [c.id, i]));
     const activeCats = (sel?.categories || []).filter((c) => c.coaches.length).sort((x, y) => (order.get(x.cat.id) ?? 99) - (order.get(y.cat.id) ?? 99));
-    const coverage = block('coaching', 'Coaching assignments', activeCats.length ? h('ul', { class: 'st-cov', id: 'cs-cov' }, activeCats.map((c) => {
+    const coverage = block('coaching', 'Coaching assignments', h('a', { class: 'btn btn-primary pl-entry', id: 'cs-planner', href: '#/club/coaching-planner' }, 'Planner'), activeCats.length ? h('ul', { class: 'st-cov', id: 'cs-cov' }, activeCats.map((c) => {
       const lead = leads.get(c.cat.id);
       const open = prefs.covOpen.includes(c.cat.id);
       const names = h('ul', { class: 'st-cov-list', id: `cs-cov-${c.cat.id}`, hidden: !open },

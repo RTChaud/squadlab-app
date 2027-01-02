@@ -39,7 +39,7 @@ export const SECTIONS = [
 /** Inner pages that keep the bottom bar (with their section lit) but have no sub-widgets. */
 const INNER = { depthPosition: 'analysis', competitionClub: 'world' };
 /** Pages that keep the bottom bar with no section lit. */
-const NEUTRAL = new Set(['home', 'club', 'snapshots', 'notFound']);
+const NEUTRAL = new Set(['home', 'club', 'coachPlanner', 'snapshots', 'notFound']);
 
 const fromPlayer = (route) => /^\/player\//.test(route.query?.get('from') || '');
 
