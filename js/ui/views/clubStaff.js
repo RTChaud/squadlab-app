@@ -9,12 +9,13 @@ import { h } from '../dom.js';
 import { getStaff, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
-import { resolveNation, resolveNationByDb } from '../../data/nations.js';
+import { resolveNation, resolveNationByDb, nationChoices } from '../../data/nations.js';
+import { FIFA_RANKING } from '../../data/fifaRanking.js';
 import {
   DEPARTMENTS, DEPT_BY_ID, STAFF_TEAMS, TEAM_BY_ID, staffSummary, jobBreakdown, jobQuality, keyPersonnel,
   staffWages, staffExpiries, coachingCoverage, knowledgeByCountry, scoutingKnowledge,
 } from '../../data/staff.js';
-import { knowledgeMap } from '../components/knowledgeMap.js';
+import { knowledgeMap, collapsibleCountries } from '../components/knowledgeMap.js';
 import { buildStaffOverviewPrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
 import { deptChip } from './staffColumns.js';
@@ -31,13 +32,23 @@ const who = (r) => h('a', { class: 'cl-player', href: staffHref(r) }, r.name.mai
 const block = (key, title, ...body) => h('section', { class: 'card cl-block st-block', 'data-section': key, 'aria-label': title }, h('h2', { class: 'cl-h' }, title), ...body);
 const collator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
 
+// The ten best-ranked FIFA nations whose scouting knowledge is under 100%.
+function rankedGaps(kn, careerId) {
+  const have = new Map();
+  for (const c of kn) have.set(c.nation.name, Math.max(have.get(c.nation.name) || 0, Math.min(100, c.value)));
+  const flags = new Map(nationChoices(careerId).map((n) => [n.name, n.flag]));
+  for (const c of kn) if (c.nation.flag) flags.set(c.nation.name, c.nation.flag);
+  return FIFA_RANKING.map((name, i) => ({ name, rank: i + 1, value: have.get(name) || 0, flag: flags.get(name) || null }))
+    .filter((c) => c.value < 100).slice(0, 10);
+}
+
 function readPrefs() {
   const p = getPrefSync(PREF, null) || {};
   const team = (v) => (v === 'all' || STAFF_TEAMS.some((t) => t.id === v) ? v : 'all');
   return {
     team: team(p.team), qTeam: team(p.qTeam), qDept: p.qDept === 'all' || DEPARTMENTS.some((d) => d.id === p.qDept) ? p.qDept : 'all',
     season: p.season === 'next' ? 'next' : 'this', covTeam: typeof p.covTeam === 'string' ? p.covTeam : null,
-    knOpen: p.knOpen === true, sorts: p.sorts && typeof p.sorts === 'object' ? p.sorts : {},
+    knOpen: p.knOpen === true, rankOpen: p.rankOpen === true, sorts: p.sorts && typeof p.sorts === 'object' ? p.sorts : {},
   };
 }
 
@@ -200,6 +211,9 @@ export function StaffOverview({ setExport }) {
     const knowledge = block('knowledge', 'Scouting knowledge', ...knowledgeMap({
       entries: kn.map((c) => ({ name: c.nation.name, flag: c.nation.flag, value: c.value })), open: prefs.knOpen, id: 'cs-kn',
       onToggle: (o) => { prefs.knOpen = o; save(); },
+    }), ...collapsibleCountries({
+      id: 'cs-rank', title: 'FIFA top 10 below 100%', open: prefs.rankOpen, onToggle: (o) => { prefs.rankOpen = o; save(); },
+      rows: rankedGaps(kn, careerId),
     }));
 
     host.replaceChildren(summary, byJob, quality, key, wages, expiry, knowledge);

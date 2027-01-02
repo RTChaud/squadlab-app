@@ -3424,3 +3424,4 @@ button.club-date { -webkit-appearance: none; appearance: none; padding: 0; borde
 .st-kn-list .cl-row { cursor: default; }
 .st-kn-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
 .st-kn-list .cl-row-num { min-width: 3.2em; }
+.st-kn-rank { flex: none; min-width: 1.6em; color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
