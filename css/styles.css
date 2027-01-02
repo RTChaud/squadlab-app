@@ -3400,3 +3400,27 @@ button.club-date { -webkit-appearance: none; appearance: none; padding: 0; borde
   .sl-c-num { font-size: 14px; }
   .sl-c-val { font-size: 13px; }
 }
+
+/* My Club → Staff: scouting knowledge map and country list */
+.st-kn-map { margin: 0 -4px; }
+.wmap-wrap { display: flex; flex-direction: column; gap: 8px; }
+.wmap { position: relative; z-index: 0; isolation: isolate; height: 230px; border-radius: 14px; overflow: hidden; background: #0f1115; border: 1px solid var(--border); }
+.wmap .leaflet-container, .wmap.leaflet-container { background: #0f1115; font: inherit; }
+.wmap .leaflet-pane > svg { width: auto; height: auto; } /* Leaflet sizes its own SVG (the app-wide svg rule would collapse it) */
+.wmap .leaflet-control-zoom a { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.wmap-pop .leaflet-popup-content-wrapper, .wmap-pop .leaflet-popup-tip { background: #16181d; color: var(--text); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+.wmap-pop .leaflet-popup-content { margin: 8px 12px; font-size: 13px; }
+.wmap-legend { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wmap-scale { flex: 1 1 auto; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgb(31, 77, 46), rgb(108, 230, 146)); }
+.wmap-off { padding: 24px 12px; text-align: center; }
+.st-kn-toggle {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 2px; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.st-kn-chev { display: block; width: 18px; height: 18px; color: var(--muted); transform: rotate(90deg); transition: transform 0.15s ease; }
+.st-kn-chev svg { display: block; width: 100%; height: 100%; }
+.st-kn-toggle[aria-expanded="true"] .st-kn-chev { transform: rotate(-90deg); }
+.st-kn-list[hidden] { display: none; }
+.st-kn-list .cl-row { cursor: default; }
+.st-kn-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.st-kn-list .cl-row-num { min-width: 3.2em; }

@@ -509,6 +509,29 @@ export function knowledgeByCountry(rows) {
   return [...by.values()];
 }
 
+/** Jobs whose country knowledge counts as scouting (coaches' knowledge doesn't). */
+export const SCOUT_JOBS = new Set(['SCOUT', 'CHIEF_SCOUT']);
+
+/**
+ * Scouting knowledge per country: the knowledge of every Scout and Chief Scout
+ * added up, capped at 100. → [{ nationId, dbId, value (0–100], sum, scouts }]
+ */
+export function scoutingKnowledge(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    if (!SCOUT_JOBS.has(r.job?.id)) continue;
+    for (const k of knowledgeOf(r)) {
+      if (!(k.value > 0)) continue;
+      const id = k.nationId ?? `db${k.dbId}`;
+      if (!by.has(id)) by.set(id, { nationId: k.nationId, dbId: k.dbId, sum: 0, scouts: 0 });
+      const c = by.get(id);
+      c.sum += k.value;
+      c.scouts += 1;
+    }
+  }
+  return [...by.values()].map((c) => ({ ...c, value: Math.min(100, c.sum) }));
+}
+
 // ---- History (stored with each snapshot's metrics) -------------------------------------------
 
 /**
