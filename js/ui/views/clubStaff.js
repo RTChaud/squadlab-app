@@ -212,7 +212,7 @@ export function StaffOverview({ setExport }) {
       entries: kn.map((c) => ({ name: c.nation.name, flag: c.nation.flag, value: c.value })), open: prefs.knOpen, id: 'cs-kn',
       onToggle: (o) => { prefs.knOpen = o; save(); },
     }), ...collapsibleCountries({
-      id: 'cs-rank', title: 'FIFA top 10 below 100%', open: prefs.rankOpen, onToggle: (o) => { prefs.rankOpen = o; save(); },
+      id: 'cs-rank', title: 'Scouting gaps', open: prefs.rankOpen, onToggle: (o) => { prefs.rankOpen = o; save(); },
       rows: rankedGaps(kn, careerId),
     }));
 
