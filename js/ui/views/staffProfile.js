@@ -4,6 +4,7 @@
 // contract, tactical and other preferences, scouting knowledge. Read-only.
 
 import { h, icon, orDash } from '../dom.js';
+import { knowledgeMap } from '../components/knowledgeMap.js';
 import { getStaff, getStaffHistory, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
@@ -132,20 +133,11 @@ export async function StaffProfileView({ sid, query }) {
     const otherEl = otherRows.length ? h('section', { class: 'psection', dataset: { section: 'other-preferences' } }, h('h3', {}, 'Other preferences'),
       h('ul', { class: 'st-bars' }, otherRows)) : null;
 
-    // Scouting knowledge
-    const kn = knowledgeOf(r);
-    const knRows = kn.map((k) => {
-      const n = nationOf(k);
-      return h('li', { class: 'st-bar-row', dataset: { nation: String(k.nationId ?? '') } },
-        h('span', { class: 'st-bar-k' }, n ? [n.flag ? h('span', { class: 'flag', 'aria-hidden': 'true' }, n.flag) : null, h('span', { class: 'clip' }, n.name)] : `Unknown country (ID ${k.nationId ?? k.dbId ?? '?'})`),
-        h('span', { class: 'st-bar-track', 'aria-hidden': 'true' }, h('span', { class: 'st-bar-fill', style: `width:${Math.max(0, Math.min(100, k.value))}%` })),
-        h('span', { class: 'st-bar-v' }, String(k.value)));
-    });
-    const MAX_KN = 8;
-    const knList = h('ul', { class: 'st-bars' }, knRows.slice(0, MAX_KN));
+    // Scouting knowledge: his own, on the same map as My Club → Staff.
+    const knEntries = knowledgeOf(r).map((k) => ({ n: nationOf(k), value: k.value })).filter((k) => k.n).map((k) => ({ name: k.n.name, flag: k.n.flag, value: k.value }));
     const knEl = h('section', { class: 'psection', dataset: { section: 'knowledge' } }, h('h3', {}, 'Scouting knowledge'),
-      knRows.length ? knList : h('p', { class: 'muted small' }, r.knowledge ? 'No knowledge recorded.' : 'Not recorded in this snapshot.'),
-      knRows.length > MAX_KN ? h('button', { type: 'button', class: 'chip-clear', id: 'st-kn-all', onclick: (e) => { knList.replaceChildren(...knRows); e.target.remove(); } }, `Show all ${knRows.length}`) : null);
+      ...knowledgeMap({ entries: knEntries, open: getPrefSync('staffKnOpen', false) === true, id: 'st-kn', onToggle: (o) => setPref('staffKnOpen', o),
+        empty: r.knowledge ? 'No knowledge recorded.' : 'Not recorded in this snapshot.' }));
 
     body.replaceChildren(...[head, attrs, pers, contract, prefsEl, otherEl, knEl].filter(Boolean));
   }

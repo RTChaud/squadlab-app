@@ -42,7 +42,9 @@ const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 export async function worldNameIndex() {
   const w = await loadWorld();
   const idx = new Map();
-  for (const f of w.features) for (const n of [f.n, ...f.a]) if (!idx.has(norm(n))) idx.set(norm(n), f.n);
+  // Main names first, so an alias (France on Martinique, say) never takes a country's own name.
+  for (const f of w.features) idx.set(norm(f.n), f.n);
+  for (const f of w.features) for (const n of f.a) if (!idx.has(norm(n))) idx.set(norm(n), f.n);
   return (name) => idx.get(norm(name)) || null;
 }
 

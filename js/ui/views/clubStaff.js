@@ -5,7 +5,7 @@
 // averages and totals). Coaching coverage is still worked out (it goes into
 // Copy for ChatGPT) but not shown yet.
 
-import { h, icon } from '../dom.js';
+import { h } from '../dom.js';
 import { getStaff, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
@@ -14,7 +14,7 @@ import {
   DEPARTMENTS, DEPT_BY_ID, STAFF_TEAMS, TEAM_BY_ID, staffSummary, jobBreakdown, jobQuality, keyPersonnel,
   staffWages, staffExpiries, coachingCoverage, knowledgeByCountry, scoutingKnowledge,
 } from '../../data/staff.js';
-import { worldMap, worldNameIndex, knowledgeColour } from '../components/worldMap.js';
+import { knowledgeMap } from '../components/knowledgeMap.js';
 import { buildStaffOverviewPrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
 import { deptChip } from './staffColumns.js';
@@ -197,21 +197,10 @@ export function StaffOverview({ setExport }) {
     // H. Scouting knowledge: Scouts' and Chief Scouts' knowledge added up per country, capped at 100%.
     const kn = scoutingKnowledge(all).map((c) => ({ ...c, nation: nationOf(c) })).filter((c) => c.nation)
       .sort((a, b) => b.value - a.value || collator.compare(a.nation.name, b.nation.name));
-    const knList = h('ul', { class: 'cl-list st-kn-list', id: 'cs-kn-list', hidden: !prefs.knOpen }, kn.map((c) => h('li', {}, h('div', { class: 'cl-row', dataset: { nation: c.nation.name } },
-      h('span', { class: 'cl-flag', 'aria-hidden': 'true' }, c.nation.flag || '·'),
-      h('span', { class: 'cl-row-main' }, c.nation.name),
-      h('span', { class: 'st-kn-swatch', style: `background:${knowledgeColour(c.value)}`, 'aria-hidden': 'true' }),
-      h('span', { class: 'cl-row-num' }, `${Math.round(c.value)}%`)))));
-    const knToggle = h('button', { type: 'button', class: 'st-kn-toggle', id: 'cs-kn-toggle', 'aria-expanded': String(prefs.knOpen), 'aria-controls': 'cs-kn-list',
-      onclick: () => { prefs.knOpen = !prefs.knOpen; save(); knList.hidden = !prefs.knOpen; knToggle.setAttribute('aria-expanded', String(prefs.knOpen)); } },
-      h('span', {}, `Countries (${kn.length})`), icon('chevron', 'st-kn-chev'));
-    const mapHost = h('div', { class: 'st-kn-map' });
-    worldNameIndex().then((toMap) => {
-      const values = new Map();
-      for (const c of kn) { const n = toMap(c.nation.name); if (n) values.set(n, Math.max(values.get(n) || 0, c.value)); }
-      mapHost.replaceChildren(worldMap({ values, label: (name, v) => h('span', {}, h('b', {}, name), ` · ${Math.round(v)}%`) }));
-    }).catch(() => mapHost.replaceChildren(h('p', { class: 'muted small' }, 'The map couldn’t be loaded.')));
-    const knowledge = block('knowledge', 'Scouting knowledge', mapHost, kn.length ? [knToggle, knList] : h('p', { class: 'muted small' }, 'No scouting knowledge recorded.'));
+    const knowledge = block('knowledge', 'Scouting knowledge', ...knowledgeMap({
+      entries: kn.map((c) => ({ name: c.nation.name, flag: c.nation.flag, value: c.value })), open: prefs.knOpen, id: 'cs-kn',
+      onToggle: (o) => { prefs.knOpen = o; save(); },
+    }));
 
     host.replaceChildren(summary, byJob, quality, key, wages, expiry, knowledge);
 
