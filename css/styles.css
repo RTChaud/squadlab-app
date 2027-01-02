@@ -3482,3 +3482,17 @@ button.club-date { -webkit-appearance: none; appearance: none; padding: 0; borde
 .cr-edit { margin-top: 10px; }
 .psection[data-section="coach-ratings"] .cr-seg { margin-top: 8px; }
 .cr-toggles .cr-seg:first-child { flex-grow: 1.45; }
+/* My Club coaching assignments: compact lines, coaches on demand. */
+.st-cov-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 650; text-align: left; cursor: pointer; }
+.st-cov-plus { position: relative; flex: none; width: 14px; height: 14px; color: var(--muted); }
+.st-cov-plus::before, .st-cov-plus::after { content: ''; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 1px; background: currentColor; }
+.st-cov-plus::after { transform: rotate(90deg); transition: transform 0.15s ease; }
+.st-cov-btn[aria-expanded="true"] .st-cov-plus::after { transform: rotate(0deg); }
+.st-cov-btn + .st-cov-list { margin: 0 0 10px 24px; gap: 4px; }
+.st-cov-list[hidden] { display: none; }
+#cs-cov .st-cov-cat { padding: 0; }
+.cr-stars { display: inline-flex; gap: 1px; flex: none; margin-left: auto; color: rgb(var(--cr)); }
+.cr-stars svg { display: block; width: 17px; height: 17px; }
+.cr-star-bg { fill: rgba(255, 255, 255, 0.14); }
+.cr-star-fg { fill: currentColor; }
+.cr-stars-none { color: var(--muted); font-weight: 650; }
