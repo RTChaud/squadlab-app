@@ -13,7 +13,7 @@ import { describeChange } from '../../data/changes.js';
 import { loadNations, resolveNation, resolveNationByDb } from '../../data/nations.js';
 import {
   DEPT_BY_ID, TEAM_BY_ID, STAFF_ATTR_GROUPS, STAFF_PERSONALITY, TACTICAL_PREFS, OTHER_PREFS, CONTRACT_STATUS, contractStatus,
-  personalityDirection, knowledgeOf, assignmentsOf, categoryInfo, STAFF_ATTR_BY_KEY,
+  personalityDirection, knowledgeOf, assignmentsOf, SCOUT_JOBS, categoryInfo, STAFF_ATTR_BY_KEY,
 } from '../../data/staff.js';
 import { buildStaffProfilePrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
@@ -135,13 +135,13 @@ export async function StaffProfileView({ sid, query }) {
 
     // Scouting knowledge: his own, on the same map as My Club → Staff.
     const knEntries = knowledgeOf(r).map((k) => ({ n: nationOf(k), value: k.value })).filter((k) => k.n).map((k) => ({ name: k.n.name, flag: k.n.flag, value: k.value }));
-    const knEl = h('section', { class: 'psection', dataset: { section: 'knowledge' } }, h('h3', {}, 'Scouting knowledge'),
+    const knEl = !SCOUT_JOBS.has(r.job?.id) ? null : h('section', { class: 'psection', dataset: { section: 'knowledge' } }, h('h3', {}, 'Scouting knowledge'),
       ...knowledgeMap({ entries: knEntries, open: getPrefSync('staffKnOpen', false) === true, id: 'st-kn', onToggle: (o) => setPref('staffKnOpen', o),
         empty: r.knowledge ? 'No knowledge recorded.' : 'Not recorded in this snapshot.' }));
 
     // Coaching assignments: the training categories he covers, per team, with the attributes that matter for each.
     const as = assignmentsOf(r, st.meta);
-    const coachEl = h('section', { class: 'psection', dataset: { section: 'coaching' } }, h('h3', {}, 'Coaching assignments'),
+    const coachEl = r.dept !== 'coaching' && !as.length ? null : h('section', { class: 'psection', dataset: { section: 'coaching' } }, h('h3', {}, 'Coaching assignments'),
       as.length ? as.map((x) => h('div', { class: 'st-assign', dataset: { team: x.team } }, h('p', { class: 'st-assign-team' }, TEAM_BY_ID[x.team]?.label || 'Other team'),
         h('div', { class: 'tchips' }, x.categories.map((c) => h('span', { class: 'chip st-cat', dataset: { cat: c } }, categoryInfo(c).label,
           h('span', { class: 'st-cat-attrs' }, categoryInfo(c).attrs.map((k) => ` ${STAFF_ATTR_BY_KEY[k].label.slice(0, 3)} ${orDash(r.attrs[k])}`).join(' ·')))))))

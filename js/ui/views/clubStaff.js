@@ -9,11 +9,12 @@ import { h } from '../dom.js';
 import { getStaff, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
+import { attrBand } from '../../data/attributes.js';
 import { resolveNation, resolveNationByDb, nationChoices } from '../../data/nations.js';
 import { FIFA_RANKING } from '../../data/fifaRanking.js';
 import {
   DEPARTMENTS, DEPT_BY_ID, STAFF_TEAMS, TEAM_BY_ID, staffSummary, jobBreakdown, jobQuality, keyPersonnel,
-  staffWages, staffExpiries, coachingCoverage, knowledgeByCountry, scoutingKnowledge,
+  staffWages, staffExpiries, coachingCoverage, knowledgeByCountry, STAFF_ATTR_BY_KEY, scoutingKnowledge,
 } from '../../data/staff.js';
 import { knowledgeMap, collapsibleCountries } from '../components/knowledgeMap.js';
 import { buildStaffOverviewPrompt } from '../../data/staffExport.js';
@@ -201,9 +202,26 @@ export function StaffOverview({ setExport }) {
         { id: 'sal', label: 'Salary/m', num: true, value: (r) => r.monthly, cell: (r) => money(r.monthly) },
       ], season.rows, sortOf('expiry', null), setSort('expiry'), { rowAttrs: (r) => ({ dataset: { sid: r.sid } }) }) : h('p', { class: 'muted small' }, season.id === 'this' ? 'No contracts end this season.' : 'No contracts end next season.'));
 
-    // G. Coaching coverage: worked out for Copy for ChatGPT, not shown yet.
+    // G. Coaching assignments: for each training category, the coaches allocated to it, per team.
     const cov = coachingCoverage(all, st.meta);
     const teamLabel = (t) => (t.team === 'other' ? `Other team${t.teamId ? ` (${t.teamId})` : ''}` : TEAM_BY_ID[t.team].label);
+    const covKey = (t) => `${t.teamId}|${t.slot}`;
+    const sel = cov.find((t) => covKey(t) === prefs.covTeam) || cov[0];
+    const attrCell = (r, k) => { const v = r.attrs?.[k] ?? null;
+      return h('span', { class: 'st-cov-attr' }, `${STAFF_ATTR_BY_KEY[k].label.slice(0, 3)} `, v === null ? '—' : h('span', { class: `attr-val ${attrBand(v) || 'none'}` }, String(v))); };
+    const coverage = block('coaching', 'Coaching assignments', ...(cov.length ? [
+      cov.length > 1 ? h('select', { class: 'select select-sm st-cov-team', id: 'cs-cov-team', 'aria-label': 'Team', onchange: (e) => { prefs.covTeam = e.target.value; save(); draw(); } },
+        cov.map((t) => h('option', { value: covKey(t), selected: t === sel }, teamLabel(t)))) : null,
+      h('ul', { class: 'st-cov', id: 'cs-cov' }, sel.categories.map((c) => {
+        const n = c.coaches.length + c.unidentified.length;
+        return h('li', { class: `st-cov-cat${n ? '' : ' empty'}`, dataset: { cat: c.cat.id, n: c.coaches.length, u: c.unidentified.length } },
+          h('div', { class: 'st-cov-head' }, h('span', { class: 'st-cov-label' }, c.cat.label), h('span', { class: 'st-cov-n' }, String(n))),
+          n ? h('ul', { class: 'st-cov-list' },
+            [...c.coaches].sort((a, b) => collator.compare(a.sortName || a.name.main, b.sortName || b.name.main)).map((r) => h('li', { dataset: { sid: r.sid } }, who(r), h('span', { class: 'st-cov-attrs' }, c.cat.attrs.map((k) => attrCell(r, k))))),
+            c.unidentified.length ? h('li', { class: 'st-unident' }, c.unidentified.length === 1 ? 'Unidentified coach' : `${c.unidentified.length} unidentified coaches`) : null)
+            : h('p', { class: 'st-cov-none' }, 'No coach'));
+      })),
+    ] : [h('p', { class: 'muted small' }, 'Not recorded in this snapshot.')]));
 
     // H. Scouting knowledge: Scouts' and Chief Scouts' knowledge added up per country, capped at 100%.
     const kn = scoutingKnowledge(all).map((c) => ({ ...c, nation: nationOf(c) })).filter((c) => c.nation)
@@ -216,7 +234,7 @@ export function StaffOverview({ setExport }) {
       rows: rankedGaps(kn, careerId),
     }));
 
-    host.replaceChildren(summary, byJob, quality, key, wages, expiry, knowledge);
+    host.replaceChildren(summary, byJob, quality, key, wages, expiry, coverage, knowledge);
 
     setExport(() => openTextExportSheet({
       count: `${plural(rows.length, 'staff member')} · ${teamName}`, countData: String(rows.length),

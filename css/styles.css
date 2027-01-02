@@ -2854,6 +2854,13 @@ html.has-bnav .atlas { bottom: calc(var(--bnav-h) + var(--safe-bottom)); --atlas
 .st-cov-attrs { display: inline-flex; gap: 8px; color: var(--muted); font-size: 12.5px; }
 .st-cov-attr .attr-val { min-width: 1.6rem; padding: 0 4px; font-size: 12px; }
 .st-unident { color: var(--text-2); font-style: italic; }
+.st-cov-team { margin-top: 2px; }
+.st-cov-cat { padding: 8px 0; }
+.st-cov-cat:last-child { border-bottom: 0; }
+.st-cov-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.st-cov-cat .st-cov-list { margin: 6px 0 0; }
+.st-cov-none { margin: 4px 0 0 8px; font-size: 13px; color: var(--danger, #ef8f86); }
+.st-cov-cat.empty .st-cov-n { color: var(--danger, #ef8f86); }
 @media (max-width: 380px) {
   .st-dl { font-size: 14px; }
   .st-bar-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) auto; gap: 8px; }
