@@ -167,9 +167,9 @@ export function CoachPlannerView() {
     const stt = planStatus(w, ctx.pool(), st.gameDate);
     const name = (id) => st.rows.find((r) => r.sid === id)?.name.main || w.names[id] || 'a coach';
     const warn = stt.stale || stt.departures.length || stt.invalid.length;
+    // Only shown when there is something to act on: a newer snapshot, departures, hypothetical staff.
+    if (!warn && !w.hypos.length && !w.departed.length) return null;
     return h('div', { class: 'card pl-banner' },
-      h('p', { class: 'pl-banner-main' }, h('span', { class: 'pl-banner-name', id: 'pl-plan-label' }, w.name ? `Plan: ${w.name}` : 'Working simulation'),
-        h('span', { class: 'muted small' }, ` · snapshot ${formatGameDate(w.snapshotDate || st.gameDate)}`)),
       warn ? h('div', { class: 'pl-warn', id: 'pl-stale' },
         stt.stale ? h('p', {}, `A newer snapshot (${formatGameDate(st.gameDate)}) is available.`) : null,
         stt.departures.length ? h('p', {}, `Left the club: ${stt.departures.map(name).join(', ')}.`) : null,
@@ -182,7 +182,7 @@ export function CoachPlannerView() {
   function draw() {
     const unitSeg = seg2('pl-unit', 'Show as', [['stars', 'Stars'], ['score', 'Score /100']], ratingPrefs().unit, (v) => { setRatingPrefs({ unit: v }); draw(); });
     const content = prefs.tab === 'optimisation' ? OptimisationTab(ctx) : prefs.tab === 'recruitment' ? RecruitmentTab(ctx) : SimulationTab(ctx, liveMsg);
-    body.replaceChildren(tabs(), banner(), h('div', { class: 'pl-unit-row' }, unitSeg), content);
+    body.replaceChildren(...[tabs(), banner(), h('div', { class: 'pl-unit-row' }, unitSeg), content].filter(Boolean));
   }
   draw();
   window.addEventListener('hashchange', () => cancelAll(), { once: true });

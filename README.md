@@ -238,7 +238,7 @@ tools/build-city-mapping.mjs  development tool: (re)builds data/fm-city-mapping.
 
 ### Coaching Planner (`#/club/coaching-planner`)
 
-Opened from the orange Planner button on My Club → Staff → Coaching assignments. Three tabs share one working simulation (estimates, First Team only):
+Opened from the orange Planner button on My Club → Staff → Coaching assignments. Three tabs share one working simulation (estimates, First Team only). A notice above the tabs appears only when something needs attention (a newer snapshot, departures, invalid duties, a simulated departure or hypothetical coach).
 
 - **Simulation**: an editable copy of the imported allocation (the snapshot is never changed). Each category shows imported → simulated lead rating, the signed change and the number of coaches; expanded, its coaches (effective rating, exclusive potential, duty count, Lead, lock) and the other eligible coaches (projected rating if added while keeping their other duties, searchable). Every edit recalculates every affected score at once, with a note when another category changes. Lock a duty, or freeze a coach's whole allocation (from his sheet). Undo, Reset (explains locks), Clear All (keeps locked duties and frozen coaches), Save Plan, Plans, View Changes.
 - **View Changes**: the Steam Deck checklist — changes from the imported allocation grouped by coach (+ Add, − Remove, Keep), per-coach ticks with progress (ticks reset when that coach's changes change), hide kept duties or completed coaches, Copy Checklist.
