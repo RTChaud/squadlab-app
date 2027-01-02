@@ -6,7 +6,7 @@
 // Copy for ChatGPT) but not shown yet.
 
 import { h } from '../dom.js';
-import { getStaff, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
+import { getStaff, getCareer, getBaseModel, getPrefSync, setPref, getCoachAttrs } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
 import { attrBand } from '../../data/attributes.js';
@@ -14,9 +14,11 @@ import { resolveNation, resolveNationByDb, nationChoices } from '../../data/nati
 import { FIFA_RANKING } from '../../data/fifaRanking.js';
 import {
   DEPARTMENTS, DEPT_BY_ID, STAFF_TEAMS, TEAM_BY_ID, staffSummary, jobBreakdown, jobQuality, keyPersonnel,
-  staffWages, staffExpiries, coachingCoverage, knowledgeByCountry, STAFF_ATTR_BY_KEY, scoutingKnowledge,
+  staffWages, staffExpiries, coachingCoverage, knowledgeByCountry, STAFF_ATTR_BY_KEY, isCoach, rateCoach, assignmentScopeKey, scoutingKnowledge,
 } from '../../data/staff.js';
 import { knowledgeMap, collapsibleCountries } from '../components/knowledgeMap.js';
+import { ratingChip, ratingPrefs, setRatingPrefs, seg2 } from '../components/coachRating.js';
+import { calculateLeadCoachRatings, COACH_CATEGORIES } from '../../data/coachRatings.js';
 import { buildStaffOverviewPrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
 import { deptChip } from './staffColumns.js';
@@ -202,26 +204,59 @@ export function StaffOverview({ setExport }) {
         { id: 'sal', label: 'Salary/m', num: true, value: (r) => r.monthly, cell: (r) => money(r.monthly) },
       ], season.rows, sortOf('expiry', null), setSort('expiry'), { rowAttrs: (r) => ({ dataset: { sid: r.sid } }) }) : h('p', { class: 'muted small' }, season.id === 'this' ? 'No contracts end this season.' : 'No contracts end next season.'));
 
-    // G. Coaching assignments: for each training category, the coaches allocated to it, per team.
+    // G. Coaching assignments (First Team only, see activeAssignments): each assigned category and its coaches.
     const cov = coachingCoverage(all, st.meta);
     const teamLabel = (t) => (t.team === 'other' ? `Other team${t.teamId ? ` (${t.teamId})` : ''}` : TEAM_BY_ID[t.team].label);
-    const covKey = (t) => `${t.teamId}|${t.slot}`;
-    const sel = cov.find((t) => covKey(t) === prefs.covTeam) || cov[0];
+    const sel = cov[0] || null;
     const attrCell = (r, k) => { const v = r.attrs?.[k] ?? null;
       return h('span', { class: 'st-cov-attr' }, `${STAFF_ATTR_BY_KEY[k].label.slice(0, 3)} `, v === null ? '—' : h('span', { class: `attr-val ${attrBand(v) || 'none'}` }, String(v))); };
-    const coverage = block('coaching', 'Coaching assignments', ...(cov.length ? [
-      cov.length > 1 ? h('select', { class: 'select select-sm st-cov-team', id: 'cs-cov-team', 'aria-label': 'Team', onchange: (e) => { prefs.covTeam = e.target.value; save(); draw(); } },
-        cov.map((t) => h('option', { value: covKey(t), selected: t === sel }, teamLabel(t)))) : null,
-      h('ul', { class: 'st-cov', id: 'cs-cov' }, sel.categories.map((c) => {
-        const n = c.coaches.length + c.unidentified.length;
-        return h('li', { class: `st-cov-cat${n ? '' : ' empty'}`, dataset: { cat: c.cat.id, n: c.coaches.length, u: c.unidentified.length } },
-          h('div', { class: 'st-cov-head' }, h('span', { class: 'st-cov-label' }, c.cat.label), h('span', { class: 'st-cov-n' }, String(n))),
-          n ? h('ul', { class: 'st-cov-list' },
-            [...c.coaches].sort((a, b) => collator.compare(a.sortName || a.name.main, b.sortName || b.name.main)).map((r) => h('li', { dataset: { sid: r.sid } }, who(r), h('span', { class: 'st-cov-attrs' }, c.cat.attrs.map((k) => attrCell(r, k))))),
-            c.unidentified.length ? h('li', { class: 'st-unident' }, c.unidentified.length === 1 ? 'Unidentified coach' : `${c.unidentified.length} unidentified coaches`) : null)
-            : h('p', { class: 'st-cov-none' }, 'No coach'));
+    // Ratings (estimates): every coach rated once; the lead per category is the best effective score for the team.
+    const rp = ratingPrefs();
+    const rated = all.filter(isCoach).map((r) => rateCoach(r, getCoachAttrs(r.sid)));
+    const ratedBySid = new Map(rated.map((x) => [x.r.sid, x]));
+    const teamKey = sel ? assignmentScopeKey(sel.slot) : null;
+    const leads = new Map(calculateLeadCoachRatings(rated.map((x) => ({ ...x, id: x.r.sid })), teamKey).map((l) => [l.cat, l]));
+    const coachRow = (r, c) => {
+      const x = ratedBySid.get(r.sid);
+      const eff = x?.rated.teams[teamKey]?.ratings[c.cat.id], pot = x?.rated.potential[c.cat.id];
+      const show = rp.view === 'potential' ? pot : eff;
+      const lower = rp.view === 'effective' && eff && pot && eff.score !== null && pot.score !== null && eff.score < pot.score;
+      return h('li', { dataset: { sid: r.sid } }, h('span', { class: 'st-cov-who' }, who(r), leads.get(c.cat.id)?.lead?.id === r.sid ? h('span', { class: 'cr-lead' }, 'Lead') : null),
+        h('span', { class: 'st-cov-attrs' }, c.cat.attrs.map((k) => attrCell(r, k))),
+        h('span', { class: 'cr-pair' }, ratingChip({ score: show?.score ?? null, stars: show?.stars ?? null, unit: rp.unit, label: rp.view === 'potential' ? 'Pot.' : null, muted: rp.view === 'potential' }),
+          lower ? ratingChip({ score: pot.score, stars: pot.stars, unit: rp.unit, muted: true, label: 'Pot.', cls: 'cr-sub' }) : null));
+    };
+    // The best coach not on a category for this team, when his potential beats the current lead.
+    const bestFree = (catId, lead) => {
+      const on = new Set((sel?.categories.find((c) => c.cat.id === catId)?.coaches || []).map((r) => r.sid));
+      const cand = rated.filter((x) => !on.has(x.r.sid) && x.rated.eligible.has(catId) && x.rated.potential[catId].score !== null)
+        .sort((a, b) => b.rated.potential[catId].score - a.rated.potential[catId].score)[0];
+      return cand && cand.rated.potential[catId].score > (lead?.score ?? -1) ? cand : null;
+    };
+    const order = new Map(COACH_CATEGORIES.map((c, i) => [c.id, i]));
+    const activeCats = (sel?.categories || []).filter((c) => c.coaches.length).sort((x, y) => (order.get(x.cat.id) ?? 99) - (order.get(y.cat.id) ?? 99));
+    const coverage = block('coaching', 'Coaching assignments', ...(activeCats.length ? [
+      h('div', { class: 'cr-toggles' },
+        seg2('cs-cr-view', 'Ratings', [['effective', 'Effective'], ['potential', 'Potential']], rp.view, (v) => { setRatingPrefs({ view: v }); draw(); }),
+        seg2('cs-cr-unit', 'Show as', [['stars', 'Stars'], ['score', 'Score']], rp.unit, (v) => { setRatingPrefs({ unit: v }); draw(); })),
+      h('ul', { class: 'st-cov', id: 'cs-cov' }, activeCats.map((c) => {
+        const n = c.coaches.length;
+        const lead = leads.get(c.cat.id);
+        const free = bestFree(c.cat.id, lead);
+        const coaches = [...c.coaches].sort((a, b) => {
+          const sa = ratedBySid.get(a.sid)?.rated.teams[teamKey]?.ratings[c.cat.id]?.score ?? -1, sb = ratedBySid.get(b.sid)?.rated.teams[teamKey]?.ratings[c.cat.id]?.score ?? -1;
+          return sb - sa || collator.compare(a.sortName || a.name.main, b.sortName || b.name.main);
+        });
+        return h('li', { class: 'st-cov-cat', dataset: { cat: c.cat.id, n } },
+          h('div', { class: 'st-cov-head' }, h('span', { class: 'st-cov-label' }, c.cat.label),
+            lead?.lead ? ratingChip({ score: lead.score, stars: lead.stars, both: true, cls: 'cr-head' }) : null,
+            h('span', { class: 'st-cov-n', 'aria-label': `${n} assigned` }, String(n))),
+          lead?.incomplete || !lead?.lead ? h('p', { class: 'cr-incomplete' }, 'Incomplete data') : null,
+          h('ul', { class: 'st-cov-list' }, coaches.map((r) => coachRow(r, c))),
+          free ? h('p', { class: 'cr-free' }, h('span', {}, 'Best not assigned: '), who(free.r), ' ',
+            ratingChip({ score: free.rated.potential[c.cat.id].score, stars: free.rated.potential[c.cat.id].stars, unit: rp.unit, muted: true, label: 'Pot.' })) : null);
       })),
-    ] : [h('p', { class: 'muted small' }, 'Not recorded in this snapshot.')]));
+    ] : [h('p', { class: 'muted small' }, sel ? 'None.' : 'Not recorded in this snapshot.')]));
 
     // H. Scouting knowledge: Scouts' and Chief Scouts' knowledge added up per country, capped at 100%.
     const kn = scoutingKnowledge(all).map((c) => ({ ...c, nation: nationOf(c) })).filter((c) => c.nation)

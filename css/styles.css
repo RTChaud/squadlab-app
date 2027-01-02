@@ -3432,3 +3432,53 @@ button.club-date { -webkit-appearance: none; appearance: none; padding: 0; borde
 .st-kn-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
 .st-kn-list .cl-row-num { min-width: 3.2em; }
 .st-kn-rank { flex: none; min-width: 1.6em; color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Coaching ratings (estimates): chip coloured by star band, text always shown. */
+.cr { --cr: 160, 166, 178; display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 2px 6px; border-radius: 6px;
+  font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: rgb(var(--cr)); background: rgba(var(--cr), 0.14); box-shadow: inset 0 0 0 1px rgba(var(--cr), 0.32); }
+.cr-r5 { --cr: 190, 140, 255; }
+.cr-r45 { --cr: 92, 236, 140; }
+.cr-r4 { --cr: 60, 190, 105; }
+.cr-r35 { --cr: 240, 212, 80; }
+.cr-r3 { --cr: 247, 150, 60; }
+.cr-rlow { --cr: 255, 107, 94; }
+.cr-none { --cr: 140, 146, 158; font-weight: 650; }
+.cr-muted { background: none; box-shadow: inset 0 0 0 1px rgba(var(--cr), 0.22); opacity: 0.72; font-weight: 650; }
+.cr-pre { font-size: 10.5px; font-weight: 650; color: var(--muted); }
+.cr-pair { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.cr-head { font-size: 12.5px; margin-left: auto; }
+.cr-toggles { display: flex; gap: 8px; margin-top: 10px; }
+.cr-toggles .cr-seg { flex: 1 1 0; min-width: 0; }
+.cr-lead { margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-weight: 750; color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); vertical-align: 1px; }
+.cr-unassigned { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--danger, #ef8f86); }
+.cr-incomplete { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
+.cr-free { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.cr-free .cl-player { font-size: 12.5px; }
+.st-cov-head .st-cov-label { flex: 1 1 auto; min-width: 0; }
+.st-cov-who { flex: 1 1 auto; min-width: 0; }
+.st-cov-list li .st-cov-attrs { flex: none; }
+@media (max-width: 380px) {
+  .st-cov-list li .st-cov-attrs { display: none; }
+}
+.cr-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.cr-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; color: var(--text-2); }
+.cr-in { width: 100%; }
+.cr-err { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--danger); }
+.cr-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cr-est { font-size: 12px; font-weight: 650; color: var(--muted); }
+.cr-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.cr-row { border-bottom: 1px solid var(--border); }
+.cr-row:last-child { border-bottom: 0; }
+.cr-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
+.cr-row.on .cr-row-btn { color: var(--text); font-weight: 700; }
+.cr-row-label { flex: 1 1 auto; min-width: 0; }
+.cr-best { margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-weight: 750; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); vertical-align: 1px; }
+.cr-bd { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: 13.5px; }
+.cr-bd-line { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.cr-bd-total { color: var(--text); font-weight: 750; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 5px; }
+.cr-bd-team { margin-top: 8px; }
+.cr-bd-h { margin: 6px 0 2px; font-size: 12.5px; font-weight: 750; color: var(--muted); }
+.cr-edit { margin-top: 10px; }
+.psection[data-section="coach-ratings"] .cr-seg { margin-top: 8px; }
+.cr-toggles .cr-seg:first-child { flex-grow: 1.45; }

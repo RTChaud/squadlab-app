@@ -66,7 +66,7 @@ export function buildStaffProfilePrompt(data, question = '') {
   const kn = knowledgeOf(r);
   parts.push(`SCOUTING KNOWLEDGE (experimental; individual knowledge, 0–100 as recorded)\n${kn.length ? kn.map((k) => `${data.nationOf(k)} ${k.value}`).join(', ') : 'None recorded'}`);
   const as = assignmentsOf(r, data.meta);
-  parts.push(`COACHING ASSIGNMENTS (training categories as assigned in the save)\n${as.length ? as.map((x) => `${data.teamLabel(x.team)}: ${x.categories.map((c) => categoryInfo(c).label).join(', ')}`).join('\n') : 'None recorded'}`);
+  parts.push(`COACHING ASSIGNMENTS (First Team training categories as assigned in the save)\n${as.length ? as.map((x) => `${data.teamLabel(x.team)}: ${x.categories.map((c) => categoryInfo(c).label).join(', ')}`).join('\n') : 'None recorded'}`);
   const hist = (data.history || []).filter((x) => x.present);
   parts.push(`HISTORY (snapshots with staff data)\n${hist.length > 1 ? table(['Date', 'Job', 'Team', 'CA', 'PA', 'Monthly salary', 'Contract expiry'], hist.map((x) => [d(x.gameDate), x.jobTitle, TEAM_BY_ID[x.team]?.label || x.team, v(x.ca), v(x.pa), money(x.monthly), d(x.end)])) : 'Only one snapshot with staff data so far.'}`);
   parts.push('REQUEST\nAssess this staff member: suitability for the current job, strengths, weaknesses, and potential alternative responsibilities at the club. Say what missing information could change the verdict.');
@@ -95,7 +95,7 @@ export function buildStaffOverviewPrompt(data, question = '') {
   const w = data.wages;
   parts.push(`WAGES\nKnown monthly total: ${money(w.monthly)} (salary known for ${w.known} of ${w.count})\nBy department: ${w.byDept.map((g) => `${g.label} ${money(g.monthly)}${g.share !== null ? ` (${Math.round(g.share * 100)}%)` : ''}`).join(', ')}\nBy team: ${w.byTeam.map((g) => `${g.label} ${money(g.monthly)}`).join(', ')}`);
   parts.push(`CONTRACT EXPIRIES\n${data.expiries.windows.map((x) => `Within ${x.months} months: ${x.rows.length ? x.rows.map((r) => `${r.name.main} (${r.jobTitle}, ${d(r.end)})`).join('; ') : 'none'}`).join('\n')}\nExpiry unknown: ${data.expiries.unknown.length}`);
-  parts.push(`COACHING COVERAGE (assignments as recorded in the save; no ratings implied)\n${data.coverage.map((t) => `${data.teamLabel(t)}${t.available === true ? '' : ' (assignment data not confirmed)'}: ${t.categories.map((c) => `${c.cat.label} ${c.coaches.length ? c.coaches.map((r) => r.name.main).join(', ') : c.empty ? 'NONE' : '—'}${c.unidentified.length ? ` + ${c.unidentified.length} unidentified` : ''}`).join('; ')}`).join('\n')}`);
+  parts.push(`COACHING COVERAGE (First Team assignments as recorded in the save; no ratings implied)\n${data.coverage.map((t) => `${data.teamLabel(t)}${t.available === true ? '' : ' (assignment data not confirmed)'}: ${t.categories.map((c) => `${c.cat.label} ${c.coaches.length ? c.coaches.map((r) => r.name.main).join(', ') : c.empty ? 'NONE' : '—'}${c.unidentified.length ? ` + ${c.unidentified.length} unidentified` : ''}`).join('; ')}`).join('\n')}`);
   parts.push(`SCOUTING KNOWLEDGE (experimental; individual staff knowledge aggregated for reporting, never summed)\nCountries with recorded positive knowledge: ${data.knowledgeCountries}`);
   parts.push('REQUEST\nAssess the strengths and weaknesses of my backroom staff and suggest recruitment priorities (which roles to strengthen, add or replace), weighing quality, coverage, age, contracts and cost. Say what missing information could change the recommendations.');
   parts.push(followUp(question));

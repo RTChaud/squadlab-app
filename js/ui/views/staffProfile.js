@@ -5,7 +5,9 @@
 
 import { h, icon, orDash } from '../dom.js';
 import { knowledgeMap } from '../components/knowledgeMap.js';
-import { getStaff, getStaffHistory, getCareer, getBaseModel, getPrefSync, setPref } from '../../store.js';
+import { ratingChip, ratingPrefs, setRatingPrefs, seg2, openCoachAttrsSheet } from '../components/coachRating.js';
+import { COACH_CATEGORIES, ratingBreakdown } from '../../data/coachRatings.js';
+import { getStaff, getStaffHistory, getCareer, getBaseModel, getPrefSync, setPref, getCoachAttrs } from '../../store.js';
 import { formatGameDate } from '../../data/snapshot.js';
 import { formatMoneyDisplay } from '../../data/money.js';
 import { attrBand } from '../../data/attributes.js';
@@ -13,7 +15,7 @@ import { describeChange } from '../../data/changes.js';
 import { loadNations, resolveNation, resolveNationByDb } from '../../data/nations.js';
 import {
   DEPT_BY_ID, TEAM_BY_ID, STAFF_ATTR_GROUPS, STAFF_PERSONALITY, TACTICAL_PREFS, OTHER_PREFS, CONTRACT_STATUS, contractStatus,
-  personalityDirection, knowledgeOf, assignmentsOf, SCOUT_JOBS, categoryInfo, STAFF_ATTR_BY_KEY,
+  personalityDirection, knowledgeOf, assignmentsOf, SCOUT_JOBS, isCoach, rateCoach, categoryInfo, STAFF_ATTR_BY_KEY,
 } from '../../data/staff.js';
 import { buildStaffProfilePrompt } from '../../data/staffExport.js';
 import { openTextExportSheet } from '../components/listExportSheet.js';
@@ -139,15 +141,15 @@ export async function StaffProfileView({ sid, query }) {
       ...knowledgeMap({ entries: knEntries, open: getPrefSync('staffKnOpen', false) === true, id: 'st-kn', onToggle: (o) => setPref('staffKnOpen', o),
         empty: r.knowledge ? 'No knowledge recorded.' : 'Not recorded in this snapshot.' }));
 
-    // Coaching assignments: the training categories he covers, per team, with the attributes that matter for each.
+    // Coaching assignments: his active First Team categories (see activeAssignments); none → no section.
     const as = assignmentsOf(r, st.meta);
-    const coachEl = r.dept !== 'coaching' && !as.length ? null : h('section', { class: 'psection', dataset: { section: 'coaching' } }, h('h3', {}, 'Coaching assignments'),
-      as.length ? as.map((x) => h('div', { class: 'st-assign', dataset: { team: x.team } }, h('p', { class: 'st-assign-team' }, TEAM_BY_ID[x.team]?.label || 'Other team'),
-        h('div', { class: 'tchips' }, x.categories.map((c) => h('span', { class: 'chip st-cat', dataset: { cat: c } }, categoryInfo(c).label,
-          h('span', { class: 'st-cat-attrs' }, categoryInfo(c).attrs.map((k) => ` ${STAFF_ATTR_BY_KEY[k].label.slice(0, 3)} ${orDash(r.attrs[k])}`).join(' ·')))))))
-        : h('p', { class: 'muted small' }, r.coaching ? 'None.' : 'Not recorded in this snapshot.'));
+    const coachEl = !as.length ? null : h('section', { class: 'psection', dataset: { section: 'coaching' } }, h('h3', {}, 'Coaching assignments'),
+      h('div', { class: 'tchips st-assign' }, as.flatMap((x) => x.categories).map((c) => h('span', { class: 'chip st-cat', dataset: { cat: c } }, categoryInfo(c).label,
+        h('span', { class: 'st-cat-attrs' }, categoryInfo(c).attrs.map((k) => ` ${STAFF_ATTR_BY_KEY[k].label.slice(0, 3)} ${orDash(r.attrs[k])}`).join(' ·'))))));
 
-    body.replaceChildren(...[head, attrs, pers, contract, prefsEl, otherEl, knEl, coachEl].filter(Boolean));
+    const ratingsEl = isCoach(r) ? coachRatingsSection(r, st.meta, draw) : null;
+
+    body.replaceChildren(...[head, attrs, pers, contract, prefsEl, otherEl, knEl, ratingsEl, coachEl].filter(Boolean));
   }
   draw();
 
@@ -160,3 +162,58 @@ export async function StaffProfileView({ sid, query }) {
     }) }, icon('share', 'lx-icon'));
   return { title: r.name.main, back: backHref, body, headerActions: [exportBtn] };
 }
+
+// Coaching ratings (estimates): potential for every category he may coach, effective where he is assigned,
+// his strongest highlighted; tapping a category shows how it is worked out.
+let openCat = null;
+function coachRatingsSection(r, meta, redraw) {
+  const rp = ratingPrefs();
+  const x = rateCoach(r, getCoachAttrs(r.sid));
+  const label = (k) => STAFF_ATTR_BY_KEY[k].label;
+  const manual = Object.values(x.source).includes('manual');
+  const missing = Object.values(x.source).some((v) => v === null);
+  const rows = COACH_CATEGORIES.filter((c) => x.rated.eligible.has(c.id)).map((c) => {
+    const pot = x.rated.potential[c.id];
+    const effs = Object.entries(x.rated.teams).filter(([, t]) => t.ratings[c.id]).map(([team, t]) => ({ team, count: t.count, ...t.ratings[c.id] }));
+    const eff = effs.length ? effs.reduce((a, b) => ((b.score ?? -1) > (a.score ?? -1) ? b : a)) : null;
+    const best = x.rated.best.includes(c.id);
+    const open = openCat === `${r.sid}:${c.id}`;
+    const detail = open ? breakdown(c.id) : null;
+    return h('li', { class: `cr-row${eff ? ' on' : ''}${best ? ' best' : ''}`, dataset: { cat: c.id } },
+      h('button', { type: 'button', class: 'cr-row-btn', 'aria-expanded': String(open), onclick: () => { openCat = open ? null : `${r.sid}:${c.id}`; redraw(); } },
+        h('span', { class: 'cr-row-label' }, c.label, best ? h('span', { class: 'cr-best' }, 'Best') : null),
+        eff ? h('span', { class: 'cr-pair' }, ratingChip({ score: eff.score, stars: eff.stars, unit: rp.unit }),
+          pot.score !== null && eff.score !== null && eff.score < pot.score ? ratingChip({ score: pot.score, stars: pot.stars, unit: rp.unit, muted: true, label: 'Pot.', cls: 'cr-sub' }) : null)
+          : h('span', { class: 'cr-pair' }, ratingChip({ score: pot.score, stars: pot.stars, unit: rp.unit, muted: true, label: 'Pot.' }))),
+      detail);
+  });
+  function breakdown(catId) {
+    const b0 = ratingBreakdown(catId, x.attrs, { human: r.human }, 0);
+    const line = (k, v) => h('div', { class: 'cr-bd-line' }, h('span', {}, k), h('span', {}, v));
+    const na = (v) => (v === null ? 'N/A' : String(v));
+    const teams = Object.entries(x.rated.teams).filter(([, t]) => t.ratings[catId]);
+    return h('div', { class: 'cr-bd' },
+      ...b0.parts.map((p) => line(label(p.key), p.value === null ? 'N/A' : `${p.value} × ${p.weight} = ${p.points}`)),
+      line('Coaching component', `${na(b0.coaching)}/60`),
+      ...b0.mental.map((m) => line(label(m.key), na(m.value))),
+      line('Mental component', `${na(b0.mentalScore)}/40`),
+      h('div', { class: 'cr-bd-line cr-bd-total' }, h('span', {}, 'Potential score'), h('span', {}, `${na(b0.raw)}/100`)),
+      line('Potential rating', b0.stars === null ? 'N/A' : `${b0.stars} stars`),
+      ...teams.map(([, t]) => {
+        const b = ratingBreakdown(catId, x.attrs, { human: r.human }, t.count);
+        return h('div', { class: 'cr-bd-team' },
+          line('Current assignments', String(b.count)),
+          line('Estimated time allocation', `${Math.round(b.time * 10) / 10}%`),
+          line('Assignment penalty', b.penalty === null ? 'N/A' : b.penalty ? `−${b.penalty}` : '0'),
+          h('div', { class: 'cr-bd-line cr-bd-total' }, h('span', {}, 'Effective score'), h('span', {}, `${na(b.effective)}/100`)),
+          line('Effective rating', b.effectiveStars === null ? 'N/A' : `${b.effectiveStars} stars`));
+      }));
+  }
+  return h('section', { class: 'psection', dataset: { section: 'coach-ratings' } },
+    h('div', { class: 'psection-head cr-head-row' }, h('h3', {}, 'Coaching ratings'), h('span', { class: 'cr-est' }, manual ? 'Estimate · manual attributes' : 'Estimate')),
+    seg2('st-cr-unit', 'Show as', [['stars', 'Stars'], ['score', 'Score']], rp.unit, (v) => { setRatingPrefs({ unit: v }); redraw(); }),
+    h('ul', { class: 'cr-list', id: 'st-cr' }, rows),
+    r.human && (missing || manual) ? h('button', { type: 'button', class: 'chip-clear cr-edit', id: 'st-cr-edit',
+      onclick: () => openCoachAttrsSheet({ sid: r.sid, name: r.name.main, imported: r.attrs }) }, manual ? 'Edit coaching attributes' : 'Enter coaching attributes') : null);
+}
+

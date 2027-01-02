@@ -8,6 +8,7 @@ import {
 } from './data/importer.js';
 import { makeSnapshotRecord, buildModel, jsonBytes } from './data/snapshot.js';
 import * as Staff from './data/staff.js';
+import { sanitizeCoachAttrs } from './data/coachRatings.js';
 import * as Comp from './data/competitions.js';
 import { buildMetrics, keyFor, findInSnapshot, playerHistory, playerKey, persistentId, matchIncomingPlayers, isClubOwned, METRICS_VERSION } from './data/players.js';
 import * as Manual from './data/manual.js';
@@ -78,6 +79,7 @@ async function reload() {
   state.tactic = sanitizeTactic(career ? await db.getSetting(tacticKey(career), null) : null);
   state.pins = sanitizePins(career ? await db.getSetting(pinsKey(career), null) : null);
   state.successors = sanitizeSuccessors(career ? await db.getSetting(successorsKey(career), null) : null);
+  state.coachAttrs = sanitizeCoachAttrs(career ? await db.getSetting(coachAttrsKey(career), null) : null);
   state.careerMeta = await syncCareerMeta(career, state.history);
   state.competitions = career ? await db.getCompetitions(career.careerId) : null;
   state.prefs = new Map((await db.getAllSettings()).filter((x) => x.key.startsWith('pref:')).map((x) => [x.key.slice(5), x.value]));
@@ -97,6 +99,23 @@ const pinsKey = (career) => `pins:${career.careerId}`;
 const careerMetaKey = (career) => `careerMeta:${career.careerId}`;
 const manualKey = (career) => `manual:${career.careerId}`;
 const successorsKey = (career) => `successors:${career.careerId}`;
+const coachAttrsKey = (career) => `coachAttrs:${career.careerId}`;
+
+// ---- Manual coaching attributes ---------------------------------------------
+// Per career, by staff ID: coaching attributes the user typed in because the
+// import has none (the human manager). Kept apart from the snapshots, so new
+// imports never touch them; imported values always take precedence.
+
+export const getCoachAttrs = (sid) => ({ ...((sid && state.coachAttrs?.[sid]) || {}) });
+/** Replace one person's manual attributes ({} or null removes them). */
+export async function setCoachAttrs(sid, attrs) {
+  if (!state.career || !sid) return;
+  const next = { ...(state.coachAttrs || {}) };
+  if (attrs && Object.keys(attrs).length) next[sid] = attrs; else delete next[sid];
+  state.coachAttrs = sanitizeCoachAttrs(next);
+  await db.setSetting(coachAttrsKey(state.career), state.coachAttrs);
+  emit();
+}
 const lineupHistoryKey = (career) => `lineupHistory:${career.careerId}`;
 
 // ---- Successors --------------------------------------------------------------

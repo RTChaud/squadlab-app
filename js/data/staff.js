@@ -19,6 +19,7 @@
 import { monthlyFromWeekly } from './money.js';
 import { attributeDirection, intOrNull } from './attributes.js';
 import { addMonths } from './contract.js';
+import { calculateAllCoachRatings, mergeCoachAttrs, COACHING_JOBS } from './coachRatings.js';
 
 // ---- Departments and jobs --------------------------------------------------------------------
 
@@ -249,12 +250,32 @@ export const CONTRACT_STATUS = [
   { id: 'unknown', label: 'Expiry unknown' },
 ];
 
-/** Coaching assignments with at least one category: [{ team, teamId, categories:[label] }]. */
-export function assignmentsOf(r, meta) {
-  return (r.coaching || []).map((x) => ({
-    team: teamKeyOf(x.team_slot, x.team_id, meta), teamId: x.team_id ?? null,
-    categories: (x.categories || []).map((c) => c?.label).filter(Boolean),
+// ---- Coaching assignments in scope -----------------------------------------------------------
+// Which assignment records SquadLab uses: for now only the First Team's
+// (coach_assignments[].team_slot 0), whatever team the person is contracted
+// to. Everything coaching — profile, My Club, ratings, counts, lead coaches,
+// exports — goes through activeAssignments(), so adding teams later means
+// changing COACHING_TEAM_SLOTS only. The imported data is left untouched.
+// An assignment is active when its categories list is not empty; a category
+// is identified by its label (its raw value is the category code, e.g. 1 =
+// Goalkeeping, not a status).
+
+export const COACHING_TEAM_SLOTS = new Set([0]);
+export const inCoachingScope = (x) => COACHING_TEAM_SLOTS.has(x?.team_slot);
+/** Scope key of an assignment record (one per team slot). */
+export const assignmentScopeKey = (slot) => `slot${slot}`;
+
+/** Active assignments in scope: [{ key, slot, teamId, categories: [label] }] (categories de-duplicated, non-empty). */
+export function activeAssignments(r) {
+  return (r.coaching || []).filter(inCoachingScope).map((x) => ({
+    key: assignmentScopeKey(x.team_slot), slot: x.team_slot, teamId: x.team_id ?? null,
+    categories: [...new Set((x.categories || []).map((c) => c?.label).filter(Boolean))],
   })).filter((x) => x.categories.length);
+}
+
+/** Coaching assignments in scope with at least one category: [{ team, teamId, categories:[label] }]. */
+export function assignmentsOf(r, meta) {
+  return activeAssignments(r).map((x) => ({ team: teamKeyOf(x.slot, x.teamId, meta), teamId: x.teamId, categories: x.categories }));
 }
 
 /** Scouting knowledge, strongest first: [{ nationId, dbId, value }] (raw 0–100 as recorded). */
@@ -449,11 +470,11 @@ export function staffExpiries(rows, gameDate, windows = [3, 6, 12]) {
 }
 
 /**
- * Coaching coverage per team: every training category, its assigned coaches
- * (from coach_assignments) and the unidentified assignments kept by the
- * extractor (staff_metadata.unmatched_coach_assignments). A category counts
- * as empty only when the team's coverage is marked available and nobody —
- * identified or not — is assigned to it.
+ * Coaching coverage per team in scope (First Team only for now): every
+ * training category and its assigned coaches, from active assignments only.
+ * Assignments the extractor couldn't tie to a person
+ * (staff_metadata.unmatched_coach_assignments) are left out: they can't be
+ * confirmed as genuine.
  */
 export function coachingCoverage(rows, meta) {
   const coverage = Array.isArray(meta?.training_coverage) ? meta.training_coverage : [];
@@ -466,18 +487,14 @@ export function coachingCoverage(rows, meta) {
     }
     return teams.get(key);
   };
-  for (const c of coverage) teamOf(c.team_slot, c.team_id);
+  for (const c of coverage.filter(inCoachingScope)) teamOf(c.team_slot, c.team_id);
   const catOf = (t, label) => {
     if (!t.cats.has(label)) t.cats.set(label, { cat: categoryInfo(label), coaches: [], unidentified: [] });
     return t.cats.get(label);
   };
-  for (const r of rows) for (const x of r.coaching || []) {
-    const t = teamOf(x.team_slot, x.team_id);
-    for (const c of x.categories || []) if (c?.label) catOf(t, c.label).coaches.push(r);
-  }
-  for (const u of Array.isArray(meta?.unmatched_coach_assignments) ? meta.unmatched_coach_assignments : []) {
-    const t = teamOf(u.team_slot, u.team_id);
-    for (const c of u.categories || []) if (c?.label) catOf(t, c.label).unidentified.push({ selector: u.person_selector ?? null, staffUid: u.staff_uid ?? null });
+  for (const r of rows) for (const x of activeAssignments(r)) {
+    const t = teamOf(x.slot, x.teamId);
+    for (const c of x.categories) catOf(t, c).coaches.push(r);
   }
   return [...teams.values()].map((t) => {
     const labels = [...TRAINING_CATEGORIES.map((c) => c.id), ...[...t.cats.keys()].filter((k) => !TRAINING_CATEGORIES.some((c) => c.id === k))];
@@ -562,4 +579,16 @@ export function staffHistory(metricsList, careerId, sid) {
       const r = m.staff.find((x) => x.sid === sid);
       return r ? { gameDate: m.gameDate, present: true, ...r } : { gameDate: m.gameDate, present: false };
     });
+}
+
+// ---- Coaching ratings (see coachRatings.js) --------------------------------------------------
+
+/** Staff who coach: a coaching job, or an active assignment in scope. */
+export const isCoach = (r) => COACHING_JOBS.has(r.job?.id) || activeAssignments(r).length > 0;
+
+/** A staff row rated: { r, attrs, source, rated } — manual values fill gaps in the imported attributes. */
+export function rateCoach(r, manual) {
+  const { attrs, source } = mergeCoachAttrs(r.attrs, manual);
+  const assignments = activeAssignments(r).map((x) => ({ team: x.key, categories: x.categories }));
+  return { r, attrs, source, rated: calculateAllCoachRatings({ attrs, human: r.human, jobId: r.job?.id, assignments }) };
 }
