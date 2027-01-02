@@ -24,6 +24,8 @@ const RANGE_START = { age: [30, 50], ca: [100, 150], pa: [100, 150], rem: [0, 20
 /**
  * @param o  filters, count(filters) → number, onApply(filters),
  *   options: { teams: [{id,label}], jobs: [{id,title}], secondJobs: [{id,title}], nations: [{name, flag}] }
+ *   available(key, filters): optional — the options of jobs / secondJobs / nations that the
+ *     staff matching every other filter have (ticked ones always stay listed)
  */
 export function openStaffFilterSheet(o) {
   const f0 = sanitizeStaffFilters(o.filters);
@@ -38,6 +40,14 @@ export function openStaffFilterSheet(o) {
   let natQuery = '';
   const body = h('div', { class: 'filter-form' });
   let sheet;
+  /** A list's options narrowed to what the other filters leave (in the full list's order). */
+  const avail = (key) => {
+    const full = o.options[key];
+    if (!o.available) return full;
+    const keep = new Set(o.available(key, draft()));
+    const idOf = (x) => (key === 'nations' ? x.name : x.id);
+    return full.filter((x) => keep.has(idOf(x)) || d[key].includes(idOf(x)));
+  };
   const section = (title, ...children) => h('fieldset', { class: 'fsec' }, title ? h('legend', { class: 'fsec-title' }, title) : null, ...children);
 
   function draft() {
@@ -79,7 +89,7 @@ export function openStaffFilterSheet(o) {
     apply();
     const input = search ? h('input', { type: 'search', class: 'finput fnat-search', placeholder: 'Search countries', 'aria-label': 'Search countries', value: natQuery,
       autocomplete: 'off', oninput: (e) => { natQuery = e.target.value; apply(); } }) : null;
-    return [input, options.length ? list : h('p', { class: 'fhint' }, 'None in this snapshot.')];
+    return [input, options.length ? list : h('p', { class: 'fhint' }, 'None.')];
   }
 
   function attrsPanel() {
@@ -125,11 +135,11 @@ export function openStaffFilterSheet(o) {
   // Tags, Lineups, Contract, Attributes); Preferred jobs is shown greyed out (not used).
   const PANELS = [
     { id: 'job', label: 'Job', icon: 'training', summary: (f) => [f.jobs.length ? shortList(f.jobs.map((j) => nameOf(o.options.jobs, j))) : null, f.secondJobs.length ? `2nd: ${shortList(f.secondJobs.map((j) => nameOf(o.options.secondJobs, j)))}` : null].filter(Boolean).join(' · ') || null,
-      body: () => [section('Current job', ...checklist('jobs', o.options.jobs)), section('Secondary job', ...checklist('secondJobs', o.options.secondJobs))] },
+      body: () => [section('Current job', ...checklist('jobs', avail('jobs'))), section('Secondary job', ...checklist('secondJobs', avail('secondJobs')))] },
     { id: 'profile', label: 'Staff profile', icon: 'ability', summary: (f) => Object.keys(STAFF_RANGES).map((k) => rangeText(STAFF_RANGES[k].label, f[k])).filter(Boolean).join(' · ') || null,
       body: () => section(null, ...Object.keys(STAFF_RANGES).map(rangeRow)) },
     { id: 'nations', label: 'Nationality', icon: 'nations', summary: (f) => (f.nations.length ? shortList(f.nations) : null),
-      body: () => section(null, ...checklist('nations', o.options.nations.map((n) => ({ id: n.name, label: n.name, flag: n.flag })), { search: true, flags: true })) },
+      body: () => section(null, ...checklist('nations', avail('nations').map((n) => ({ id: n.name, label: n.name, flag: n.flag })), { search: true, flags: true })) },
     { id: 'team', label: 'Team', icon: 'clubs', summary: (f) => (f.teams.length ? shortList(f.teams.map((t) => nameOf(STAFF_TEAMS, t))) : null),
       body: () => section(null, chips('teams', o.options.teams)) },
     { id: 'prefjobs', label: 'Preferred jobs', icon: 'analysis', disabled: true, summary: () => null },

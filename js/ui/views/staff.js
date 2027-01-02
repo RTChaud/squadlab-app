@@ -131,6 +131,13 @@ export async function StaffView({ query } = {}) {
       count: (f) => filtered(f).length,
       onApply: (f) => { save({ ...s, filters: f }); draw(); },
       options: { teams: teamOptions, jobs: jobOptions, secondJobs: secondOptions, nations: nationOptions },
+      // Each list shows only what the staff left by the other filters (team chip and search included) have.
+      available: (key, f) => {
+        const rows = filtered({ ...f, [key]: [] });
+        if (key === 'jobs') return rows.map((r) => r.job.id);
+        if (key === 'secondJobs') return rows.filter((r) => r.second).map((r) => r.second.id);
+        return rows.map((r) => resolveNation(r.nationId, careerId)?.name).filter(Boolean);
+      },
     });
   }
 
