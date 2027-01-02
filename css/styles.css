@@ -3491,7 +3491,7 @@ button.club-date { -webkit-appearance: none; appearance: none; padding: 0; borde
 .st-cov-btn + .st-cov-list { margin: 0 0 10px 24px; gap: 4px; }
 .st-cov-list[hidden] { display: none; }
 #cs-cov .st-cov-cat { padding: 0; }
-.cr-stars { display: inline-flex; gap: 1px; flex: none; margin-left: auto; color: rgb(var(--cr)); }
+.cr-stars { display: inline-flex; gap: 1px; flex: none; margin-left: auto; color: rgb(240, 212, 80); }
 .cr-stars svg { display: block; width: 17px; height: 17px; }
 .cr-star-bg { fill: rgba(255, 255, 255, 0.14); }
 .cr-star-fg { fill: currentColor; }
